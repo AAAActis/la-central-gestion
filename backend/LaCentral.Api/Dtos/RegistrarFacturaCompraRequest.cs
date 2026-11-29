@@ -50,4 +50,6 @@ public record LineaFacturaCompraRequest
     public decimal Descuento3Porcentaje { get; init; }
     /// <summary>D-S6-15: el externo por marca o por artículo.</summary>
     public decimal Descuento4Porcentaje { get; init; }
+    /// <summary>054b: el código del proveedor con que se compró (el del PDF o el elegido); opcional.</summary>
+    public string? CodigoProveedor { get; init; }
 }
