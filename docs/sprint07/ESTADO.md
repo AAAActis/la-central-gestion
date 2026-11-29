@@ -343,6 +343,24 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+### 29/11/2026 · cierre del Sprint 7: PR abiertos, sin merge de este lado
+
+Orden de merge (cada PR apilado sobre el anterior): #207 → #208 → #210 → #211 → #212; #207 → #209 (028); #213 → #214. El #195 va desde `develop` con el 13.
+
+| PR | HU | Rama | Estado | Falta |
+|---|---|---|---|---|
+| #207 | re-scaffold del 13 | `chore/rescaffold-13` | listo | merge |
+| #208 | script 16, D-S7-19, re-scaffold del 16 | `chore/rescaffold-16` | listo (PG 46 en verde) | verificadores con el hash de la suite final |
+| #209 | 028 CA-002 y 016 CA-004 (D-S7-03) | `feature/028-costo-previo` | listo (PG 96 en verde) | verificadores |
+| #210 | 053 | `feature/126-candidatos-vinculacion` | borrador | `CandidatosApiPostgreSqlTests`, verificadores |
+| #211 | 054a | `feature/127-vincular` | borrador | `VinculacionApiPostgreSqlTests`, verificadores |
+| #212 | 054b y script 17 | `feature/127-desvincular` | borrador | el 17 aplicado (Santi), re-scaffold, escribir la copia y el código por línea, filtros de retirados, PG |
+| #213 | 030 (API del comparador) | `feature/030-comparador-api` | borrador | `ComparadorApiPostgreSqlTests`, filtro de retirados al juntarse con #212 |
+| #214 | 050, 032, 033, 034 (pantalla) | `feature/050-comparador-pantalla` | borrador | #213 en verde; DoD 10 en el navegador |
+| — | #195 (D-S7-04) | `feature/195-anulacion-un-admin` | sin PR | PG y HTTP de la anulación (corriendo) |
+
+Suite completa: una sola vez al final, con todo mergeado (Santi, 29/11). Los verificadores se invocan después de esa suite, con su hash, acotados a cada PR.
+
 ### 27/11/2026 noche · lo escrito en la franja de Javi y lo que falta correr contra la base
 
 Ni el 13 ni el 16 están aplicados en `lacentral_test` ni en `lacentral_demo` (consulta de solo lectura de las 18:42). Orden: el 13 en test, después en demo, después en la real con respaldo. Después el 16, fuera de la franja de Javi. Los bloques fish están en la bitácora, en «PARA SANTI · 25/11/2026 · script 13 en las tres bases» (rama `feature/s7-script-13`) y en «PARA SANTI · 25/11/2026 · script 16 en las tres bases» (rama `feature/127-vinculacion-esquema`). Durante la franja nada tocó una base: solo se corrieron unitarias (`Base!=PostgreSQL`) y el frontend.
