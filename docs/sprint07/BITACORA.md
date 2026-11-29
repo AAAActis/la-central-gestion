@@ -720,3 +720,23 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - Pila B: #209 y #215 eran hermanas sobre #207 y chocaban en `AnularFacturaCompraPostgreSqlTests`. Merge de `feature/028-costo-previo` en `feature/195-anulacion-un-admin` (`c5f0249`): se juntaron las dos expectativas, y `CostoPrevioPostgreSqlTests` anula con la sesión del ADMINISTRADOR (D-S7-04). Unitarias 575/575; las dos clases contra la base, 15/15. Push, y el #215 pasa a tener base `feature/028-costo-previo`. Pila B = #207 → #209 → #215.
 - Suites completas en segundo plano y en serie: pila C sobre `f936620` (`scratchpad/suiteC.txt`), después pila B sobre `c5f0249` (`suiteB.txt`).
 - 29/11 · Santi aplicó el 17 en `lacentral_demo`; en `lacentral_test` lo aplica cuando terminen las suites de las pilas C y B. Antes de los verificadores hay que frenar y avisarle «test libre». Dice que el #206 está mergeado, pero GitHub lo muestra OPEN y `origin/develop` sigue en `dd02015` (fetch de las 14:40): todavía no hay nada que mergear.
+
+## 29/11/2026 15:00 · 027 destrabada (P7-01) · corregir el destino de una factura de compra
+
+**Instrucción recibida (verbatim):**
+> Respuesta de la P7-01 (Sergio vía Javi, 29/11/2026), registrala con fecha en el ESTADO y destrabá la 027:
+> «Hoy para corregirlo hay que anularla y hacerla nuevamente. Estaría bueno que tenga ambas opciones, para toda la factura y artículo por artículo, ya que quizá hay artículos que sí van a X sucursal. Puede quedar en negativo, lo corrige el admin.»
+> O sea: interpretación (a), la ubicación de ingreso es la sucursal de destino. Se corrige de las dos formas: toda la factura a una sucursal, o línea por línea. Mueve el stock, que puede quedar en negativo como en la anulación (028 CA-003). Solo ADMINISTRADOR (403 para OPERADOR).
+> - Reestimá la 027 (ya no son 2 SP) y anotalo en el tablero. El sprint se estira, no se recorta.
+> - Antes que el Sprint 8, la 027 tiene prioridad: es lo único del 7 que quedaba sin escribir. Escribila mientras corren las suites: código y unitarias, y las PostgreSQL escritas como «falta correr». Si necesita esquema, es el script 18 y me pasás el bloque fish.
+> - La P7-02 sigue abierta (Javi no sabe lo de la nota de crédito): la 058 sigue bloqueada.
+> - Lo del #206 está bien como lo planteaste: merge de develop después de las suites.
+
+**Plan:**
+1. ESTADO: P7-01 cerrada con fecha (D-S7-26); 027 reestimada de 2 a 5 SP; P7-02 abierta. Proforma 027 v1.1 con los CA nuevos.
+2. Rama `feature/034-corregir-destino` desde `origin/develop` (pila D, aparte: no invalida la suite de la B que corre ahora).
+3. TDD: unitarias del caso de uso (rojo, verde). Después HTTP y PostgreSQL escritas, sin correr («falta correr»). Después la pantalla (rojo, verde).
+4. Sin esquema: la línea ya tiene `sucursal_id`, `stock` es por sucursal, y el bloqueo de la factura contra las notas existe (D-S6-22). No hay script 18.
+5. Push y PR en borrador.
+
+**Estado:** en curso

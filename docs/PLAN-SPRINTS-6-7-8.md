@@ -19,7 +19,7 @@ archivo; si uno cambia, los otros cambian en el mismo push.
 | Sprint | Fechas **estimadas** | Contenido | SP |
 |---|---|---|---|
 | 6 | 16/11/2026 → 04/12/2026 | Factura de compra: carga con la mecánica del negocio, a mano o desde el PDF | 34 |
-| 7 | 07/12/2026 → 25/12/2026 | Comparador completo (scrapes, vinculación de catálogos y comparación) + lo que falta de factura de compra | 56 (eran 67: la 028 y la 026 ya están, 17/11/2026) |
+| 7 | 07/12/2026 → 25/12/2026 | Comparador completo (scrapes, vinculación de catálogos y comparación) + lo que falta de factura de compra | 59 (eran 67: la 028 y la 026 ya están, 17/11/2026; la 027 pasa de 2 a 5 SP, 29/11/2026) |
 | 8 | 28/12/2026 → 15/01/2027 | Factura de venta + stock + UI y artículos | 53 + ítems sin SP |
 
 **Total: 167 SP** con SP conocidos o estimados (141 hasta el 12/11; la 056 suma 13 estimados, D-PL-04; la 057 suma 13 estimados, D-PL-06; D-PL-05 intercambia 21 SP entre el 6 y el 7 y el total no cambia; 11 de esos 167 —la 028 y la 026— ya se entregaron el 16/11, por eso el Sprint 7 queda en 56), contra unos 34 SP por sprint de dos semanas (velocidad del
@@ -55,7 +55,7 @@ el total final con percepciones e IVA antes de confirmar.
 - El cambio de esquema del Sprint 6 es el de la 056 (scripts 09 y 10) y el de la 057 (script 11,
   D-PL-06). C2 y C1 se van con el comparador.
 
-### Sprint 7 · comparador completo + lo que falta de compra · 56 SP
+### Sprint 7 · comparador completo + lo que falta de compra · 59 SP
 
 **Entregable:** al cerrar este sprint, una persona puede entrar al sistema, incorporar el
 catálogo de un proveedor desde su scrape, vincular sus renglones con los artículos propios a
@@ -76,10 +76,10 @@ facturas de compra, sobre `lacentral_demo`.
 | #35 | 034 · HU-CMP-05 · redirección al sitio del proveedor | 1 | Comparador |
 | #52 | 050 · HU-UI-12 · pantalla del comparador | 8 | Comparador |
 | ~~#33~~ | ~~026 · HU-FCO-02 · consulta de facturas de compra~~ · **hecha:** PR #174, mergeado 16/11/2026 | ~~3~~ | Compra |
-| #34 | 027 · HU-FCO-03 · modificación acotada de factura de compra | 2 | Compra |
+| #34 | 027 · HU-FCO-03 · modificación acotada de factura de compra | 5 (eran 2; reestimada el 29/11/2026, D-S7-26) | Compra |
 | ~~#9~~ | ~~028 · HU-FCO-04 · anulación de factura de compra~~ · **construida:** PR #173 y #175, mergeados 16/11/2026 (queda la interpretación del CA-002 para Sergio) | ~~8~~ | Compra |
 
-**56 SP** (5 + 8 + 8 + 5 + 13 + 3 + 3 + 1 + 8 + 2). Eran 67: la 028 (8) y la 026 (3) se construyeron
+**59 SP** (5 + 8 + 8 + 5 + 13 + 3 + 3 + 1 + 8 + 5; la 027 pasó de 2 a 5 el 29/11/2026, D-S7-26: el sprint se estira, no se recorta). Eran 67: la 028 (8) y la 026 (3) se construyeron
 adelantadas el 14/11 y se mergearon el 16/11/2026, así que salen de la cuenta (17/11/2026). La 026 sale
 por la misma razón que la 028: ya está hecha.
 
