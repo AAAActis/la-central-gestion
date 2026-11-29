@@ -345,7 +345,12 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ### 29/11/2026 · cierre del Sprint 7: PR abiertos, sin merge de este lado
 
-Orden de merge (cada PR apilado sobre el anterior): #207 → #208 → #210 → #211 → #212; #207 → #209 (028); #213 → #214. El #215 (#195) va sobre #207.
+Orden de merge, por pila (cada PR apilado sobre el anterior):
+- pila A: #207 → #208 → #210 → #211 → #212;
+- pila B: #207 → #209 → #215 (el #215 se apiló sobre el #209 el 29/11, `c5f0249`, para resolver su conflicto en las pruebas de anulación);
+- pila C: #213 → #214.
+
+**29/11/2026 · cambio de orden (Santi):** los verificadores van ANTES de los merges, y no se mergea nada sin APTO. Una suite completa por pila, sobre su punta, anotada en el cuerpo de cada PR con el hash, la línea literal y el conteo. Después, los verificadores de cada PR, de a uno y acotados a sus commits. #202 MERGED; #206 OPEN.
 
 | PR | HU | Rama | Estado | Falta |
 |---|---|---|---|---|

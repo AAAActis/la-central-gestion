@@ -690,3 +690,32 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - #195: pruebas contra la base sobre `d867e1d` (filtro de facturas, notas, Script13, historial y normalización): `Correctas! - Con error: 0, Superado: 424, Total: 424, 15 m 13 s`. Push y **#215** (listo, sobre #207).
 - En segundo plano y en serie: `ComparadorApiPostgreSqlTests` (#213), y después `CandidatosApi` y `VinculacionApi` (#210 y #211) sobre `feature/127-vincular`. Salidas en `scratchpad/t030.txt` y `t054a.txt`.
 - `ComparadorApiPostgreSqlTests` sobre `15aa392`: 4/4. `CandidatosApi` y `VinculacionApi` sobre `46e0d49`: `Con error: 1, Superado: 15, Total: 16`. La que falló (`CA1_CA10_ElOperadorVincula…`) comparaba `now()` de la base con el reloj local, y la netbook va ~2 min atrás (consulta de `now()`: 16:35:11 contra 16:37:05 local). Se corrigió solo la prueba en `79625ed` (antes y después del reloj de la base): 1/1; con la mutación `now() - 1 min` en producción, rojo. Merge en la 054b (`4087720`). **#210, #211, #213 y #214 pasan a listos.**
+
+## 29/11/2026 14:05 · verificadores antes de los merges, suite por pila
+
+**Instrucción recibida (verbatim):**
+> Cambio de orden: los verificadores van ANTES de los merges, no después. Yo no mergeo nada que no tenga APTO.
+>
+> 1. Pasame de nuevo el bloque fish del script 17, listo para pegar (rama y archivo exactos, test y demo). Lo aplico y te aviso.
+> 2. Una suite completa por pila de ramas, sobre la punta (que incluye a las de abajo):
+>    - pila A: la punta de #207 → #208 → #210 → #211 → #212 (cuando esté el 17 aplicado y el #212 terminado);
+>    - pila B: #209 y #215 (sobre #207);
+>    - pila C: #214 (sobre #213).
+>    En el cuerpo de cada PR anotá sobre qué hash y qué pila corrió, con la línea literal y el conteo.
+> 3. Con esos números, verificador-tdd y auditor-persistencia de cada PR, acotados a sus commits (el auditor solo si toca backend o el esquema; el #214 es de pantalla, no aplica). De a uno, nunca dos a la vez. Sacá los worktrees antes.
+> 4. Cuando todos estén en APTO, me pasás la lista de merges en orden. Recién ahí mergeo.
+> 5. Decime también en qué PR quedaron la 032 y la 033, y si el #202 y el #206 ya están mergeados.
+> Bitácora y ESTADO antes de cada push. No mergees nada.
+
+**Plan:**
+1. Bloque fish del 17 y respuesta del punto 5 (#202 MERGED; #206 OPEN; 032 y 033 en #214).
+2. Pila C: suite completa sobre la punta de #214 (`f936620`). Pila B: #209 y #215 son hermanas sobre #207; si se juntan sin conflicto, una suite sobre un merge local de las dos (no se pushea) y se anotan los dos HEAD; si no, una por rama.
+3. Las suites de a una (la netbook no aguanta dos).
+4. Sacar los worktrees y correr los verificadores de a uno: #214 (solo verificador-tdd), #213, #209, #215.
+5. Pila A cuando Santi aplique el 17 y el #212 esté terminado: re-scaffold, escritura, filtros, suite sobre la punta y verificadores de #207, #208, #210, #211 y #212.
+6. Lista de merges en orden cuando todos den APTO.
+
+**Estado:** en curso
+- Punto 5: #202 MERGED en `develop` (`dd02015`); #206 (fix de `base_completa.sql`, CHECK de baja de la D10) sigue OPEN. La 032 y la 033 están en el **#214**.
+- Pila B: #209 y #215 eran hermanas sobre #207 y chocaban en `AnularFacturaCompraPostgreSqlTests`. Merge de `feature/028-costo-previo` en `feature/195-anulacion-un-admin` (`c5f0249`): se juntaron las dos expectativas, y `CostoPrevioPostgreSqlTests` anula con la sesión del ADMINISTRADOR (D-S7-04). Unitarias 575/575; las dos clases contra la base, 15/15. Push, y el #215 pasa a tener base `feature/028-costo-previo`. Pila B = #207 → #209 → #215.
+- Suites completas en segundo plano y en serie: pila C sobre `f936620` (`scratchpad/suiteC.txt`), después pila B sobre `c5f0249` (`suiteB.txt`).
