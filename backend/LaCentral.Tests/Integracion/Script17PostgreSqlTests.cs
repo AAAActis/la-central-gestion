@@ -164,4 +164,17 @@ public class Script17PostgreSqlTests
         Assert.Equal("Norte|PRV-N", await LeerAsync(fixture,
             "SELECT proveedor_razon_social || '|' || proveedor_codigo FROM factura_compra WHERE numero = 'A-17'"));
     }
+
+    // 054 CA7/CA8: la línea guarda el código del proveedor; NULL-able para las líneas de antes del 17.
+    [PostgreSqlFact]
+    public async Task LineaDeFactura_TieneElCodigoDelProveedor_ComoElDeLaVinculacion_YAdmiteNull()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        await AplicarAsync(fixture);
+
+        Assert.Equal("character varying(60) NULL | character varying(60)", await LeerAsync(fixture,
+            "SELECT (SELECT format_type(a.atttypid, a.atttypmod) || CASE WHEN a.attnotnull THEN ' NOT NULL' ELSE ' NULL' END " +
+            "FROM pg_attribute a WHERE a.attrelid = 'factura_compra_detalle'::regclass AND a.attname = 'codigo_proveedor') || ' | ' || " +
+            "(SELECT format_type(a.atttypid, a.atttypmod) FROM pg_attribute a WHERE a.attrelid = 'articulo_codigo_alternativo'::regclass AND a.attname = 'codigo')"));
+    }
 }

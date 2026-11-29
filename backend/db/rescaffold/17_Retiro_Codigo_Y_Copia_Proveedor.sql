@@ -14,6 +14,10 @@
 --    Quedan NULL-ables a propósito: los esquemas de prueba se clonan con LIKE, que no
 --    copia triggers, y un NOT NULL rompería las siembras de las ramas que todavía no
 --    tienen el código del 17. El historial muestra la copia y, si falta, el proveedor.
+-- 3. factura_compra_detalle.codigo_proveedor: el código del proveedor con que se compró
+--    la línea. Lo escribe el registro (pantalla y PDF). Con él, «el código figura en una
+--    factura» (054 CA7/CA8) es exacto; las líneas de antes del 17 quedan en NULL y usan la
+--    regla aproximada (una línea de ese artículo en una factura de ese proveedor).
 --
 -- REQUISITO
 -- El script 16 aplicado (aca_vinculacion_coherente existe). Si no, se corta sin tocar nada.
@@ -62,6 +66,16 @@ BEGIN
         RAISE NOTICE '17: proveedor_razon_social y proveedor_codigo agregados.';
     END IF;
 
+    -- 3 · Código del proveedor por línea (054 CA7/CA8)
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
+                   AND table_name = 'factura_compra_detalle' AND column_name = 'codigo_proveedor') THEN
+        ALTER TABLE factura_compra_detalle ADD COLUMN codigo_proveedor VARCHAR(60);
+        COMMENT ON COLUMN factura_compra_detalle.codigo_proveedor IS
+            'Código del proveedor con que se compró la línea, normalizado como en articulo_codigo_alternativo (054 CA7/CA8, 29/11/2026). NULL en las líneas de antes del 17 y en las cargadas sin código.';
+        CREATE INDEX ix_fcd_codigo_proveedor ON factura_compra_detalle (codigo_proveedor) WHERE codigo_proveedor IS NOT NULL;
+        RAISE NOTICE '17: factura_compra_detalle.codigo_proveedor agregado.';
+    END IF;
+
     -- Completa las facturas sin copia (las de antes del 17). Corre siempre: solo toca las NULL.
     UPDATE factura_compra f
        SET proveedor_razon_social = coalesce(f.proveedor_razon_social, p.razon_social),
@@ -83,6 +97,10 @@ BEGIN
     IF (SELECT count(*) FROM information_schema.columns WHERE table_schema = current_schema()
         AND table_name = 'factura_compra' AND column_name IN ('proveedor_razon_social', 'proveedor_codigo')) <> 2 THEN
         RAISE EXCEPTION '17: faltan proveedor_razon_social o proveedor_codigo en factura_compra.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
+                   AND table_name = 'factura_compra_detalle' AND column_name = 'codigo_proveedor') THEN
+        RAISE EXCEPTION '17: falta factura_compra_detalle.codigo_proveedor.';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE connamespace = v_esquema AND conname = 'codigo_alt_proveedor_codigo_unico') THEN
         RAISE EXCEPTION '17: falta la unicidad del 16 (codigo_alt_proveedor_codigo_unico).';
