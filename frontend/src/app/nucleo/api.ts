@@ -126,6 +126,8 @@ export interface LineaFacturaCompra {
   descuento3Porcentaje: number;
   /** D-S6-15: el externo por marca o por artículo. */
   descuento4Porcentaje: number;
+  /** 054b: el código del proveedor con que se compró (el del PDF); opcional. */
+  codigoProveedor?: string;
 }
 
 export interface FacturaCompraNueva {
