@@ -143,6 +143,12 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
     /// Como el registro, varias sentencias que son atómicas solo porque el caso de uso las
     /// ejecuta dentro de IUnidadDeTrabajo.
     /// </summary>
+    public Task<FacturaCompraParaCorregirDestino?> ObtenerParaCorregirDestinoAsync(int id, CancellationToken ct = default)
+        => throw new NotImplementedException();
+
+    public Task<Result> CorregirDestinoAsync(int facturaId, IReadOnlyList<MovimientoDestino> movimientos, CancellationToken ct = default)
+        => throw new NotImplementedException();
+
     public async Task<Result> AnularConEfectosAsync(AnulacionFacturaCompra anulacion, CancellationToken ct = default)
     {
         // La cabecera primero y solo si sigue ACTIVA: dos anulaciones simultáneas no restan dos veces.
