@@ -352,11 +352,11 @@ Orden de merge (cada PR apilado sobre el anterior): #207 → #208 → #210 → #
 | #207 | re-scaffold del 13 | `chore/rescaffold-13` | listo | merge |
 | #208 | script 16, D-S7-19, re-scaffold del 16 | `chore/rescaffold-16` | listo (PG 46 en verde) | verificadores con el hash de la suite final |
 | #209 | 028 CA-002 y 016 CA-004 (D-S7-03) | `feature/028-costo-previo` | listo (PG 96 en verde) | verificadores |
-| #210 | 053 | `feature/126-candidatos-vinculacion` | borrador | `CandidatosApiPostgreSqlTests`, verificadores |
-| #211 | 054a | `feature/127-vincular` | borrador | `VinculacionApiPostgreSqlTests`, verificadores |
+| #210 | 053 | `feature/126-candidatos-vinculacion` | listo (PG en verde) | verificadores |
+| #211 | 054a | `feature/127-vincular` | listo (PG 15/16 sobre `46e0d49`; la del reloj corregida en `79625ed`, 1/1) | verificadores |
 | #212 | 054b y script 17 | `feature/127-desvincular` | borrador | el 17 aplicado (Santi), re-scaffold, escribir la copia y el código por línea, filtros de retirados, PG |
-| #213 | 030 (API del comparador) | `feature/030-comparador-api` | borrador | `ComparadorApiPostgreSqlTests`, filtro de retirados al juntarse con #212 |
-| #214 | 050, 032, 033, 034 (pantalla) | `feature/050-comparador-pantalla` | borrador | #213 en verde; DoD 10 en el navegador |
+| #213 | 030 (API del comparador) | `feature/030-comparador-api` | listo (PG 4/4 sobre `15aa392`) | filtro de retirados al juntarse con #212, verificadores |
+| #214 | 050, 032, 033, 034 (pantalla) | `feature/050-comparador-pantalla` | listo | DoD 10 en el navegador, verificador-tdd |
 | #215 | #195 (D-S7-04) | `feature/195-anulacion-un-admin` | listo (PG 424/424 sobre `d867e1d`) | verificadores |
 
 Suite completa: una sola vez al final, con todo mergeado (Santi, 29/11). Los verificadores se invocan después de esa suite, con su hash, acotados a cada PR.
