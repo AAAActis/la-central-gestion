@@ -85,9 +85,11 @@ public class VinculacionApiPostgreSqlTests : IClassFixture<WebApplicationFactory
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
         var s = await SembrarAsync(fixture);
         using var http = Cliente(fixture, "OPERADOR", s.Usuario);
-        var antes = DateTime.UtcNow.AddMinutes(-1);
+        // El reloj es el de la base (now()): el de la netbook va unos minutos atrás del de quien corre la prueba.
+        var antes = await AhoraEnLaBaseAsync(fixture);
 
         var respuesta = await VincularAsync(http, s.Filas["marca a"], s.Articulo);
+        var despues = await AhoraEnLaBaseAsync(fixture);
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         await using var nuevo = fixture.CrearContexto();
@@ -95,7 +97,8 @@ public class VinculacionApiPostgreSqlTests : IClassFixture<WebApplicationFactory
         Assert.NotNull(fila);
         Assert.Equal(s.Articulo, fila.Value.ArticuloId);
         Assert.Equal(s.Usuario, fila.Value.UsuarioId);
-        Assert.True(fila.Value.Fecha > antes, $"La fecha de vinculación tiene que ser la de ahora: {fila.Value.Fecha:O}.");
+        Assert.True(fila.Value.Fecha >= antes && fila.Value.Fecha <= despues,
+            $"La fecha de vinculación tiene que ser la del momento de vincular: {fila.Value.Fecha:O}, entre {antes:O} y {despues:O}.");
     }
 
     [PostgreSqlFact]
@@ -349,5 +352,11 @@ public class VinculacionApiPostgreSqlTests : IClassFixture<WebApplicationFactory
             .GenerarToken(usuarioId, "operador.vincula", rol, 1);
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return cliente;
+    }
+
+    private static async Task<DateTime> AhoraEnLaBaseAsync(PostgreSqlPruebas fixture)
+    {
+        await using var contexto = fixture.CrearContexto();
+        return await contexto.Database.SqlQueryRaw<DateTime>("SELECT now() AS \"Value\"").SingleAsync();
     }
 }
