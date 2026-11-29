@@ -137,15 +137,11 @@ public partial class LaCentralDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("articulo_codigo_alternativo_pkey");
 
-            entity.ToTable("articulo_codigo_alternativo");
+            entity.ToTable("articulo_codigo_alternativo", tb => tb.HasComment("Códigos de los proveedores para cada artículo propio. Es la vinculación con el catálogo: proveedor_articulo se cruza por (proveedor_id, codigo). Un artículo puede tener varios códigos del mismo proveedor; cada código de un proveedor apunta a un solo artículo (D2 revisada, D-S7-06, 25/11/2026)."));
 
-            entity.HasIndex(e => e.Codigo, "codigo_unico_global").IsUnique();
+            entity.HasIndex(e => new { e.ProveedorId, e.Codigo }, "codigo_alt_proveedor_codigo_unico").IsUnique();
 
             entity.HasIndex(e => e.ArticuloId, "ix_codigo_alt_articulo");
-
-            entity.HasIndex(e => e.ProveedorId, "ix_codigo_alt_proveedor");
-
-            entity.HasIndex(e => new { e.ArticuloId, e.ProveedorId }, "un_codigo_por_proveedor").IsUnique();
 
             entity.Property(e => e.Id)
                 .UseIdentityAlwaysColumn()
@@ -154,7 +150,13 @@ public partial class LaCentralDbContext : DbContext
             entity.Property(e => e.Codigo)
                 .HasMaxLength(60)
                 .HasColumnName("codigo");
+            entity.Property(e => e.FechaVinculacion)
+                .HasComment("Cuándo se vinculó. NULL si y solo si usuario_id es NULL (aca_vinculacion_coherente).")
+                .HasColumnName("fecha_vinculacion");
             entity.Property(e => e.ProveedorId).HasColumnName("proveedor_id");
+            entity.Property(e => e.UsuarioId)
+                .HasComment("Quién vinculó este código del proveedor al artículo (054 CA1). NULL en los códigos de antes del 16 y en los cargados desde la ficha del artículo (D-S7-07, 25/11/2026).")
+                .HasColumnName("usuario_id");
 
             entity.HasOne(d => d.Articulo).WithMany(p => p.ArticuloCodigoAlternativo)
                 .HasForeignKey(d => d.ArticuloId)
@@ -164,6 +166,10 @@ public partial class LaCentralDbContext : DbContext
                 .HasForeignKey(d => d.ProveedorId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("articulo_codigo_alternativo_proveedor_id_fkey");
+
+            entity.HasOne(d => d.Usuario).WithMany(p => p.ArticuloCodigoAlternativo)
+                .HasForeignKey(d => d.UsuarioId)
+                .HasConstraintName("articulo_codigo_alternativo_usuario_id_fkey");
         });
 
         modelBuilder.Entity<ArticuloHistorialBaja>(entity =>
@@ -513,7 +519,7 @@ public partial class LaCentralDbContext : DbContext
                 .HasColumnName("tipo_comprobante");
             entity.Property(e => e.UsuarioAnulacionId).HasColumnName("usuario_anulacion_id");
             entity.Property(e => e.UsuarioAutorizacionId)
-                .HasComment("Quién AUTORIZÓ la anulación. Mismo criterio que en factura_venta: la condición de rol ADMINISTRADOR se valida en el caso de uso, no acá. Alimenta R-08.")
+                .HasComment("Quién autorizó la anulación cuando se pedía doble certificación (hasta el 23/11/2026). Desde la D-S7-04 anula un ADMINISTRADOR solo y queda NULL. Alimenta R-08.")
                 .HasColumnName("usuario_autorizacion_id");
             entity.Property(e => e.UsuarioId).HasColumnName("usuario_id");
 
@@ -552,6 +558,13 @@ public partial class LaCentralDbContext : DbContext
             entity.Property(e => e.Cantidad)
                 .HasPrecision(12, 3)
                 .HasColumnName("cantidad");
+            entity.Property(e => e.CostoPrevio)
+                .HasPrecision(14, 2)
+                .HasComment("Costo del artículo justo antes de registrar esta línea. NULL = no tenía costo (desconocido, nunca cero). Al anular la factura, el costo vuelve a este valor si nadie lo cambió después (D-S7-03, 23/11/2026).")
+                .HasColumnName("costo_previo");
+            entity.Property(e => e.CostoPrevioGuardado)
+                .HasComment("TRUE si la línea se registró guardando costo_previo (desde el script 13). FALSE en las anteriores: su anulación usa el último registro válido de articulo_historial_compra.")
+                .HasColumnName("costo_previo_guardado");
             entity.Property(e => e.Descuento2Porcentaje)
                 .HasPrecision(6, 2)
                 .HasComment("Segundo descuento de la línea, sucesivo: se aplica sobre el neto del primero (HU-FCO-06; supuesto a confirmar con Sergio).")
@@ -737,7 +750,9 @@ public partial class LaCentralDbContext : DbContext
                 .HasColumnName("percepcion_municipal");
             entity.Property(e => e.ProveedorId).HasColumnName("proveedor_id");
             entity.Property(e => e.UsuarioAnulacionId).HasColumnName("usuario_anulacion_id");
-            entity.Property(e => e.UsuarioAutorizacionId).HasColumnName("usuario_autorizacion_id");
+            entity.Property(e => e.UsuarioAutorizacionId)
+                .HasComment("Quién autorizó la anulación cuando se pedía doble certificación (hasta el 23/11/2026). Desde la D-S7-04 anula un ADMINISTRADOR solo y queda NULL.")
+                .HasColumnName("usuario_autorizacion_id");
             entity.Property(e => e.UsuarioId).HasColumnName("usuario_id");
 
             entity.HasOne(d => d.Proveedor).WithMany(p => p.NotaCreditoCompra)
