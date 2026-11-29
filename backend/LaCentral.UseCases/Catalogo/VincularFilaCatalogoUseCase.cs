@@ -38,6 +38,10 @@ public class VincularFilaCatalogoUseCase
         var vinculacion = new VinculacionDto(articuloId, fila.ProveedorId, codigo);
 
         var vinculado = await _catalogo.VinculadoAAsync(fila.ProveedorId, codigo, ct);
+        // PS-02 (29/11/2026): un código retirado no se vuelve a vincular, ni al mismo artículo ni a otro.
+        if (vinculado?.Retirado == true)
+            return Result<VinculacionDto>.Failure(TipoError.Conflicto,
+                $"El código {codigo} de este proveedor está retirado: figura en facturas de compra y no se vuelve a vincular.");
         if (vinculado?.Id == articuloId)
             return Result<VinculacionDto>.Success(vinculacion);
         if (vinculado is null && await _catalogo.VincularAsync(articuloId, fila.ProveedorId, codigo, _contexto.UsuarioId, ct))
