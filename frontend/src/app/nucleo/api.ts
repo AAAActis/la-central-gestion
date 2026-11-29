@@ -185,7 +185,10 @@ export interface TotalesFacturaCompra {
 }
 
 /** 053 · El artículo propio al que ya está vinculada una fila de catálogo (CA4). */
-export interface ArticuloVinculado { id: number; codigoInterno: string; nombre: string; }
+export interface ArticuloVinculado { id: number; codigoInterno: string; nombre: string; retirado?: boolean; }
+
+/** 054b · Resultado de desvincular: retirado si el código figura en facturas de compra (CA8). */
+export interface Desvinculacion { articuloId: number; proveedorId: number; codigo: string; retirado: boolean; }
 
 /** 053 · Una fila del catálogo de un proveedor. `parecido` (0 a 1) solo en las aproximadas. */
 export interface CandidatoCatalogo {
@@ -236,6 +239,11 @@ export class ApiLaCentral {
   vincular(filaId: number, articuloId: number): Observable<{ articuloId: number; proveedorId: number; codigo: string }> {
     return this.http.post<{ articuloId: number; proveedorId: number; codigo: string }>(
       `/api/catalogo/filas/${filaId}/vinculacion`, { articuloId });
+  }
+
+  /** 054b · Desvincula un código de proveedor (CA7 borra, CA8 retira). OPERADOR también (CA10). */
+  desvincular(proveedorId: number, codigo: string): Observable<Desvinculacion> {
+    throw new Error('054b: sin implementar');
   }
 
   /** 054a CA5 · Da de alta el artículo desde la fila de catálogo y lo deja vinculado, en una sola operación. */
