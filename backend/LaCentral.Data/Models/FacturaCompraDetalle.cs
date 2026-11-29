@@ -35,6 +35,16 @@ public partial class FacturaCompraDetalle
     /// </summary>
     public decimal Descuento4Porcentaje { get; set; }
 
+    /// <summary>
+    /// Costo del artículo justo antes de registrar esta línea. NULL = no tenía costo (desconocido, nunca cero). Al anular la factura, el costo vuelve a este valor si nadie lo cambió después (D-S7-03, 23/11/2026).
+    /// </summary>
+    public decimal? CostoPrevio { get; set; }
+
+    /// <summary>
+    /// TRUE si la línea se registró guardando costo_previo (desde el script 13). FALSE en las anteriores: su anulación usa el último registro válido de articulo_historial_compra.
+    /// </summary>
+    public bool CostoPrevioGuardado { get; set; }
+
     public virtual Articulo Articulo { get; set; } = null!;
 
     public virtual FacturaCompra FacturaCompra { get; set; } = null!;
