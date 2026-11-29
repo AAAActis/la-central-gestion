@@ -742,3 +742,43 @@ La instrucción verbatim está en el bloque «27/11/2026 18:40 · Retomar el Spr
 4. 054b sobre el 17. Sigue en paralelo lo del bloque anterior (suites y PR).
 
 **Estado:** en curso
+- 1) ESTADO: D-S7-24, PS-03 cerrada y CA4 nuevo (`8e16a90`); D-S7-25 para el diseño de la 054b. 2) Issue #127: CA4 reescrito (`gh issue edit`), sin «pedido de compra».
+- 3) Rama `feature/127-desvincular` (desde `feature/127-vincular`, con `chore/rescaffold-16` mergeado en `f452474`). Script 17 y `Script17PostgreSqlTests` (6) en `75359b2`. Sin trigger y con las copias NULL-ables: el fixture clona con `LIKE`, que no copia triggers, y un NOT NULL rompería las siembras de otras ramas antes del merge. **Falta correr** las 6 PG (se corren al terminar la suite del 13) y avisar a Santi.
+- 4) 054b: rojo `10fa515` (8 unitarias por esqueleto + 2 de PS-02 por aserción), producción `47d5b70` (`DesvincularCodigoUseCase`; vincular un retirado es Conflicto). Unitarias 614/614. **Falta**, con el 17 aplicado y re-scaffold: el repositorio (borrar, retirar, figura en factura), filtrar retirados en `ArticuloRepositorio`, `FacturaCompraRepositorio` (compras y copia del proveedor, CA9), candidatos y comparador (está en `feature/030-comparador-api`: el filtro entra cuando las dos ramas se junten), el endpoint con OPERADOR (CA10), la pantalla, y las PG/HTTP.
+
+## 29/11/2026 12:45 · cerrar el Sprint 7: tabla de HU, PR en borrador, código del proveedor por línea en el 17
+
+**Instrucción recibida (verbatim):**
+> Quiero cerrar el Sprint 7 completo. Primero haceme una tabla con TODAS las HU del Sprint 7 (según la columna Sprint del catálogo): HU, estado (hecha / en curso / sin empezar), rama, si tiene PR y qué le falta.
+>
+> Después, para no quedarte esperando la suite:
+> 1) Mientras corre la suite del 13, seguí con lo que no necesita la base: el resto de la 054b (endpoint para OPERADOR, pantalla, filtros de los retirados) y cualquier HU del sprint sin empezar.
+> 2) Subí las ramas y abrí los PR como borrador apenas compilen y pasen las unitarias, cada uno con su lista de qué falta verificar contra la base. Se pasan a "listos" cuando den verde las PostgreSQL.
+> 3) Línea de factura de compra: agregá al script 17 la columna con el código del proveedor con que se compró cada línea (que la llene el registro de la factura, incluida la carga por PDF). Con eso la regla de «el código figura en una factura» deja de ser aproximada: CA7/CA8 de la 054b tienen que usar esa columna. Para las líneas viejas, sin código, mantené la regla aproximada como respaldo.
+> 4) Cuando el 17 tenga sus pruebas en verde, pasámelo y lo aplico.
+> 5) La suite completa corrémela UNA sola vez al final, con todo mergeado; por PR alcanzan las unitarias y las PostgreSQL de lo que toca cada uno.
+> El sprint está cerrado cuando todas sus HU están mergeadas en develop, con cada criterio de aceptación con su prueba y un entregable visible para mostrarle a Sergio.
+
+**Plan:**
+1. Tabla de las HU con `Sprint vigente` = Sprint 7 en `docs/historias/INDICE.md`, más la 053 y la 054 (sin proforma; Sprint 7 por la D-PL-05).
+2. Script 17: `factura_compra_detalle.codigo_proveedor` y sus pruebas. CA7/CA8: el código de la línea; las líneas sin código usan la regla aproximada.
+3. 054b sin base: endpoint (ADMINISTRADOR y OPERADOR), pantalla, contrato del código por línea en el registro (pantalla y PDF).
+4. Push y PR en borrador por rama, apilados donde una rama contiene a otra, con lo que falta verificar contra la base.
+5. Con la suite del 13 terminada: PostgreSQL del 17; aviso a Santi; después las PostgreSQL de cada PR y pasarlos a listos.
+6. Suite completa una sola vez al final, con todo mergeado (instrucción de Santi del 29/11; reemplaza para este cierre la suite por PR de la Política de pruebas).
+Sin merge de este lado.
+
+**Estado:** en curso
+- Suite completa sobre `61f805f` (`chore/rescaffold-13`), 12:22–12:46: `Con error! - Con error:     3, Superado:   876, Omitido:     0, Total:   879, Duración: 24 m`. Build 0 advertencias. Las 3: `RestriccionesUnicasPostgreSqlTests.CadaRestriccionReconocida_ExisteComoIndiceUnicoEnElEsquemaReal`, `ArticuloBusquedaPostgreSqlTests.BusquedaReal_…UnicidadD2` y `ModificarArticuloPostgreSqlTests.Modificar_ElCodigoChocaEnElMotor…`: esperan la unicidad de antes del 16 (ya aplicado en test); las arregla el PR del 16 (D-S7-19). Ninguna toca el 13.
+- 2) Script 17 con `factura_compra_detalle.codigo_proveedor` (`a349081`). `Script17PostgreSqlTests`: `Correctas! - Con error: 0, Superado: 7, Total: 7` (2 m 30 s), sobre esquema aislado. `feature/127-desvincular` pusheada.
+
+### PARA SANTI · 29/11/2026 · script 17 en test y demo
+
+Cada paso tiene que terminar con `NOTICE:  17: TODO OK.`; si uno falla, no sigas. Es una sola transacción e idempotente. No rompe nada de lo que ya corre: las columnas nuevas admiten NULL. En la real, cuando esté mergeado el PR de la 054b, con backup antes (mismo bloque que el 16, con `-antes-17.dump`).
+
+```fish
+cd ~/dev/TESIS/la-central-gestion
+git fetch origin
+git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y_Copia_Proveedor.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_test -v ON_ERROR_STOP=1
+git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y_Copia_Proveedor.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_demo -v ON_ERROR_STOP=1
+```
