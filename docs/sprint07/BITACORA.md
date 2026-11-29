@@ -625,3 +625,20 @@ La instrucción verbatim está en el bloque «27/11/2026 18:40 · Retomar el Spr
 - 4) `chore/rescaffold-16`: merge de `develop` (`685682b`, conflictos solo en docs; se conservan los dos lados) y de `chore/rescaffold-13` (`6e071ca`). El PR del 16 depende del del 13. Scaffold en `c83032a` (+29 −6 en 3 archivos: unicidad (`proveedor_id`, `codigo`), `UsuarioId` y `FechaVinculacion`). Unitarias 582/582. Las PostgreSQL esperan el fin de la suite del 13.
 - 5) 028: en `feature/028-costo-previo`, merge de `develop` y de `chore/rescaffold-13`; cableado de `FacturaCompraRepositorio` con `CostoAlAnular` escrito y sin commitear (unitarias 584/584), a la espera del rojo de `CostoPrevioPostgreSqlTests` contra la base.
 - 6) 032 y 033: ya estaban implementadas en `feature/050-comparador-pantalla` (vistas Compra y Venta). Faltaba el spec del 032 CA-001: `6b75969` (frontend 429/429; da rojo con la columna Lista mutada). El PR de la 050 cubre la 032 y la 033; el CA-002 de la 033 queda NO verificado (021, Sprint 8).
+
+## 29/11/2026 12:33 · PS-03 cerrada (D-S7-24), CA4 de la 054 reescrito, 054b y script 17
+
+**Instrucción recibida (verbatim):**
+> PS-03: no se crea HU de pedido de compra. No hay ningún RF que lo cubra y el alcance pactado deja afuera los módulos no mencionados. Registralo como decisión D-S7-24: "Pedido de compra fuera del alcance de la tesis; queda para post-tesis (junto al Sprint 9 de devoluciones)".
+> Reescribí el CA4 de la 054 quitando "un pedido de compra no puede exceder ese máximo": que quede solo la parte verificable dentro del alcance (lo que hoy hace el sistema con ese máximo). No lo marques como NO verificado: el RNF-017 pide una prueba por criterio, así que el criterio tiene que poder probarse.
+> Lo del CA-002 de la 033 con referencia a HU-FVE-01 (Sprint 8) está bien así; cuando se haga la 021 se verifica.
+> Lo de la 054b (marcar el código como retirado si figura en una factura y copiar nombre y código del proveedor en la factura) va bien, seguí.
+> Avisame cuando esté el script 17 y te lo aplico.
+
+**Plan:**
+1. ESTADO: D-S7-24, PS-03 cerrada, CA4 de la 054 nuevo (el texto viejo queda citado).
+2. Issue #127: CA4 reescrito (la 054 no tiene proforma en `docs/historias/`; sus CA están en el issue).
+3. Script 17 (retiro y copia del proveedor en la factura), ensayado; aviso a Santi.
+4. 054b sobre el 17. Sigue en paralelo lo del bloque anterior (suites y PR).
+
+**Estado:** en curso

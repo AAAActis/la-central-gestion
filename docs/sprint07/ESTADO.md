@@ -203,6 +203,18 @@ Juntadas al cerrar el código de la 053, la 054 y el comparador (D-S7-13). Mient
 |---|---|---|---|
 | D-S7-23 | **C1 cerrada sin script.** La vista Venta (033) toma el precio estimado de la modalidad Lista, que ya existe (D-S7-16). No se crea L2 ni se retiran Tarjeta3/6: su tasa sigue sin definir (D1). | Asistente, 29/11/2026 (D-S7-13), con el OK de Santi | 032, 033 y el CA-004 de la 050 dejan de esperar la C1 |
 
+### PS-03 cerrada · 29/11/2026
+
+- **PS-03 · cerrada (D-S7-24).** No se crea HU de pedido de compra: no hay RF que lo cubra y el alcance pactado deja afuera los módulos no mencionados.
+- **054 CA4 reescrito** (issue #127, 29/11/2026). Antes: «… entonces el sistema informa el MÁXIMO entre ellas y nunca la suma, y un pedido de compra no puede exceder ese máximo.» Ahora: «… entonces el sistema informa el MÁXIMO entre ellas y nunca la suma, en el comparador (vista Compra), junto al estado de stock de cada fila.» Se prueba entero: `CA4_054_…` (unitaria del comparador) y «CA4 (054)» (spec de la pantalla). No va como NO verificado (RNF-017: una prueba por criterio).
+- **033 CA-002:** NO verificado en el PR, con la HU-FVE-01 (021, Sprint 8) como el lugar donde se verifica (OK de Santi, 29/11).
+- **054b:** sigue según lo propuesto (D-S7-25): un código que figura en una factura se marca retirado en lugar de borrarse, y la factura copia el nombre y el código del proveedor (script 17).
+
+| # | Decisión | Quién | Impacto |
+|---|---|---|---|
+| D-S7-24 | **Pedido de compra fuera del alcance de la tesis; queda para post-tesis (junto al Sprint 9 de devoluciones).** | Santi, 29/11/2026 | Cierra la PS-03. CA4 de la 054 reescrito sin el pedido de compra |
+| D-S7-25 | **054b · retiro y copia (script 17).** Desvincular (CA7): si el código (`proveedor_id`, `codigo`) no figura en ninguna factura de compra de ese proveedor, se borra la fila. Si figura (CA8): queda con `fecha_retiro` y `usuario_retiro_id`, no aparece en búsquedas, comparador, candidatos ni compras nuevas, y no se vuelve a vincular (PS-02; la unicidad del 16 queda). «Figura en una factura» = una línea de una factura de ese proveedor con ese artículo, en cualquier estado: la línea no guarda el código usado. CA9: `factura_compra` copia `proveedor_razon_social` y `proveedor_codigo` al registrarse (las existentes se completan desde `proveedor`), y el historial muestra la copia. | Asistente, 29/11/2026 (D-S7-13), con el OK de Santi | 054b, script 17 |
+
 ## Preguntas para Sergio
 
 ### P7-01 · 027 (#34) · ¿qué es la «ubicación de ingreso» que se puede corregir? · 14/11/2026 · abierta
