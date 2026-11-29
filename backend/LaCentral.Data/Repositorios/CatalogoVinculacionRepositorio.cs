@@ -44,6 +44,15 @@ public class CatalogoVinculacionRepositorio : ICatalogoVinculacionRepositorio
                 """, [new NpgsqlParameter("articulo", articuloId), new NpgsqlParameter("proveedor", proveedorId),
                     new NpgsqlParameter("codigo", codigo), new NpgsqlParameter("usuario", usuarioId)], ct) == 1;
 
+    public Task<bool> FiguraEnFacturaAsync(int proveedorId, int articuloId, CancellationToken ct = default)
+        => throw new NotImplementedException();
+
+    public Task<bool> BorrarVinculoAsync(int proveedorId, string codigo, CancellationToken ct = default)
+        => throw new NotImplementedException();
+
+    public Task<bool> RetirarVinculoAsync(int proveedorId, string codigo, int usuarioId, CancellationToken ct = default)
+        => throw new NotImplementedException();
+
     private sealed class Fila
     {
         public int Id { get; set; }
