@@ -669,3 +669,16 @@ La instrucción verbatim está en el bloque «27/11/2026 18:40 · Retomar el Spr
 Sin merge de este lado.
 
 **Estado:** en curso
+- Suite completa sobre `61f805f` (`chore/rescaffold-13`), 12:22–12:46: `Con error! - Con error:     3, Superado:   876, Omitido:     0, Total:   879, Duración: 24 m`. Build 0 advertencias. Las 3: `RestriccionesUnicasPostgreSqlTests.CadaRestriccionReconocida_ExisteComoIndiceUnicoEnElEsquemaReal`, `ArticuloBusquedaPostgreSqlTests.BusquedaReal_…UnicidadD2` y `ModificarArticuloPostgreSqlTests.Modificar_ElCodigoChocaEnElMotor…`: esperan la unicidad de antes del 16 (ya aplicado en test); las arregla el PR del 16 (D-S7-19). Ninguna toca el 13.
+- 2) Script 17 con `factura_compra_detalle.codigo_proveedor` (`a349081`). `Script17PostgreSqlTests`: `Correctas! - Con error: 0, Superado: 7, Total: 7` (2 m 30 s), sobre esquema aislado. `feature/127-desvincular` pusheada.
+
+### PARA SANTI · 29/11/2026 · script 17 en test y demo
+
+Cada paso tiene que terminar con `NOTICE:  17: TODO OK.`; si uno falla, no sigas. Es una sola transacción e idempotente. No rompe nada de lo que ya corre: las columnas nuevas admiten NULL. En la real, cuando esté mergeado el PR de la 054b, con backup antes (mismo bloque que el 16, con `-antes-17.dump`).
+
+```fish
+cd ~/dev/TESIS/la-central-gestion
+git fetch origin
+git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y_Copia_Proveedor.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_test -v ON_ERROR_STOP=1
+git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y_Copia_Proveedor.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_demo -v ON_ERROR_STOP=1
+```
