@@ -137,15 +137,11 @@ public partial class LaCentralDbContext : DbContext
         {
             entity.HasKey(e => e.Id).HasName("articulo_codigo_alternativo_pkey");
 
-            entity.ToTable("articulo_codigo_alternativo");
+            entity.ToTable("articulo_codigo_alternativo", tb => tb.HasComment("Códigos de los proveedores para cada artículo propio. Es la vinculación con el catálogo: proveedor_articulo se cruza por (proveedor_id, codigo). Un artículo puede tener varios códigos del mismo proveedor; cada código de un proveedor apunta a un solo artículo (D2 revisada, D-S7-06, 25/11/2026)."));
 
-            entity.HasIndex(e => e.Codigo, "codigo_unico_global").IsUnique();
+            entity.HasIndex(e => new { e.ProveedorId, e.Codigo }, "codigo_alt_proveedor_codigo_unico").IsUnique();
 
             entity.HasIndex(e => e.ArticuloId, "ix_codigo_alt_articulo");
-
-            entity.HasIndex(e => e.ProveedorId, "ix_codigo_alt_proveedor");
-
-            entity.HasIndex(e => new { e.ArticuloId, e.ProveedorId }, "un_codigo_por_proveedor").IsUnique();
 
             entity.Property(e => e.Id)
                 .UseIdentityAlwaysColumn()
@@ -154,7 +150,13 @@ public partial class LaCentralDbContext : DbContext
             entity.Property(e => e.Codigo)
                 .HasMaxLength(60)
                 .HasColumnName("codigo");
+            entity.Property(e => e.FechaVinculacion)
+                .HasComment("Cuándo se vinculó. NULL si y solo si usuario_id es NULL (aca_vinculacion_coherente).")
+                .HasColumnName("fecha_vinculacion");
             entity.Property(e => e.ProveedorId).HasColumnName("proveedor_id");
+            entity.Property(e => e.UsuarioId)
+                .HasComment("Quién vinculó este código del proveedor al artículo (054 CA1). NULL en los códigos de antes del 16 y en los cargados desde la ficha del artículo (D-S7-07, 25/11/2026).")
+                .HasColumnName("usuario_id");
 
             entity.HasOne(d => d.Articulo).WithMany(p => p.ArticuloCodigoAlternativo)
                 .HasForeignKey(d => d.ArticuloId)
@@ -164,6 +166,10 @@ public partial class LaCentralDbContext : DbContext
                 .HasForeignKey(d => d.ProveedorId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("articulo_codigo_alternativo_proveedor_id_fkey");
+
+            entity.HasOne(d => d.Usuario).WithMany(p => p.ArticuloCodigoAlternativo)
+                .HasForeignKey(d => d.UsuarioId)
+                .HasConstraintName("articulo_codigo_alternativo_usuario_id_fkey");
         });
 
         modelBuilder.Entity<ArticuloHistorialBaja>(entity =>
