@@ -48,6 +48,9 @@ public partial class NotaCreditoCompra
 
     public int? UsuarioAnulacionId { get; set; }
 
+    /// <summary>
+    /// Quién autorizó la anulación cuando se pedía doble certificación (hasta el 23/11/2026). Desde la D-S7-04 anula un ADMINISTRADOR solo y queda NULL.
+    /// </summary>
     public int? UsuarioAutorizacionId { get; set; }
 
     public virtual ICollection<NotaCreditoCompraDetalle> NotaCreditoCompraDetalle { get; set; } = new List<NotaCreditoCompraDetalle>();
