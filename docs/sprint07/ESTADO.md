@@ -345,7 +345,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ### 29/11/2026 · cierre del Sprint 7: PR abiertos, sin merge de este lado
 
-Orden de merge (cada PR apilado sobre el anterior): #207 → #208 → #210 → #211 → #212; #207 → #209 (028); #213 → #214. El #195 va desde `develop` con el 13.
+Orden de merge (cada PR apilado sobre el anterior): #207 → #208 → #210 → #211 → #212; #207 → #209 (028); #213 → #214. El #215 (#195) va sobre #207.
 
 | PR | HU | Rama | Estado | Falta |
 |---|---|---|---|---|
@@ -357,7 +357,7 @@ Orden de merge (cada PR apilado sobre el anterior): #207 → #208 → #210 → #
 | #212 | 054b y script 17 | `feature/127-desvincular` | borrador | el 17 aplicado (Santi), re-scaffold, escribir la copia y el código por línea, filtros de retirados, PG |
 | #213 | 030 (API del comparador) | `feature/030-comparador-api` | borrador | `ComparadorApiPostgreSqlTests`, filtro de retirados al juntarse con #212 |
 | #214 | 050, 032, 033, 034 (pantalla) | `feature/050-comparador-pantalla` | borrador | #213 en verde; DoD 10 en el navegador |
-| — | #195 (D-S7-04) | `feature/195-anulacion-un-admin` | sin PR | PG y HTTP de la anulación (corriendo) |
+| #215 | #195 (D-S7-04) | `feature/195-anulacion-un-admin` | listo (PG 424/424 sobre `d867e1d`) | verificadores |
 
 Suite completa: una sola vez al final, con todo mergeado (Santi, 29/11). Los verificadores se invocan después de esa suite, con su hash, acotados a cada PR.
 
