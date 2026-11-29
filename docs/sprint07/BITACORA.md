@@ -642,3 +642,6 @@ La instrucción verbatim está en el bloque «27/11/2026 18:40 · Retomar el Spr
 4. 054b sobre el 17. Sigue en paralelo lo del bloque anterior (suites y PR).
 
 **Estado:** en curso
+- 1) ESTADO: D-S7-24, PS-03 cerrada y CA4 nuevo (`8e16a90`); D-S7-25 para el diseño de la 054b. 2) Issue #127: CA4 reescrito (`gh issue edit`), sin «pedido de compra».
+- 3) Rama `feature/127-desvincular` (desde `feature/127-vincular`, con `chore/rescaffold-16` mergeado en `f452474`). Script 17 y `Script17PostgreSqlTests` (6) en `75359b2`. Sin trigger y con las copias NULL-ables: el fixture clona con `LIKE`, que no copia triggers, y un NOT NULL rompería las siembras de otras ramas antes del merge. **Falta correr** las 6 PG (se corren al terminar la suite del 13) y avisar a Santi.
+- 4) 054b: rojo `10fa515` (8 unitarias por esqueleto + 2 de PS-02 por aserción), producción `47d5b70` (`DesvincularCodigoUseCase`; vincular un retirado es Conflicto). Unitarias 614/614. **Falta**, con el 17 aplicado y re-scaffold: el repositorio (borrar, retirar, figura en factura), filtrar retirados en `ArticuloRepositorio`, `FacturaCompraRepositorio` (compras y copia del proveedor, CA9), candidatos y comparador (está en `feature/030-comparador-api`: el filtro entra cuando las dos ramas se junten), el endpoint con OPERADOR (CA10), la pantalla, y las PG/HTTP.
