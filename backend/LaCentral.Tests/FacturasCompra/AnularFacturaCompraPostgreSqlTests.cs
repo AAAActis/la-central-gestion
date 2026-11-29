@@ -141,8 +141,9 @@ public class AnularFacturaCompraPostgreSqlTests
 
         Assert.True(resultado.IsSuccess, resultado.Error);
         // X vuelve al costo y al proveedor de F1, y su Lista se recalcula (100 × 1,50).
-        // Y no tiene registro válido anterior: queda sin último proveedor y conserva su costo (CA-002).
-        Assert.Equal(new Foto("ANULADA", "Cargada dos veces", e.Jefa, null, 5m, 0m, 100m, e.P1, 80m, null, 150m, 2),
+        // Y no tenía costo antes de F2 y nadie lo cambió después: vuelve a desconocido, null y nunca
+        // cero (028 CA-002 v1.2, D-S7-03), y queda sin último proveedor. Anula la jefa sola (D-S7-04).
+        Assert.Equal(new Foto("ANULADA", "Cargada dos veces", e.Jefa, null, 5m, 0m, 100m, e.P1, null, null, 150m, 2),
             await FotografiarAsync(e));
         await using var c = fixture.CrearContexto();
         Assert.NotNull((await c.FacturaCompra.AsNoTracking().SingleAsync(f => f.Id == e.F2)).FechaAnulacion);
