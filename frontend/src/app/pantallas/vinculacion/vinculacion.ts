@@ -9,6 +9,8 @@ import { ApiLaCentral, ArticuloResultado, CandidatoCatalogo, ResultadoCandidatos
  * vinculada dice a qué artículo (CA4). Sin candidatos, se dice para qué texto (CA6).
  * 054a · HU-CMP-07: con un artículo propio elegido, cada fila sin vincular se vincula a él (CA1);
  * si el código ya es de otro artículo, se muestra lo que dice la API (CA6).
+ * 054b: una fila vinculada se desvincula (CA7); si su código figura en facturas queda retirado (CA8)
+ * y no se vuelve a vincular (PS-02). CA10: lo puede hacer un OPERADOR.
  * Solo clases del sistema visual (docs/diseno/SISTEMA-VISUAL.md): no agrega estilos.
  */
 @Component({
@@ -88,8 +90,13 @@ import { ApiLaCentral, ArticuloResultado, CandidatoCatalogo, ResultadoCandidatos
                 <td>{{ f.marca ?? '—' }}</td>
                 @if (conParecido) { <td>{{ porcentaje(f.parecido) }}</td> }
                 <td>
-                  @if (f.vinculado; as v) {
+                  @if (f.vinculado?.retirado) {
+                    <span class="etiqueta revisar retirado">Código retirado: figura en facturas de compra</span>
+                  } @else if (f.vinculado; as v) {
                     <span class="etiqueta activa vinculada">Vinculada a <span class="mono">{{ v.codigoInterno }}</span> · {{ v.nombre }}</span>
+                    <button type="button" class="desvincular" [disabled]="vinculando() === f.id" (click)="desvincular(f)">
+                      {{ vinculando() === f.id ? 'Desvinculando…' : 'Desvincular' }}
+                    </button>
                   } @else {
                     <span class="tenue">Sin vincular</span>
                     <button type="button" class="vincular" [disabled]="!elegido() || vinculando() === f.id" (click)="vincular(f)">
@@ -164,6 +171,17 @@ export class Vinculacion {
     this.vinculando.set(fila.id);
     this.api.altaVinculada(fila.id, fila.nombre).subscribe({
       next: a => this.marcarVinculada(fila.id, { id: a.articuloId, codigoInterno: a.codigoInterno, nombre: fila.nombre }),
+      error: e => { this.mensajeVinculacion.set(mensajeDeError(e)); this.vinculando.set(null); },
+    });
+  }
+
+  desvincular(fila: CandidatoCatalogo) {
+    const vinculado = fila.vinculado;
+    if (!vinculado) return;
+    this.mensajeVinculacion.set(null);
+    this.vinculando.set(fila.id);
+    this.api.desvincular(fila.proveedorId, fila.codigo).subscribe({
+      next: d => this.marcarVinculada(fila.id, d.retirado ? { ...vinculado, retirado: true } : null),
       error: e => { this.mensajeVinculacion.set(mensajeDeError(e)); this.vinculando.set(null); },
     });
   }

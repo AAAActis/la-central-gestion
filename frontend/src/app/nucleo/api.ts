@@ -243,7 +243,7 @@ export class ApiLaCentral {
 
   /** 054b · Desvincula un código de proveedor (CA7 borra, CA8 retira). OPERADOR también (CA10). */
   desvincular(proveedorId: number, codigo: string): Observable<Desvinculacion> {
-    throw new Error('054b: sin implementar');
+    return this.http.delete<Desvinculacion>('/api/catalogo/vinculaciones', { params: { proveedorId, codigo } });
   }
 
   /** 054a CA5 · Da de alta el artículo desde la fila de catálogo y lo deja vinculado, en una sola operación. */
