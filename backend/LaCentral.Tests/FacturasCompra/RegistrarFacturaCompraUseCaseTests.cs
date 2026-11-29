@@ -647,4 +647,28 @@ public class RegistrarFacturaCompraUseCaseTests
         NoSeEscribioNada();
         Assert.True((await Caso().EjecutarAsync(Request(new[] { Linea(sucursalId: 2) }))).IsSuccess);
     }
+
+    // ---- 054b CA7/CA8 · el código del proveedor con que se compró cada línea ----
+
+    [Theory]
+    [InlineData(" ba-7 ", "BA-7")]
+    [InlineData(null, null)]
+    [InlineData("   ", null)]
+    public async Task CodigoProveedorDeLaLinea_SeGuardaNormalizadoComoLaFicha(string? enviado, string? guardado)
+    {
+        var resultado = await Caso().EjecutarAsync(Request(lineas: [new LineaFacturaCompraRequest(100, 1, 5m, 200m, 10m, CodigoProveedor: enviado)]));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal(guardado, Assert.Single(_registrada!.Lineas).CodigoProveedor);
+    }
+
+    // factura_compra_detalle.codigo_proveedor es VARCHAR(60), como articulo_codigo_alternativo.codigo.
+    [Fact]
+    public async Task CodigoProveedorDeMasDe60_Invalido_YNoEscribe()
+    {
+        var resultado = await Caso().EjecutarAsync(Request(lineas: [new LineaFacturaCompraRequest(100, 1, 5m, 200m, 10m, CodigoProveedor: new string('X', 61))]));
+
+        AssertFallo(resultado, TipoError.Invalido);
+        NoSeEscribioNada();
+    }
 }
