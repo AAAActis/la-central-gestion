@@ -79,6 +79,14 @@ describe('Comparador · HU-UI-12 (050)', () => {
     expect(filas[1].textContent).toContain('130');
   });
 
+  it('CA-001 (032): la vista Compra muestra el precio de lista y el bonificado del proveedor', () => {
+    elegir({ articuloId: 5, filas: [fila(1, { precioLista: 200, precioNeto: 100 })], existenciaPorProveedor: [], mensaje: null });
+
+    const celdas = Array.from(raiz().querySelectorAll('tr.proveedor td')).map(td => td.textContent!.trim());
+    expect(celdas).toContain('200.00');
+    expect(celdas.some(c => c.startsWith('100.00'))).toBeTrue();
+  });
+
   it('CA-004 (032): el proveedor que publica un solo precio lo muestra aclarando que no informa bonificado', () => {
     elegir({ articuloId: 5, filas: [fila(1), fila(2, { precioNeto: null, diferenciaConMasBarato: null })], existenciaPorProveedor: [], mensaje: null });
 
