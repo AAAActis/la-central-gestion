@@ -53,7 +53,7 @@ public partial class FacturaCompra
     public int? UsuarioAnulacionId { get; set; }
 
     /// <summary>
-    /// Quién AUTORIZÓ la anulación. Mismo criterio que en factura_venta: la condición de rol ADMINISTRADOR se valida en el caso de uso, no acá. Alimenta R-08.
+    /// Quién autorizó la anulación cuando se pedía doble certificación (hasta el 23/11/2026). Desde la D-S7-04 anula un ADMINISTRADOR solo y queda NULL. Alimenta R-08.
     /// </summary>
     public int? UsuarioAutorizacionId { get; set; }
 

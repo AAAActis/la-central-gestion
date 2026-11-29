@@ -513,7 +513,7 @@ public partial class LaCentralDbContext : DbContext
                 .HasColumnName("tipo_comprobante");
             entity.Property(e => e.UsuarioAnulacionId).HasColumnName("usuario_anulacion_id");
             entity.Property(e => e.UsuarioAutorizacionId)
-                .HasComment("Quién AUTORIZÓ la anulación. Mismo criterio que en factura_venta: la condición de rol ADMINISTRADOR se valida en el caso de uso, no acá. Alimenta R-08.")
+                .HasComment("Quién autorizó la anulación cuando se pedía doble certificación (hasta el 23/11/2026). Desde la D-S7-04 anula un ADMINISTRADOR solo y queda NULL. Alimenta R-08.")
                 .HasColumnName("usuario_autorizacion_id");
             entity.Property(e => e.UsuarioId).HasColumnName("usuario_id");
 
@@ -552,6 +552,13 @@ public partial class LaCentralDbContext : DbContext
             entity.Property(e => e.Cantidad)
                 .HasPrecision(12, 3)
                 .HasColumnName("cantidad");
+            entity.Property(e => e.CostoPrevio)
+                .HasPrecision(14, 2)
+                .HasComment("Costo del artículo justo antes de registrar esta línea. NULL = no tenía costo (desconocido, nunca cero). Al anular la factura, el costo vuelve a este valor si nadie lo cambió después (D-S7-03, 23/11/2026).")
+                .HasColumnName("costo_previo");
+            entity.Property(e => e.CostoPrevioGuardado)
+                .HasComment("TRUE si la línea se registró guardando costo_previo (desde el script 13). FALSE en las anteriores: su anulación usa el último registro válido de articulo_historial_compra.")
+                .HasColumnName("costo_previo_guardado");
             entity.Property(e => e.Descuento2Porcentaje)
                 .HasPrecision(6, 2)
                 .HasComment("Segundo descuento de la línea, sucesivo: se aplica sobre el neto del primero (HU-FCO-06; supuesto a confirmar con Sergio).")
@@ -737,7 +744,9 @@ public partial class LaCentralDbContext : DbContext
                 .HasColumnName("percepcion_municipal");
             entity.Property(e => e.ProveedorId).HasColumnName("proveedor_id");
             entity.Property(e => e.UsuarioAnulacionId).HasColumnName("usuario_anulacion_id");
-            entity.Property(e => e.UsuarioAutorizacionId).HasColumnName("usuario_autorizacion_id");
+            entity.Property(e => e.UsuarioAutorizacionId)
+                .HasComment("Quién autorizó la anulación cuando se pedía doble certificación (hasta el 23/11/2026). Desde la D-S7-04 anula un ADMINISTRADOR solo y queda NULL.")
+                .HasColumnName("usuario_autorizacion_id");
             entity.Property(e => e.UsuarioId).HasColumnName("usuario_id");
 
             entity.HasOne(d => d.Proveedor).WithMany(p => p.NotaCreditoCompra)
