@@ -32,7 +32,7 @@ public class DesvincularCodigoUseCase
         if (vinculado.Retirado)
             return Result<DesvinculacionDto>.Failure(TipoError.Conflicto, $"El código {normalizado} de este proveedor ya está retirado.");
 
-        var retirar = await _catalogo.FiguraEnFacturaAsync(proveedorId, vinculado.Id, ct);
+        var retirar = await _catalogo.FiguraEnFacturaAsync(proveedorId, normalizado, vinculado.Id, ct);
         var hecho = retirar
             ? await _catalogo.RetirarVinculoAsync(proveedorId, normalizado, _contexto.UsuarioId, ct)
             : await _catalogo.BorrarVinculoAsync(proveedorId, normalizado, ct);

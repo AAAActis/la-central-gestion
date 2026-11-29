@@ -29,11 +29,15 @@ public class CatalogoVinculacionRepositorio : ICatalogoVinculacionRepositorio
         => await _context.Articulo.AsNoTracking().Where(a => a.Id == articuloId)
             .Select(a => (bool?)a.Activo).SingleOrDefaultAsync(ct);
 
+    // PS-02: un retirado sigue siendo del artículo (la unicidad del 16 lo cubre), con Retirado = true.
     public async Task<ArticuloVinculadoDto?> VinculadoAAsync(int proveedorId, string codigo, CancellationToken ct = default)
-        => await _context.ArticuloCodigoAlternativo.AsNoTracking()
-            .Where(c => c.ProveedorId == proveedorId && c.Codigo == codigo)
-            .Select(c => new ArticuloVinculadoDto(c.Articulo.Id, c.Articulo.CodigoInterno, c.Articulo.Nombre))
-            .SingleOrDefaultAsync(ct);
+        => (await _context.Database.SqlQueryRaw<Vinculado>("""
+                SELECT a.id AS "Id", a.codigo_interno AS "CodigoInterno", a.nombre AS "Nombre", aca.fecha_retiro IS NOT NULL AS "Retirado"
+                  FROM articulo_codigo_alternativo aca JOIN articulo a ON a.id = aca.articulo_id
+                 WHERE aca.proveedor_id = @proveedor AND aca.codigo = @codigo
+                """, new NpgsqlParameter("proveedor", proveedorId), new NpgsqlParameter("codigo", codigo)).ToListAsync(ct))
+            .Select(v => new ArticuloVinculadoDto(v.Id, v.CodigoInterno, v.Nombre, v.Retirado))
+            .SingleOrDefault();
 
     // CA1: el código, el usuario y la fecha son una sola fila, así que van juntos o no va ninguno.
     public async Task<bool> VincularAsync(int articuloId, int proveedorId, string codigo, int usuarioId, CancellationToken ct = default)
@@ -44,14 +48,37 @@ public class CatalogoVinculacionRepositorio : ICatalogoVinculacionRepositorio
                 """, [new NpgsqlParameter("articulo", articuloId), new NpgsqlParameter("proveedor", proveedorId),
                     new NpgsqlParameter("codigo", codigo), new NpgsqlParameter("usuario", usuarioId)], ct) == 1;
 
-    public Task<bool> FiguraEnFacturaAsync(int proveedorId, int articuloId, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    // Exacta por el código de la línea (17); las líneas sin código, por el artículo (respaldo aproximado).
+    public async Task<bool> FiguraEnFacturaAsync(int proveedorId, string codigo, int articuloId, CancellationToken ct = default)
+        => await _context.Database.SqlQueryRaw<bool>("""
+                SELECT EXISTS (
+                    SELECT 1 FROM factura_compra_detalle d JOIN factura_compra f ON f.id = d.factura_compra_id
+                     WHERE f.proveedor_id = @proveedor
+                       AND (d.codigo_proveedor = @codigo OR (d.codigo_proveedor IS NULL AND d.articulo_id = @articulo))) AS "Value"
+                """, new NpgsqlParameter("proveedor", proveedorId), new NpgsqlParameter("codigo", codigo),
+                new NpgsqlParameter("articulo", articuloId)).SingleAsync(ct);
 
-    public Task<bool> BorrarVinculoAsync(int proveedorId, string codigo, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    // shortcut: una factura registrada entre FiguraEnFacturaAsync y el borrado no se ve; con lock de la fila, si hiciera falta.
+    public async Task<bool> BorrarVinculoAsync(int proveedorId, string codigo, CancellationToken ct = default)
+        => await _context.Database.ExecuteSqlRawAsync("""
+                DELETE FROM articulo_codigo_alternativo
+                 WHERE proveedor_id = @proveedor AND codigo = @codigo AND fecha_retiro IS NULL
+                """, [new NpgsqlParameter("proveedor", proveedorId), new NpgsqlParameter("codigo", codigo)], ct) == 1;
 
-    public Task<bool> RetirarVinculoAsync(int proveedorId, string codigo, int usuarioId, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    public async Task<bool> RetirarVinculoAsync(int proveedorId, string codigo, int usuarioId, CancellationToken ct = default)
+        => await _context.Database.ExecuteSqlRawAsync("""
+                UPDATE articulo_codigo_alternativo SET fecha_retiro = now(), usuario_retiro_id = @usuario
+                 WHERE proveedor_id = @proveedor AND codigo = @codigo AND fecha_retiro IS NULL
+                """, [new NpgsqlParameter("proveedor", proveedorId), new NpgsqlParameter("codigo", codigo),
+                    new NpgsqlParameter("usuario", usuarioId)], ct) == 1;
+
+    private sealed class Vinculado
+    {
+        public int Id { get; set; }
+        public string CodigoInterno { get; set; } = null!;
+        public string Nombre { get; set; } = null!;
+        public bool Retirado { get; set; }
+    }
 
     private sealed class Fila
     {

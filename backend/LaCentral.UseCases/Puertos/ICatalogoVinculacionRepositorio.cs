@@ -24,8 +24,11 @@ public interface ICatalogoVinculacionRepositorio
     /// </summary>
     Task<bool> VincularAsync(int articuloId, int proveedorId, string codigo, int usuarioId, CancellationToken ct = default);
 
-    /// <summary>054b CA8 · Si alguna factura de compra de ese proveedor (en cualquier estado) tiene una línea de ese artículo.</summary>
-    Task<bool> FiguraEnFacturaAsync(int proveedorId, int articuloId, CancellationToken ct = default);
+    /// <summary>
+    /// 054b CA7/CA8 · Si el código figura en una factura de compra de ese proveedor, en cualquier estado:
+    /// una línea con ese código (script 17) o, en las líneas de antes del 17 (sin código), una de ese artículo.
+    /// </summary>
+    Task<bool> FiguraEnFacturaAsync(int proveedorId, string codigo, int articuloId, CancellationToken ct = default);
 
     /// <summary>054b CA7 · Borra el código vigente. false si ya no estaba (otro lo desvinculó en el medio).</summary>
     Task<bool> BorrarVinculoAsync(int proveedorId, string codigo, CancellationToken ct = default);

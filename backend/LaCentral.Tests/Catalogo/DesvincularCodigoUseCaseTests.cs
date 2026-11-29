@@ -43,7 +43,7 @@ public class DesvincularCodigoUseCaseTests
     [Fact]
     public async Task CA8_ConFactura_LoRetiraConElUsuarioDeLaSesion_YNoLoBorra()
     {
-        _catalogo.Setup(c => c.FiguraEnFacturaAsync(3, 5, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _catalogo.Setup(c => c.FiguraEnFacturaAsync(3, "GN-100", 5, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var resultado = await Desvincular();
 
@@ -95,7 +95,7 @@ public class DesvincularCodigoUseCaseTests
     [Fact]
     public async Task SiYaNoEstabaVigenteAlRetirar_EsNoEncontrado()
     {
-        _catalogo.Setup(c => c.FiguraEnFacturaAsync(3, 5, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _catalogo.Setup(c => c.FiguraEnFacturaAsync(3, "GN-100", 5, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         _catalogo.Setup(c => c.RetirarVinculoAsync(3, "GN-100", 42, It.IsAny<CancellationToken>())).ReturnsAsync(false);
         var resultado = await Desvincular();
         Assert.Equal(TipoError.NoEncontrado, resultado.Tipo);
