@@ -143,11 +143,59 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
     /// Como el registro, varias sentencias que son atómicas solo porque el caso de uso las
     /// ejecuta dentro de IUnidadDeTrabajo.
     /// </summary>
-    public Task<FacturaCompraParaCorregirDestino?> ObtenerParaCorregirDestinoAsync(int id, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    public async Task<FacturaCompraParaCorregirDestino?> ObtenerParaCorregirDestinoAsync(int id, CancellationToken ct = default)
+        => await _context.FacturaCompra.AsNoTracking()
+            .Where(f => f.Id == id)
+            .Select(f => new FacturaCompraParaCorregirDestino(f.Id, f.Numero, f.Estado == EstadoActiva,
+                f.FacturaCompraDetalle.OrderBy(d => d.ArticuloId).ThenBy(d => d.SucursalId)
+                    .Select(d => new LineaParaCorregirDestino(d.ArticuloId, d.SucursalId, d.Cantidad, d.PrecioUnitario,
+                        d.DescuentoPorcentaje, d.Descuento2Porcentaje, d.Descuento3Porcentaje, d.Descuento4Porcentaje))
+                    .ToList()))
+            .FirstOrDefaultAsync(ct);
 
-    public Task<Result> CorregirDestinoAsync(int facturaId, IReadOnlyList<MovimientoDestino> movimientos, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    /// <summary>
+    /// 027: los movimientos vienen planificados en orden por el caso de uso, así que nunca dejan
+    /// dos líneas con la misma clave. Atómicos solo dentro de IUnidadDeTrabajo, como el registro.
+    /// </summary>
+    public async Task<Result> CorregirDestinoAsync(int facturaId, IReadOnlyList<MovimientoDestino> movimientos, CancellationToken ct = default)
+    {
+        foreach (var m in movimientos)
+        {
+            var lineas = m.Junta
+                ? await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                    UPDATE factura_compra_detalle SET cantidad = cantidad + {m.Cantidad}
+                    WHERE factura_compra_id = {facturaId} AND articulo_id = {m.ArticuloId} AND sucursal_id = {m.Hacia}
+                    """, ct)
+                  + await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                    DELETE FROM factura_compra_detalle
+                    WHERE factura_compra_id = {facturaId} AND articulo_id = {m.ArticuloId} AND sucursal_id = {m.Desde}
+                    """, ct)
+                : 2 * await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                    UPDATE factura_compra_detalle SET sucursal_id = {m.Hacia}
+                    WHERE factura_compra_id = {facturaId} AND articulo_id = {m.ArticuloId} AND sucursal_id = {m.Desde}
+                    """, ct);
+            if (lineas != 2)
+                return Result.Failure(TipoError.Conflicto, $"La línea del artículo {m.ArticuloId} con destino {m.Desde} cambió mientras se corregía.");
+
+            // CA-006: resta aunque quede negativo, como la anulación (028 CA-003).
+            var resta = await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE stock SET cantidad = cantidad - {m.Cantidad}
+                WHERE articulo_id = {m.ArticuloId} AND sucursal_id = {m.Desde}
+                  AND cantidad - {m.Cantidad} > {-LimiteStock}
+                """, ct);
+            var suma = await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO stock (articulo_id, sucursal_id, cantidad)
+                VALUES ({m.ArticuloId}, {m.Hacia}, {m.Cantidad})
+                ON CONFLICT (articulo_id, sucursal_id)
+                DO UPDATE SET cantidad = stock.cantidad + EXCLUDED.cantidad
+                WHERE stock.cantidad + EXCLUDED.cantidad < {LimiteStock}
+                """, ct);
+            if (resta == 0 || suma == 0)
+                return Result.Failure(TipoError.Invalido,
+                    $"El stock del artículo {m.ArticuloId} no se puede mover de la sucursal {m.Desde} a la {m.Hacia}.");
+        }
+        return Result.Success();
+    }
 
     public async Task<Result> AnularConEfectosAsync(AnulacionFacturaCompra anulacion, CancellationToken ct = default)
     {

@@ -71,6 +71,7 @@ builder.Services.AddScoped<CalcularPreciosArticuloUseCase>();
 builder.Services.AddScoped<RegistrarFacturaCompraUseCase>();
 builder.Services.AddScoped<ConsultarFacturasCompraUseCase>();
 builder.Services.AddScoped<AnularFacturaCompraUseCase>();
+builder.Services.AddScoped<CorregirDestinoFacturaCompraUseCase>();
 builder.Services.AddScoped<RegistrarNotaCreditoCompraUseCase>();
 builder.Services.AddScoped<AnularNotaCreditoCompraUseCase>();
 builder.Services.AddScoped<ConsultarNotasCreditoCompraUseCase>();
