@@ -153,6 +153,9 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
                     .ToList()))
             .FirstOrDefaultAsync(ct);
 
+    public Task<DestinoFacturaCompraLeido?> ObtenerDestinoAsync(int id, CancellationToken ct = default)
+        => throw new NotImplementedException();
+
     /// <summary>
     /// 027: los movimientos vienen planificados en orden por el caso de uso, así que nunca dejan
     /// dos líneas con la misma clave. Atómicos solo dentro de IUnidadDeTrabajo, como el registro.

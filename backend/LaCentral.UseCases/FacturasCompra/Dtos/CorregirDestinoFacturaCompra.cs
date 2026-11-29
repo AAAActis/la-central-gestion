@@ -24,3 +24,13 @@ public sealed record FacturaCompraParaCorregirDestino(int Id, string Numero, boo
 /// stock resta <c>Cantidad</c> en <c>Desde</c> (puede quedar negativo, CA-006) y la suma en <c>Hacia</c>.
 /// </summary>
 public sealed record MovimientoDestino(int ArticuloId, short Desde, short Hacia, decimal Cantidad, bool Junta);
+
+/// <summary>027 · lo que la pantalla necesita para corregir el destino: las líneas y las sucursales que pueden ser destino.</summary>
+public sealed record DestinoFacturaCompraDto(int Id, string Numero, IReadOnlyList<LineaDestinoDto> Lineas, IReadOnlyList<SucursalDestinoDto> Sucursales);
+
+public sealed record LineaDestinoDto(int ArticuloId, string CodigoInterno, string Nombre, short SucursalId, decimal Cantidad);
+
+public sealed record SucursalDestinoDto(short Id, string Nombre);
+
+/// <summary>Lo que lee el repositorio: el DTO y si la factura sigue activa.</summary>
+public sealed record DestinoFacturaCompraLeido(bool Activa, DestinoFacturaCompraDto Destino);

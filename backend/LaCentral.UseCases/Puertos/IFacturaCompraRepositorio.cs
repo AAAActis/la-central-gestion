@@ -50,6 +50,9 @@ public interface IFacturaCompraRepositorio
     /// <summary>HU-FCO-03 (027): la factura con su estado y sus líneas, o null. Se llama con la factura bloqueada.</summary>
     Task<FacturaCompraParaCorregirDestino?> ObtenerParaCorregirDestinoAsync(int id, CancellationToken ct = default);
 
+    /// <summary>HU-FCO-03 (027): las líneas con su artículo y las sucursales que pueden ser destino (sin Reclamos), o null.</summary>
+    Task<DestinoFacturaCompraLeido?> ObtenerDestinoAsync(int id, CancellationToken ct = default);
+
     /// <summary>
     /// HU-FCO-03 (027): ejecuta los movimientos en orden (cambia o junta la línea y mueve el
     /// stock, que puede quedar negativo, CA-006). Se llama dentro de IUnidadDeTrabajo.
