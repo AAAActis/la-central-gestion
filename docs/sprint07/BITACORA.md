@@ -147,6 +147,13 @@ and git show origin/feature/127-vinculacion-esquema:backend/db/rescaffold/16_Vin
 
 Al aplicarlo en `lacentral_test`, dos pruebas dan rojo hasta el PR del re-scaffold del 16: `RestriccionesUnicasPostgreSqlTests` (el mapa del manejador nombra `codigo_unico_global` y `un_codigo_por_proveedor`) y `Modificar_ElCodigoChocaEnElMotorDespuesDeActualizarLosDatos_NoQuedaNada` (choca por la unicidad global). Conviene aplicarlo cuando yo pueda abrir ese PR enseguida.
 - 25/11 · Renumeración: el #203 (reparto, desde `develop`) usa la D-S7-12 para la decisión de Javi (factura sin CUIT). En esta rama, la «decisiones técnicas del asistente», que la línea de arriba contaba como D-S7-12, pasa a **D-S7-13**. Nueva **D-S7-14**: el 16 queda sin `normalizar_busqueda`, porque la vinculación automática es igualdad exacta por `(proveedor_id, codigo)`. La suite sobre `e71b546` no vale: 64 errores de conexión, base saturada, ver el bloque del #202. Esta rama corre la suite cuando termine la ronda 2 del verificador del #202, para no cargar la base dos veces a la vez.
+- 25/11 · Suite completa sobre `e71b546` (rama del 16): 64 con error / 802 / 866, 2 h; los 64 son de conexión (43 «Exception while reading from stream», 9 transitorios, 5 timeout, 4 «Failed to connect», 1 transacción desechada), ninguna aserción. La base estaba saturada; la corrida no vale y el 16 todavía cambia (normalizar_busqueda).
+- 25/11 · verificador-tdd #202 ronda 1: **NO APTO**. Sobreviven M7/M8 (nota ACTIVA con motivo/fecha/anulador), M14 (ANULADA sin motivo), M11 (guarda que corta por cualquier ANULADA) y M15 (requisito del 12 desactivado). Se arregla con pruebas.
+- 25/11 · `a23c8fb` test(db): 4 pruebas nuevas en Script13PostgreSqlTests (NotaActivaConRastroDeAnulacion, NotaAnuladaSinMotivoOSinFecha, ConFacturaAnuladaConUsuario_ElScriptSeAplica, SinScript12_ElScriptCortaSinAplicarNada). Filtrado: 15/15 (7 min). Sigue: suite completa y ronda 2 del verificador solo sobre `a23c8fb`.
+- 25/11 · Suite completa sobre `2331ee1`: `Con error! - Con error:     3, Superado:   870, Omitido:     0, Total:   873, Duración: 58 m 16 s`. Los 3 fallos son timeouts de Npgsql («The operation has timed out» y «Exception while reading from stream»), sin ninguna aserción, en clases que no tocan el 13: FacturasCompraApi `Post_SinFechaDeEmision_400YNoEscribe`, ProveedorDetalleApi `Modificar_SinTipoHabitualEnElCuerpo…` y ClienteRepositorio `DosCiclos…`. Corridos filtrados dan `Correctas! - Con error: 0, Superado: 4, Total: 4` (un nombre matchea dos pruebas). 873 = 869 + 4 nuevas.
+- PR #202 actualizado (push de `a23c8fb` y de este commit de docs). `verificador-tdd` ronda 2, acotado a `a23c8fb`.
+- 25/11 · `verificador-tdd` #202 ronda 2 (solo `a23c8fb`): **APTO**. M7, M8a, M8b, M14, M14b, M11 y M15 quedan muertas, cada una con su prueba en rojo. El verificador no tomó mi corrida (hash `2331ee1` ≠ HEAD, y con 3 timeouts) y corrió la suite una vez sobre `78bb15a`: `Correctas! - Con error:     0, Superado:   873, Omitido:     0, Total:   873, Duración: 55 m 2 s - LaCentral.Tests.dll (net10.0)`. El cambio de rama del árbol principal que notó fue mío (pasé a la del 16). Sigue el `auditor-persistencia`.
+
 ## 25/11/2026 · Reparto del Sprint 7 en develop (PR solo de docs)
 
 **Instrucción recibida (verbatim):**
@@ -200,6 +207,20 @@ La instrucción verbatim está en el bloque «26/11/2026 · Cola autónoma…» 
 - Worktree del auditor (`…/3472cf08…/scratchpad/auditor-wt-5646dca3`, `fe5ed3e`): figuraba `prunable` porque el reinicio borró el scratchpad. `git worktree remove` y `git worktree prune -v` lo sacaron; queda solo el principal.
 - `lacentral_test` a las 17:22 (reinicio de esta máquina 16:57:31). Esquemas fuera de `public`: `demo_ensayo_c3` (26 tablas), `staging` (3) y diez `pr110_test_*` (33 tablas c/u). De esos, `2264c6cc…` y `691bc549…` son de la corrida cortada del auditor: tienen sesión desde 100.88.21.29 (esta máquina), abierta antes del reinicio. Los otros ocho no tienen sesión que los identifique: `046097d2…`, `3856de7c…`, `3e568313…`, `7c31ee4a…`, `959576f5…`, `9f995e95…`, `e6221f80…`, `ef4770ee…`. De esos, `959576f5…`, `9f995e95…` y `ef4770ee…` tienen sesión desde 100.89.21.64 (otro equipo), con 17 sesiones `idle in transaction` desde las 15:08 y un `DROP SCHEMA "pr110_test_959576f5…"` trabado desde las 16:04 por la pid 163340, que es de esa misma máquina. No borré nada: el clasificador de permisos rechazó el `pg_terminate_backend` de mis sesiones fantasma y el `DROP` de mis dos esquemas. Las sesiones fantasma (12) se caen solas cuando venza el keepalive de TCP.
 - `auditor-persistencia` del #202 relanzado sobre `fe5ed3e`, acotado a `f944258`, `2b3e9d5`, `0d4ec50` y `a23c8fb`; corre él la suite (una vez). Mientras tanto, solo código sin base.
+## 26/11/2026 · #202 sin conflicto y auditor; base_completa.sql con el CHECK de la D10; consulta de esquemas
+
+**Instrucción recibida (verbatim):**
+> 1) #202: quedó con conflicto tras el merge del #203 (bitácora del Sprint 7, add/add). Mergeá origin/develop en feature/s7-script-13 conservando los dos lados y terminá el auditor-persistencia. Avisame cuando esté sin conflicto y con los dos verificadores en APTO.
+> 2) Javi avisó que base_completa.sql tiene el CHECK de baja estricto, y las bases vivas tienen el de la D10 (activo OR (motivo IS NOT NULL AND fecha IS NOT NULL)). Arreglalo en un PR aparte desde develop: que base_completa.sql quede igual a lo que corre en las bases, con una prueba que arme el esquema desde ese archivo y compare las restricciones contra public de lacentral_test.
+> 3) Pasame una consulta de solo lectura para listar los esquemas de lacentral_test con su dueño y su tamaño, para decidir cuáles borrar. No borres nada vos.
+
+**Plan:**
+1. `feature/s7-script-13`: merge de `origin/develop` (`bda2692`) conservando los dos lados en BITACORA y ESTADO; push; `auditor-persistencia` acotado a los commits del 13, con la suite de `78bb15a` (873) — el merge solo trae docs y el re-scaffold del 14, que ya tiene su suite en el #201.
+2. Rama desde `develop` para `base_completa.sql`: prueba PostgreSQL que arma un esquema desde el archivo y compara las restricciones CHECK contra `public` (rojo), corregir el archivo (verde), suite, PR, verificadores.
+3. Consulta de solo lectura de esquemas con dueño y tamaño, en la respuesta.
+
+**Estado:** en curso
+- 1) Merge de `origin/develop` en `feature/s7-script-13`: conflictos add/add en `docs/sprint07/BITACORA.md` (bloque del 13 + bloque del reparto de Javi) y de contenido en `ESTADO.md` (PRÓXIMA SESIÓN): se conservan los dos lados, sin marcadores. Lo demás que entró (`Proveedor.cs`, `LaCentralDbContext.cs`, bitácora del Sprint 6) no se solapa con el 13.
 ## 25/11/2026 · Fix E2 · plan con `proveedor.cuit_simulado` (D-S7-12)
 
 **Instrucción recibida (verbatim):**
@@ -584,3 +605,17 @@ Sin merge.
 
 **Estado:** en curso
 - 2) Factura de venta: HU-FVE-01 (021, #28), en el Sprint 8 según `docs/PLAN-SPRINTS-6-7-8.md` y `docs/historias/INDICE.md`. Pedido de compra: no figura en ninguna proforma, ni en el índice, ni en el plan (grep de «pedido» en `docs/`). Se le avisa a Santi; la mitad del CA4 de la 054 queda NO verificada hasta que exista su HU.
+
+## 27/11/2026 · #202: merge de develop, suite y auditor
+
+La instrucción verbatim está en el bloque «27/11/2026 18:40 · Retomar el Sprint 7…» de la bitácora de `feature/127-vincular`. Este es el rastro del punto 1 de esa cola en `feature/s7-script-13`.
+
+**Estado:** en curso
+- Merge de `origin/develop` (`80ede7a`: #204 y #205) → `a05158a`. Conflictos solo en `BITACORA.md` y `ESTADO.md` (PRÓXIMA SESIÓN); se conservan los dos lados. Lo que entró (Fix E2, Enter exacto) no toca el 13.
+- Suite completa sobre `a05158a` (`dotnet build`: 0 errores; `dotnet test --no-build`, 18:42–19:10): `Correctas! - Con error:     0, Superado:   879, Omitido:     0, Total:   879, Duración: 28 m 14 s - LaCentral.Tests.dll (net10.0)`. 873 + las 6 que trajo `develop`. Muestras de `pg_stat_activity` durante la corrida, en el #190 (comentario 7229100324).
+- Este commit es solo bitácora y queda fuera de la corrida.
+- `auditor-persistencia` (ronda 1, acotado a `f944258`, `2b3e9d5`, `0d4ec50`, `a23c8fb`, con la suite de `a05158a`; no corrió nada): **NO APTO.** `ConsultarFacturasCompraPostgreSqlTests.cs:31-36` y `RegistrarFacturaCompraPostgreSqlTests.cs:648-654` siembran facturas ANULADA sin `UsuarioAnulacionId`. Pasan hoy porque `public` no tiene el 13; con el 13 aplicado, el fixture clona `fc_anulacion_con_usuario` y dan 23514. La misma forma de fila ya está probada contra el motor en `FacturaAnuladaSinQuienAnulo_LaRechazaLaBase`, que espera ese rechazo. Lo que está bien según el auditor: no hay Ids sembrados, todo se relee con una conexión nueva, los CHECK coinciden con lo que escribe producción, la atomicidad está probada y `PostgreSqlSeguridadTests` sigue intacto.
+- Arreglo `7fd6f8a` (solo pruebas): los dos seeds ponen quién anuló (`UsuarioAnulacionId`), que ya hoy es válido. Filtrado `ConsultarFacturasCompraPostgreSqlTests|RegistrarFacturaCompraPostgreSqlTests`: `Correctas! - Con error:     0, Superado:    32, Omitido:     0, Total:    32, Duración: 11 m 37 s`. No hay rojo previo que mostrar en `public`: el rojo depende de que el 13 esté aplicado, y ya lo muestra la prueba citada.
+- Suite completa sobre `7fd6f8a` (19:27–19:54): `Correctas! - Con error:     0, Superado:   879, Omitido:     0, Total:   879, Duración: 27 m 27 s - LaCentral.Tests.dll (net10.0)`. Reemplaza a la de `a05158a`. Auditor, ronda 2, acotada a `7fd6f8a`.
+- `auditor-persistencia` ronda 2 (solo `7fd6f8a`, sin corridas propias): **APTO**. Sin hallazgos nuevos; ningún otro seed siembra una ANULADA sin quién anuló.
+- ESTADO: PRÓXIMA SESIÓN con el #202 listo y el orden de aplicación (13 antes que 16). Review pedida a Javi en el #202.
