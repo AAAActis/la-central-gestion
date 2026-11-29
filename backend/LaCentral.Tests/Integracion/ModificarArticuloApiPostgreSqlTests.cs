@@ -189,12 +189,20 @@ public class ModificarArticuloApiPostgreSqlTests : IClassFixture<WebApplicationF
 
         var respuesta = await cliente.PutAsJsonAsync($"/api/articulos/{id}", new
         {
-            nombre = "Bujía", codigosProveedor = new[] { new { proveedorId = sur, codigo = "FA-100" } }
+            nombre = "Bujía", codigosProveedor = new[] { new { proveedorId = norte, codigo = "FA-100" } }
         });
 
         Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
         Assert.Contains($"LC-{duenio:D6}", await DetalleAsync(respuesta));
         Assert.Empty((await LeerAsync(fixture, id)).ArticuloCodigoAlternativo);
+
+        // D2 revisada (D-S7-06): el mismo código, de otro proveedor, entra.
+        var otro = await cliente.PutAsJsonAsync($"/api/articulos/{id}", new
+        {
+            nombre = "Bujía", codigosProveedor = new[] { new { proveedorId = sur, codigo = "FA-100" } }
+        });
+        Assert.Equal(HttpStatusCode.NoContent, otro.StatusCode);
+        Assert.Equal(sur, Assert.Single((await LeerAsync(fixture, id)).ArticuloCodigoAlternativo).ProveedorId);
     }
 
     [PostgreSqlFact]

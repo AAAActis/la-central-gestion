@@ -57,10 +57,11 @@ public class ArticuloBusquedaPostgreSqlTests
             Assert.Equal(articulos.Take(2).Select(a => a.Id).Order(), codigos.Select(c => c.ArticuloId).Order());
         }
         await using var restriccion = fixture.CrearContexto();
-        // Todos los Id de FK provienen de SaveChanges, no de la posición del fixture.
+        // Todos los Id de FK provienen de SaveChanges, no de la posición del fixture. D2 revisada
+        // (D-S7-06): choca el mismo (proveedor, código) en otro artículo, no un segundo código del mismo.
         restriccion.ArticuloCodigoAlternativo.Add(new()
         {
-            ArticuloId = articulos[0].Id, ProveedorId = proveedor.Id, Codigo = "OTRO-CODIGO"
+            ArticuloId = articulos[3].Id, ProveedorId = proveedor.Id, Codigo = "gn-01"
         });
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => restriccion.SaveChangesAsync());
         Assert.Equal(PostgresErrorCodes.UniqueViolation, Assert.IsType<PostgresException>(error.InnerException).SqlState);

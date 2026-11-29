@@ -159,7 +159,7 @@ public class ModificarArticuloPostgreSqlTests
 
         Result resultado;
         await using (var contexto = fixture.CrearContexto())
-            resultado = await Modificar(contexto).EjecutarAsync(id, Datos("Bujía corregida", null, (sur, " fa-100 ")));
+            resultado = await Modificar(contexto).EjecutarAsync(id, Datos("Bujía corregida", null, (norte, " fa-100 ")));
 
         Assert.Equal(TipoError.Conflicto, resultado.Tipo);
         Assert.Contains($"LC-{duenio:D6}", resultado.Error);
@@ -167,6 +167,25 @@ public class ModificarArticuloPostgreSqlTests
         var articulo = await LeerAsync(fixture, id);
         Assert.Equal("Bujía", articulo.Nombre);
         Assert.Empty(articulo.ArticuloCodigoAlternativo);
+    }
+
+    // D2 revisada (D-S7-06): la unicidad es por proveedor; el mismo código de otro proveedor entra.
+    [PostgreSqlFact]
+    public async Task Modificar_MismoCodigoDeOtroProveedorEnOtroArticulo_SeGuarda()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var norte = await CrearProveedorAsync(fixture, "PRV-N");
+        var sur = await CrearProveedorAsync(fixture, "PRV-S");
+        await CrearArticuloAsync(fixture, "Filtro de aire", (norte, "FA-100"));
+        var id = await CrearArticuloAsync(fixture, "Bujía");
+
+        Result resultado;
+        await using (var contexto = fixture.CrearContexto())
+            resultado = await Modificar(contexto).EjecutarAsync(id, Datos("Bujía", null, (sur, " fa-100 ")));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        var codigo = Assert.Single((await LeerAsync(fixture, id)).ArticuloCodigoAlternativo);
+        Assert.Equal((sur, "FA-100"), (codigo.ProveedorId, codigo.Codigo));
     }
 
     // La unicidad entre código interno y códigos de proveedor solo la controla la aplicación
