@@ -63,7 +63,7 @@ Lo pidió Santi el 25/11/2026, para que cada uno (y su Claude) sepa qué es suyo
 | **C2** · catálogo de proveedores (script 12: `scrape_corrida`, `proveedor_articulo`, `proveedor_articulo_historial`, rol `lacentral_n8n`) | 055, 053, 054, 030, 031, 050 | Script escrito con los datos de Expoyer y ensayado; contrato en `docs/sprint07/CONTRATO-N8N.md`; **lo aplica Santi** (bitácora, «PARA SANTI · 23/11 · script 12») |
 | C5 · proformas de la 053 y la 054 (con la pantalla de vinculación) | 053, 054 | Sin escribir. El CA3 de la 054 choca con la D2: lo decide el equipo antes |
 | C6 · medición sobre 50 artículos | 053 | Con los primeros scrapes de Santi |
-| C1 · modalidad L2 y retiro de Tarjeta3/6 | 032, 033 y el CA-004 de la 050 | **Propuesta (para el equipo):** no va en el 12. El plan la ponía junto con C2, pero C2 destraba los scrapes y no tiene que esperar el cambio de modalidades, que además toca código de precios. Script propio cuando arranquen la 032 y la 033 |
+| ~~C1 · modalidad L2 y retiro de Tarjeta3/6~~ | 032, 033 y el CA-004 de la 050 | **Cerrada el 29/11/2026 por la D-S7-23:** la vista Venta usa la modalidad Lista, sin script. Antes: **Propuesta (para el equipo):** no va en el 12. El plan la ponía junto con C2, pero C2 destraba los scrapes y no tiene que esperar el cambio de modalidades, que además toca código de precios. Script propio cuando arranquen la 032 y la 033 |
 | E13 · script 13 (costo previo por línea, D-S7-03; anulación sin doble certificación, D-S7-04) | #9, #23, #195 | Pendiente de escribir |
 | E15 · script 15 (alícuotas, D-S7-02) | #194 | Pendiente de escribir; espera la pregunta P7-02 a Sergio |
 | E14 · script 14 (vencimiento de facturas por proveedor, Fix F) | #197 | Mergeado a `develop` (`54569b8`, 25/11/2026), antes que el #200, que quedó con conflicto en la bitácora y se resolvió con merge (`4300cd5`). Aplicado por Santi (25/11) en `lacentral_test`, `lacentral_demo` y `lacentral`, con «14: TODO OK.» en las tres (backup de la real antes, en `~/dev/TESIS/backups/lacentral-antes-14.dump`). Re-scaffold en `chore/rescaffold-14` (`99d6320`): solo `VencimientoModo` y `VencimientoDias` en `Proveedor` y su configuración. Era el «12» del #197, renumerado el 24/11/2026 (decisión de Santi: el 12 es C2) |
@@ -188,6 +188,20 @@ Juntadas al cerrar el código de la 053, la 054 y el comparador (D-S7-13). Mient
 - **PS-03 · 054 CA4 · pedido de compra.** «Un pedido de compra no puede exceder ese máximo»: el sistema no tiene pedidos de compra. ¿Esa mitad del CA queda NO verificada, fuera del sprint, o hay que construirla? El máximo de stock por proveedor ya está en el comparador.
 - **PS-04 · 030 CA-004 sin «entonces».** El CA dice «Dado que el artículo no tiene ningún proveedor asociado, cuando el vendedor lo selecciona», y no dice qué pasa. Hice que el comparador informe «El artículo no tiene filas de catálogo vinculadas de ningún proveedor activo.». ¿Vale?
 - **PS-05 · 033 CA-002 · factura de venta.** «Permite ingresar un precio distinto del estimado al registrar una factura de venta»: no hay factura de venta en el sistema. Lo declaro NO verificado en el PR. ¿Va así?
+
+### Respuestas de Santi · 29/11/2026
+
+- **PS-01 · cerrada.** El OPERADOR puede desvincular desde la pantalla de vinculación (054 CA10). El retiro desde la ficha del artículo (HU-ART-03) sigue siendo solo del ADMINISTRADOR. `CLAUDE.md` (Permisos) dice las dos cosas.
+- **PS-02 · cerrada.** Un código retirado no se vuelve a vincular a otro artículo. La unicidad del 16 queda como está, sin índice parcial. Con eso se escriben la 054b y el script 17.
+- **PS-04 · cerrada.** Vale el mensaje «El artículo no tiene filas de catálogo vinculadas de ningún proveedor activo.».
+- **PS-05 · cerrada.** La factura de venta es la HU-FVE-01 (021, #28), del **Sprint 8** (`docs/PLAN-SPRINTS-6-7-8.md`). El CA-002 de la 033 se declara NO verificado en el PR, con la 021 y el Sprint 8 como el lugar donde se cumple.
+- **PS-03 · sigue abierta (para Santi).** El pedido de compra no tiene HU: no figura en ninguna proforma de `docs/historias/`, ni en `INDICE.md`, ni en `docs/PLAN-SPRINTS-6-7-8.md`. La mitad del CA4 de la 054 («un pedido de compra no puede exceder ese máximo») queda NO verificada y sin sprint hasta que exista esa HU.
+- **C1 · cerrada (D-S7-23).**
+- **13 y 16 aplicados (Santi, 29/11/2026)** en `public` de `lacentral_test` y en `lacentral_demo`, los dos con «TODO OK.». En `lacentral` todavía no: se aplican cuando estén mergeados el #202 (ya en `develop`, `dd02015`) y el PR del 16.
+
+| # | Decisión | Quién | Impacto |
+|---|---|---|---|
+| D-S7-23 | **C1 cerrada sin script.** La vista Venta (033) toma el precio estimado de la modalidad Lista, que ya existe (D-S7-16). No se crea L2 ni se retiran Tarjeta3/6: su tasa sigue sin definir (D1). | Asistente, 29/11/2026 (D-S7-13), con el OK de Santi | 032, 033 y el CA-004 de la 050 dejan de esperar la C1 |
 
 ## Preguntas para Sergio
 

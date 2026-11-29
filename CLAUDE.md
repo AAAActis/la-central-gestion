@@ -98,8 +98,11 @@ desactives ni lo eludas. Ningún `TRUNCATE` ni `DROP` fuera del esquema de prueb
 Se leen de la sesión autenticada (`IContextoUsuario`), NUNCA del cuerpo de la petición.
 - Alta y modificación de datos comunes: ADMINISTRADOR y OPERADOR.
 - Cambiar el código interno de un artículo: SOLO ADMINISTRADOR.
-- Retirar un código de proveedor: SOLO ADMINISTRADOR, operación explícita. Omitir un
-  código en una modificación ordinaria NO lo elimina.
+- Retirar un código de proveedor desde la ficha del artículo (HU-ART-03): SOLO
+  ADMINISTRADOR, operación explícita. Omitir un código en una modificación ordinaria NO
+  lo elimina.
+- Desvincular un código desde la pantalla de vinculación (054 CA10): ADMINISTRADOR y
+  OPERADOR (PS-01, Santi, 29/11/2026).
 
 ## Frontend
 **UI:** toda pantalla o componente de `frontend/` sigue `docs/diseno/SISTEMA-VISUAL.md`.

@@ -554,3 +554,33 @@ La instrucción verbatim está en el bloque «26/11/2026 · Cola autónoma…» 
 - ESTADO corregido: los tres esquemas de `lacentral_javi` figuran como borrados y los de `lacentral_santi` como pendientes de Santi. Va en este commit junto con las anotaciones del push, el comentario y el borrado. Solo documentación: sin verificadores ni suite.
 - **Abierto en esta rama:** revisión y merge del #204. La segunda parte de la instrucción sigue en la bitácora de `fix/enter-codigo-exacto`.
 - 27/11/2026 noche: lo de esta rama está registrado en el bloque «27/11/2026 20:40 · Franja de Javi» de `feature/127-vincular`, y lo que falta correr, en el ESTADO («27/11/2026 noche»).
+
+## 29/11/2026 12:18 · respuestas de Santi (PS-01 a PS-05, C1), 13 y 16 aplicados, PostgreSQL pendientes y PR
+
+**Instrucción recibida (verbatim):**
+> Respuestas de Santi (29/11/2026), registralas con fecha en el ESTADO y cerrá las PS que correspondan:
+> - PS-01: el OPERADOR puede desvincular desde la pantalla de vinculación (CA10). El retiro desde la ficha del artículo (HU-ART-03) sigue siendo solo del ADMINISTRADOR. Actualizá la regla de permisos de CLAUDE.md para que diga las dos cosas.
+> - PS-02: un código retirado no se vuelve a vincular a otro artículo. La unicidad del 16 queda como está, sin índice parcial. Con esto escribí la 054b y el script 17.
+> - PS-04: vale el mensaje que pusiste.
+> - PS-03 y PS-05: el negocio sí tiene facturas de venta y pedidos de compra; lo que no existe todavía es su HU en el sistema. Buscalas en el backlog y en docs/PLAN-SPRINTS-6-7-8.md. Si están en otro sprint, el CA-002 de la 033 y la mitad del CA4 de la 054 se declaran NO verificados en el PR, con la HU y el sprint donde se cumplen. Si no están en ningún lado, avisame.
+> - C1 / L2: es una decisión técnica tuya (D-S7-13). La vista Venta usa la modalidad Lista, que ya existe (D-S7-16), sin script nuevo. Tarjeta3/6 no se tocan: su tasa sigue sin definir (D1). Cerrá la C1 con eso y escribí la 032 y la 033.
+>
+> Ya pasó la franja de Javi. Ahora aplico el 13 y el 16 en lacentral_test y en lacentral_demo; en la real, cuando estén mergeados el #202 y el PR del 16. Cuando te avise, en este orden:
+> 1. Corré las PostgreSQL que quedaron escritas: 053, 054a, comparador, 028 y #195.
+> 2. Abrí el PR del re-scaffold del 13 y el de chore/rescaffold-16.
+> 3. Abrí los PR de las seis ramas de anoche, cada uno con su suite completa (una por PR) y sus verificadores, con el alcance acotado.
+> No mergees nada.
+
+> Ya están aplicados el 13 y el 16 en lacentral_test (public) y en lacentral_demo, los dos con «TODO OK.» (Santi, 29/11/2026). En la real todavía no: se aplican cuando estén mergeados el #202 y el PR del 16. Registralo en el ESTADO y seguí con el plan: corré las PostgreSQL que quedaron escritas, abrí los PR de los re-scaffolds del 13 y del 16, y después los PR de las ramas de anoche. Una suite completa por PR y verificadores con el alcance acotado. No mergees nada.
+
+**Plan:**
+1. ESTADO: respuestas del 29/11, PS cerradas, C1 cerrada (D-S7-23), el 13 y el 16 aplicados en test y demo. CLAUDE.md: regla de permisos con las dos cosas.
+2. Buscar factura de venta y pedido de compra en el backlog y en el plan.
+3. Re-scaffold del 13 (`chore/rescaffold-13`, desde `develop`): scaffold, suite y PR.
+4. `chore/rescaffold-16`: merge de `develop`, scaffold, PostgreSQL escritas, suite, verificadores y PR.
+5. PostgreSQL escritas de 053, 054a, comparador, 028 y #195; cada rama con su suite, sus verificadores acotados y su PR.
+6. 054b con el script 17; 032 y 033.
+Sin merge.
+
+**Estado:** en curso
+- 2) Factura de venta: HU-FVE-01 (021, #28), en el Sprint 8 según `docs/PLAN-SPRINTS-6-7-8.md` y `docs/historias/INDICE.md`. Pedido de compra: no figura en ninguna proforma, ni en el índice, ni en el plan (grep de «pedido» en `docs/`). Se le avisa a Santi; la mitad del CA4 de la 054 queda NO verificada hasta que exista su HU.
