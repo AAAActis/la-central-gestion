@@ -6,7 +6,7 @@ import { ConfirmacionMotivo } from '../../compartido/confirmacion-motivo';
 import { Consulta, Listado } from '../../compartido/listado';
 import {
   AltaArticulo, ApiLaCentral, ArticuloResultado, FichaArticulo, Modalidad, ModificacionArticulo,
-  RazonAusencia, RegistroHistorialCompra, mensajeDeError,
+  RazonAusencia, RegistroHistorialCompra, mensajeDeError, textoAlicuota,
 } from '../../nucleo/api';
 import { SesionActual } from '../../nucleo/sesion';
 
@@ -77,6 +77,20 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
         <h2><span class="mono">{{ f.codigoInterno }}</span> · {{ f.nombre }}
           @if (!f.activo) { <span class="etiqueta">inactivo</span> }</h2>
         <p>Costo vigente: @if (f.costoVigente !== null) { $ {{ f.costoVigente | number: '1.2-2' }} } @else { <span class="tenue">sin costo</span> }</p>
+        <div class="fila">
+          <p data-alicuota>Alícuota de IVA: {{ textoAlicuota(f.alicuotaIva ?? 21) }}</p>
+          @if (alicuotas(); as opciones) {
+            <label>Nueva alícuota
+              <select name="alicuotaIva" [(ngModel)]="alicuotaElegida">
+                @for (a of opciones; track a) { <option [ngValue]="a">{{ textoAlicuota(a) }}</option> }
+              </select></label>
+            <button type="button" (click)="guardarAlicuota(f)">Guardar alícuota</button>
+            <button type="button" class="secundario" (click)="alicuotas.set(null)">Cancelar</button>
+          } @else {
+            <button type="button" class="secundario" (click)="cambiarAlicuota(f)">Cambiar alícuota</button>
+          }
+        </div>
+        @if (errorAlicuota()) { <p class="error" role="alert">{{ errorAlicuota() }}</p> }
 
         <h3>Precios por modalidad</h3>
         <table>
@@ -214,6 +228,8 @@ export class Articulos {
 
   private cargarFicha(id: number) {
     this.errorFicha.set(null);
+    this.alicuotas.set(null);
+    this.errorAlicuota.set(null);
     this.historial.set([]);
     this.errorHistorial.set(null);
     this.api.historialCompras(id).subscribe({
@@ -299,6 +315,32 @@ export class Articulos {
 
   private static edicionDe(f: FichaArticulo): ModificacionArticulo {
     return { nombre: f.nombre, codigoInterno: f.codigoInterno, codigosProveedor: [] };
+  }
+
+  /** 058 CA-002: la alícuota por defecto del artículo; las que se ofrecen salen de la configuración. */
+  readonly alicuotas = signal<number[] | null>(null);
+  readonly errorAlicuota = signal<string | null>(null);
+  readonly textoAlicuota = textoAlicuota;
+  alicuotaElegida = 21;
+
+  cambiarAlicuota(f: FichaArticulo) {
+    this.errorAlicuota.set(null);
+    this.alicuotaElegida = f.alicuotaIva ?? 21;
+    this.api.alicuotasIva().subscribe({
+      next: a => this.alicuotas.set(a),
+      error: e => this.errorAlicuota.set(mensajeDeError(e)),
+    });
+  }
+
+  guardarAlicuota(f: FichaArticulo) {
+    this.errorAlicuota.set(null);
+    this.api.cambiarAlicuotaIva(f.id, this.alicuotaElegida).subscribe({
+      next: () => {
+        this.alicuotas.set(null);
+        this.cargarFicha(f.id);
+      },
+      error: e => this.errorAlicuota.set(mensajeDeError(e)),
+    });
   }
 
   guardarUbicacion(f: FichaArticulo, sucursalId: number) {

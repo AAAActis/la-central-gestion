@@ -628,7 +628,8 @@ describe('NotaCreditoCompra · 057', () => {
     fixture.detectChanges();
 
     const filas = Array.from(raiz.querySelectorAll('[data-totales] tr')).map(f => f.textContent!.replace(/\s+/g, ' ').trim());
-    expect(filas.filter(f => f.startsWith('IVA')).length).toBe(2);
-    expect(filas.some(f => f.includes('IVA 10,5 %') && f.includes('10,50'))).toBeTrue();
+    expect(filas.filter(f => f.startsWith('IVA')).length).withContext(filas.join(' | ')).toBe(2);
+    // Esta spec no carga el locale es-AR: el importe sale con punto o con coma.
+    expect(filas.some(f => f.includes('IVA 10,5 %') && /10[.,]50/.test(f))).toBeTrue();
   });
 });

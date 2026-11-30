@@ -17,6 +17,7 @@ describe('FacturaCompra · artículos inactivos (014 CA-005)', () => {
     const pedido = servidor.expectOne(r => r.url === '/api/articulos');
     expect(pedido.request.params.get('incluirInactivos')).toBe('false');
     pedido.flush({ articulos: [], total: 0, pagina: 1, tamanoPagina: 10 });
+    servidor.match('/api/iva/alicuotas');
     servidor.verify();
   });
 });

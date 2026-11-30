@@ -5,6 +5,7 @@ import { forkJoin, of, switchMap } from 'rxjs';
 import {
   ApiLaCentral, ArticuloResultado, FacturaCompraResumen, NotaCreditoCompraNueva, ProveedorResumen, TotalesNotaCreditoCompra,
   mensajeDeError,
+  textoAlicuota,
 } from '../../nucleo/api';
 import { exactoArticulo, exactoProveedor } from '../../compartido/codigo-exacto';
 import { lineaRepetida } from '../../compartido/linea-repetida';
@@ -154,7 +155,11 @@ interface Origen { id: number; nombre: string; }
             <table class="sin-seleccion" data-totales>
               <tbody>
                 <tr><td>Neto</td><td>$ {{ t.neto | number: '1.2-2' }}</td></tr>
-                <tr><td>IVA 21 %</td><td>$ {{ t.iva | number: '1.2-2' }}</td></tr>
+                @for (a of t.alicuotas ?? []; track a.alicuota) {
+                  <tr><td>IVA {{ textoAlicuota(a.alicuota) }} sobre $ {{ a.neto | number: '1.2-2' }}</td><td>$ {{ a.iva | number: '1.2-2' }}</td></tr>
+                } @empty {
+                  <tr><td>IVA</td><td>$ {{ t.iva | number: '1.2-2' }}</td></tr>
+                }
                 <tr><td>Percepciones</td><td>$ {{ t.percepciones | number: '1.2-2' }}</td></tr>
                 <tr><th>Total</th><th>$ {{ t.total | number: '1.2-2' }}</th></tr>
               </tbody>
@@ -170,6 +175,9 @@ interface Origen { id: number; nombre: string; }
   `,
 })
 export class NotaCreditoCompra {
+  /** 058 (D-S7-27): devolución con las alícuotas de la factura; bonificación al 21 %. */
+  readonly textoAlicuota = textoAlicuota;
+
   private readonly api = inject(ApiLaCentral);
 
   textoProveedor = '';

@@ -44,7 +44,8 @@ describe('FacturaCompra · 058 · alícuotas de IVA', () => {
     fixture.detectChanges();
   }
 
-  const desplegable = (i: number) => raiz().querySelector(`select[name="alicuota${i}"]`) as HTMLSelectElement;
+  const desplegable = (i: number) =>
+    raiz().querySelectorAll('table.lineas tbody tr')[i]?.querySelector('select[aria-label="Alícuota de IVA"]') as HTMLSelectElement;
 
   // ngModel escribe en el ciclo siguiente.
   function estable() {

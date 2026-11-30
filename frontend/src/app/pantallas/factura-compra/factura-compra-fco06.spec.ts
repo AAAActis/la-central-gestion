@@ -330,7 +330,7 @@ describe('FacturaCompra · HU-FCO-06', () => {
 
   // #170: la regla de la #169 vale también cuando se cambia el destino de una línea a mano.
   function cambiarDestino(fila: number, sucursal: string) {
-    const destino = raiz().querySelectorAll<HTMLSelectElement>('table.lineas tbody select')[fila];
+    const destino = raiz().querySelectorAll<HTMLSelectElement>('table.lineas tbody select[aria-label="Destino"]')[fila];
     destino.selectedIndex = Array.from(destino.options).findIndex(o => o.text.trim() === sucursal);
     destino.dispatchEvent(new Event('change'));
     fixture.detectChanges();
