@@ -110,6 +110,43 @@ Si en alguna base corta con «13: hay N facturas de compra anuladas sin usuario_
   > - Productos vencidos (vencido = true) no aparecen en el comparador ni como candidatos.
   > - Para la prueba manual del entregable usá la demo: si necesitás vincular artículos de la demo con códigos de Expoyer o Autocor, cargalos por la pantalla o con un script de siembra de la demo, nunca en lacentral.
 - Con eso, la C6 queda postergada: umbral configurable en 0,3. Desde ahora tomo yo las decisiones técnicas y las registro en el ESTADO (memoria `decisiones-tecnicas-sin-preguntar`). Las reglas del día van al ESTADO como D-S7-06 a D-S7-11, en el PR del 16.
+- Paso 2a (053/054, esquema): rama `feature/127-vinculacion-esquema` desde `origin/develop` (`07fd8e7`).
+  - Script 16 (`16_Vinculacion_Codigo_Proveedor.sql`): crea UNIQUE (`proveedor_id`, `codigo`) `codigo_alt_proveedor_codigo_unico` y borra `codigo_unico_global`, `un_codigo_por_proveedor` y `ix_codigo_alt_proveedor` (los índices son índices, no restricciones). Agrega `usuario_id` y `fecha_vinculacion`, con el CHECK `aca_vinculacion_coherente` (los dos o ninguno). Idempotente; requiere el 12.
+  - Decisiones técnicas: la ficha del artículo (alta y modificación) sigue con un código por proveedor, como hoy, y los códigos extra del mismo proveedor entran por la vinculación de la 054. Los mensajes del manejador y `Modificar_ElCodigoChocaEnElMotor…` (que dependen de `codigo_unico_global`) se cambian en el PR del re-scaffold, porque `RestriccionesUnicasPostgreSqlTests` exige que cada nombre del mapa exista en la base. Entre la aplicación del 16 y ese PR, esas dos pruebas quedan en rojo.
+  - Pruebas `Script16PostgreSqlTests` (8), con el 16 en esqueleto (BEGIN/COMMIT vacíos) para el rojo.
+- Rojo `0e28343` (el 16 en esqueleto): `Con error: 8, Superado: 0, Total: 8`, cada una por su razón (23505 `codigo_unico_global` y `un_codigo_por_proveedor`, 42703 `usuario_id`, nombre del índice, aviso ausente). En `f8aef6d` (el 16 real) las 8 fallaron con 2BP01: `codigo_unico_global` y `un_codigo_por_proveedor` son **restricciones** UNIQUE, no índices sueltos. Lo de «son índices» de más arriba salió de una consulta a `pg_constraint` que había fallado (42725), y yo lo leí como que no había restricciones. Corregido: el 16 borra la restricción (o el índice, si alguna base lo tuviera suelto) y el único nuevo también es una restricción. `Correctas! - Con error: 0, Superado: 8, Total: 8`.
+- Decisiones del 25/11 en el ESTADO como D-S7-06 a D-S7-12. Además, la tabla del tablero (#127) y el «Pendiente del equipo» del CA3 quedan cerrados por la D-S7-06. La D2 se actualizó en `CLAUDE.md`, `docs/ONBOARDING-AGENTE.md` y `docs/sprint04/METODO-VINCULACION.md`.
+
+### PARA SANTI · 25/11/2026 · script 16 en las tres bases
+
+Va después del 13, aunque no depende de él (los dos requieren solo el 12). Desde la raíz del repo, en fish. Cada paso tiene que terminar con `NOTICE:  16: TODO OK.`; si uno falla, no sigas. Es una sola transacción.
+
+1 · `lacentral_test` (`public`):
+
+```fish
+cd ~/dev/TESIS/la-central-gestion
+git fetch origin
+git show origin/feature/127-vinculacion-esquema:backend/db/rescaffold/16_Vinculacion_Codigo_Proveedor.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_test -v ON_ERROR_STOP=1
+```
+
+2 · `lacentral_demo`:
+
+```fish
+git show origin/feature/127-vinculacion-esquema:backend/db/rescaffold/16_Vinculacion_Codigo_Proveedor.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_demo -v ON_ERROR_STOP=1
+```
+
+3 · `lacentral` (la real), con backup antes. Tiene que decir `backup OK` antes de aplicar:
+
+```fish
+mkdir -p ~/dev/TESIS/backups
+ssh atiz@arch docker exec lacentral_db pg_dump -U lacentral -Fc lacentral > ~/dev/TESIS/backups/lacentral-antes-16.dump
+and test -s ~/dev/TESIS/backups/lacentral-antes-16.dump
+and echo "backup OK"
+and git show origin/feature/127-vinculacion-esquema:backend/db/rescaffold/16_Vinculacion_Codigo_Proveedor.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral -v ON_ERROR_STOP=1
+```
+
+Al aplicarlo en `lacentral_test`, dos pruebas dan rojo hasta el PR del re-scaffold del 16: `RestriccionesUnicasPostgreSqlTests` (el mapa del manejador nombra `codigo_unico_global` y `un_codigo_por_proveedor`) y `Modificar_ElCodigoChocaEnElMotorDespuesDeActualizarLosDatos_NoQuedaNada` (choca por la unicidad global). Conviene aplicarlo cuando yo pueda abrir ese PR enseguida.
+- 25/11 · Renumeración: el #203 (reparto, desde `develop`) usa la D-S7-12 para la decisión de Javi (factura sin CUIT). En esta rama, la «decisiones técnicas del asistente», que la línea de arriba contaba como D-S7-12, pasa a **D-S7-13**. Nueva **D-S7-14**: el 16 queda sin `normalizar_busqueda`, porque la vinculación automática es igualdad exacta por `(proveedor_id, codigo)`. La suite sobre `e71b546` no vale: 64 errores de conexión, base saturada, ver el bloque del #202. Esta rama corre la suite cuando termine la ronda 2 del verificador del #202, para no cargar la base dos veces a la vez.
 - 25/11 · Suite completa sobre `e71b546` (rama del 16): 64 con error / 802 / 866, 2 h; los 64 son de conexión (43 «Exception while reading from stream», 9 transitorios, 5 timeout, 4 «Failed to connect», 1 transacción desechada), ninguna aserción. La base estaba saturada; la corrida no vale y el 16 todavía cambia (normalizar_busqueda).
 - 25/11 · verificador-tdd #202 ronda 1: **NO APTO**. Sobreviven M7/M8 (nota ACTIVA con motivo/fecha/anulador), M14 (ANULADA sin motivo), M11 (guarda que corta por cualquier ANULADA) y M15 (requisito del 12 desactivado). Se arregla con pruebas.
 - 25/11 · `a23c8fb` test(db): 4 pruebas nuevas en Script13PostgreSqlTests (NotaActivaConRastroDeAnulacion, NotaAnuladaSinMotivoOSinFecha, ConFacturaAnuladaConUsuario_ElScriptSeAplica, SinScript12_ElScriptCortaSinAplicarNada). Filtrado: 15/15 (7 min). Sigue: suite completa y ronda 2 del verificador solo sobre `a23c8fb`.
@@ -139,6 +176,37 @@ Si en alguna base corta con «13: hay N facturas de compra anuladas sin usuario_
 
 **Estado:** terminada. Queda abierto que Santi mergee el PR.
 
+## 26/11/2026 · Script 16 a PR (punto 3 de la cola autónoma del 26/11)
+
+La instrucción verbatim está en el bloque «26/11/2026 · Cola autónoma…» de la bitácora de `fix/base-completa-check-baja`. Este es el rastro del punto 3, en `feature/127-vinculacion-esquema`.
+
+**Estado:** en curso
+- Merge de `origin/develop` (`bda2692`): conflictos solo en docs (bitácora add/add, y en ESTADO las decisiones y PRÓXIMA SESIÓN). Se conservan los dos lados; la D-S7-12 de Javi queda entre la D-S7-11 y la D-S7-13. El código que entró (re-scaffold del 14, `Proveedor`) no se solapa con el 16.
+- Mientras corre la suite del auditor del #202 (sin nada contra la base), escrito y commiteado, con su rojo en esqueleto:
+  - 053 en `feature/126-candidatos-vinculacion` (sobre esta rama): rojo `725aee7` (unitarias 10/10 en rojo), rojo de pantalla `7b3fc58` (4 en rojo; «con texto vacío no consulta» pasa contra el esqueleto), verde de pantalla `0c79ee8` (frontend 387/387), producción `848714a` (unitarias 10/10). **Falta correr** `CandidatosApiPostgreSqlTests` (9), en rojo sobre `725aee7` y en verde.
+  - Comparador en `feature/030-comparador` (sobre esta rama): rojo `02b91f3` (unitarias 8/8 en rojo), producción `2613307` (8/8), rojo de pantalla `cc1a4b6` (8 en rojo), verde `430a603` (frontend 390/390), 031 documentada `6b3d522`. **Falta correr** `ComparadorApiPostgreSqlTests` (3).
+  - 054: no se escribe todavía. Necesita el 16 aplicado y su re-scaffold (`UsuarioId` y `FechaVinculacion` en el modelo, y `codigo_alt_proveedor_codigo_unico` en el mapa del manejador). D-S7-17: se parte en 054a y 054b.
+- ESTADO: D-S7-15 a D-S7-17 y la sección «PREGUNTAS PARA SANTI» (PS-01 a PS-05).
+
+## 26/11/2026 17:25 · Retomar tras el reinicio: auditor del #202 y la cola
+
+**Instrucción recibida (verbatim):**
+> Se reinició la máquina en medio del trabajo: el auditor-persistencia del #202 estaba corriendo su suite completa sobre fe5ed3e y se cortó. Retomá según CLAUDE.md:
+> 1) Leé el último bloque «en curso» de la bitácora y hacé el fetch y la comparación con develop.
+> 2) Revisá los worktrees: git worktree list. Si quedó el del auditor u otro tuyo, sacalo con git worktree remove (sin --force; si dice que está sucio, avisame qué tiene) y después git worktree prune. Fijate también que no hayan quedado esquemas de ensayo a medias en lacentral_test (solo listalos, no borres nada que no sea tuyo).
+> 3) Volvé a invocar el auditor-persistencia del #202 con el alcance acotado a sus commits. La suite de la ronda anterior no terminó, así que esta invocación la corre de nuevo (una sola vez).
+> 4) Seguí con la cola que te dejé (base_completa, script 16, 053/054, comparador, compras) con las mismas reglas: no parar por lo técnico, PREGUNTAS PARA SANTI y PARA SANTI en el ESTADO y la bitácora, y seguir.
+
+**Plan:**
+1. Bitácora leída. Fetch: `origin/develop` no trae commits nuevos (`HEAD..origin/develop` vacío).
+2. Worktrees y esquemas sobrantes de `lacentral_test`.
+3. `auditor-persistencia` del #202 sobre `fe5ed3e`, acotado a `f944258`, `2b3e9d5`, `0d4ec50` y `a23c8fb`. Corre la suite él.
+4. Cola: base_completa → 16 → 053/054 → comparador → compras (si el 13 está aplicado).
+
+**Estado:** en curso
+- Worktree del auditor (`…/3472cf08…/scratchpad/auditor-wt-5646dca3`, `fe5ed3e`): figuraba `prunable` porque el reinicio borró el scratchpad. `git worktree remove` y `git worktree prune -v` lo sacaron; queda solo el principal.
+- `lacentral_test` a las 17:22 (reinicio de esta máquina 16:57:31). Esquemas fuera de `public`: `demo_ensayo_c3` (26 tablas), `staging` (3) y diez `pr110_test_*` (33 tablas c/u). De esos, `2264c6cc…` y `691bc549…` son de la corrida cortada del auditor: tienen sesión desde 100.88.21.29 (esta máquina), abierta antes del reinicio. Los otros ocho no tienen sesión que los identifique: `046097d2…`, `3856de7c…`, `3e568313…`, `7c31ee4a…`, `959576f5…`, `9f995e95…`, `e6221f80…`, `ef4770ee…`. De esos, `959576f5…`, `9f995e95…` y `ef4770ee…` tienen sesión desde 100.89.21.64 (otro equipo), con 17 sesiones `idle in transaction` desde las 15:08 y un `DROP SCHEMA "pr110_test_959576f5…"` trabado desde las 16:04 por la pid 163340, que es de esa misma máquina. No borré nada: el clasificador de permisos rechazó el `pg_terminate_backend` de mis sesiones fantasma y el `DROP` de mis dos esquemas. Las sesiones fantasma (12) se caen solas cuando venza el keepalive de TCP.
+- `auditor-persistencia` del #202 relanzado sobre `fe5ed3e`, acotado a `f944258`, `2b3e9d5`, `0d4ec50` y `a23c8fb`; corre él la suite (una vez). Mientras tanto, solo código sin base.
 ## 26/11/2026 · #202 sin conflicto y auditor; base_completa.sql con el CHECK de la D10; consulta de esquemas
 
 **Instrucción recibida (verbatim):**
@@ -506,6 +574,37 @@ Si en alguna base corta con «13: hay N facturas de compra anuladas sin usuario_
 **Estado:** terminada
 - ESTADO corregido: los tres esquemas de `lacentral_javi` figuran como borrados y los de `lacentral_santi` como pendientes de Santi. Va en este commit junto con las anotaciones del push, el comentario y el borrado. Solo documentación: sin verificadores ni suite.
 - **Abierto en esta rama:** revisión y merge del #204. La segunda parte de la instrucción sigue en la bitácora de `fix/enter-codigo-exacto`.
+- 27/11/2026 noche: lo de esta rama está registrado en el bloque «27/11/2026 20:40 · Franja de Javi» de `feature/127-vincular`, y lo que falta correr, en el ESTADO («27/11/2026 noche»).
+
+## 29/11/2026 12:18 · respuestas de Santi (PS-01 a PS-05, C1), 13 y 16 aplicados, PostgreSQL pendientes y PR
+
+**Instrucción recibida (verbatim):**
+> Respuestas de Santi (29/11/2026), registralas con fecha en el ESTADO y cerrá las PS que correspondan:
+> - PS-01: el OPERADOR puede desvincular desde la pantalla de vinculación (CA10). El retiro desde la ficha del artículo (HU-ART-03) sigue siendo solo del ADMINISTRADOR. Actualizá la regla de permisos de CLAUDE.md para que diga las dos cosas.
+> - PS-02: un código retirado no se vuelve a vincular a otro artículo. La unicidad del 16 queda como está, sin índice parcial. Con esto escribí la 054b y el script 17.
+> - PS-04: vale el mensaje que pusiste.
+> - PS-03 y PS-05: el negocio sí tiene facturas de venta y pedidos de compra; lo que no existe todavía es su HU en el sistema. Buscalas en el backlog y en docs/PLAN-SPRINTS-6-7-8.md. Si están en otro sprint, el CA-002 de la 033 y la mitad del CA4 de la 054 se declaran NO verificados en el PR, con la HU y el sprint donde se cumplen. Si no están en ningún lado, avisame.
+> - C1 / L2: es una decisión técnica tuya (D-S7-13). La vista Venta usa la modalidad Lista, que ya existe (D-S7-16), sin script nuevo. Tarjeta3/6 no se tocan: su tasa sigue sin definir (D1). Cerrá la C1 con eso y escribí la 032 y la 033.
+>
+> Ya pasó la franja de Javi. Ahora aplico el 13 y el 16 en lacentral_test y en lacentral_demo; en la real, cuando estén mergeados el #202 y el PR del 16. Cuando te avise, en este orden:
+> 1. Corré las PostgreSQL que quedaron escritas: 053, 054a, comparador, 028 y #195.
+> 2. Abrí el PR del re-scaffold del 13 y el de chore/rescaffold-16.
+> 3. Abrí los PR de las seis ramas de anoche, cada uno con su suite completa (una por PR) y sus verificadores, con el alcance acotado.
+> No mergees nada.
+
+> Ya están aplicados el 13 y el 16 en lacentral_test (public) y en lacentral_demo, los dos con «TODO OK.» (Santi, 29/11/2026). En la real todavía no: se aplican cuando estén mergeados el #202 y el PR del 16. Registralo en el ESTADO y seguí con el plan: corré las PostgreSQL que quedaron escritas, abrí los PR de los re-scaffolds del 13 y del 16, y después los PR de las ramas de anoche. Una suite completa por PR y verificadores con el alcance acotado. No mergees nada.
+
+**Plan:**
+1. ESTADO: respuestas del 29/11, PS cerradas, C1 cerrada (D-S7-23), el 13 y el 16 aplicados en test y demo. CLAUDE.md: regla de permisos con las dos cosas.
+2. Buscar factura de venta y pedido de compra en el backlog y en el plan.
+3. Re-scaffold del 13 (`chore/rescaffold-13`, desde `develop`): scaffold, suite y PR.
+4. `chore/rescaffold-16`: merge de `develop`, scaffold, PostgreSQL escritas, suite, verificadores y PR.
+5. PostgreSQL escritas de 053, 054a, comparador, 028 y #195; cada rama con su suite, sus verificadores acotados y su PR.
+6. 054b con el script 17; 032 y 033.
+Sin merge.
+
+**Estado:** en curso
+- 2) Factura de venta: HU-FVE-01 (021, #28), en el Sprint 8 según `docs/PLAN-SPRINTS-6-7-8.md` y `docs/historias/INDICE.md`. Pedido de compra: no figura en ninguna proforma, ni en el índice, ni en el plan (grep de «pedido» en `docs/`). Se le avisa a Santi; la mitad del CA4 de la 054 queda NO verificada hasta que exista su HU.
 
 ## 27/11/2026 · Comparador desde develop (030 API y 050 pantalla)
 
@@ -531,3 +630,124 @@ La instrucción verbatim está en el bloque «27/11/2026 18:40 · Retomar el Spr
 - Suite completa sobre `7fd6f8a` (19:27–19:54): `Correctas! - Con error:     0, Superado:   879, Omitido:     0, Total:   879, Duración: 27 m 27 s - LaCentral.Tests.dll (net10.0)`. Reemplaza a la de `a05158a`. Auditor, ronda 2, acotada a `7fd6f8a`.
 - `auditor-persistencia` ronda 2 (solo `7fd6f8a`, sin corridas propias): **APTO**. Sin hallazgos nuevos; ningún otro seed siembra una ANULADA sin quién anuló.
 - ESTADO: PRÓXIMA SESIÓN con el #202 listo y el orden de aplicación (13 antes que 16). Review pedida a Javi en el #202.
+- 1) ESTADO y `CLAUDE.md` en `b339557` (esta rama): respuestas del 29/11, PS-01/02/04/05 cerradas, PS-03 abierta (pedido de compra sin HU), C1 cerrada por la D-S7-23, el 13 y el 16 aplicados en test y demo.
+- Esquema `public` de `lacentral_test` contra `lacentral_demo` (solo lectura): 270 columnas, 357 restricciones y 78 índices, sin diferencias.
+- 3) `chore/rescaffold-13` desde `develop` (`dd02015`): scaffold en `61f805f`. Solo lo del 13 (+25 −3 en 4 archivos: `CostoPrevio`, `CostoPrevioGuardado` y comentarios de `usuario_autorizacion_id`); lo del 16 se dejó afuera. Build 0/0. Suite completa en curso.
+- 4) `chore/rescaffold-16`: merge de `develop` (`685682b`, conflictos solo en docs; se conservan los dos lados) y de `chore/rescaffold-13` (`6e071ca`). El PR del 16 depende del del 13. Scaffold en `c83032a` (+29 −6 en 3 archivos: unicidad (`proveedor_id`, `codigo`), `UsuarioId` y `FechaVinculacion`). Unitarias 582/582. Las PostgreSQL esperan el fin de la suite del 13.
+- 5) 028: en `feature/028-costo-previo`, merge de `develop` y de `chore/rescaffold-13`; cableado de `FacturaCompraRepositorio` con `CostoAlAnular` escrito y sin commitear (unitarias 584/584), a la espera del rojo de `CostoPrevioPostgreSqlTests` contra la base.
+- 6) 032 y 033: ya estaban implementadas en `feature/050-comparador-pantalla` (vistas Compra y Venta). Faltaba el spec del 032 CA-001: `6b75969` (frontend 429/429; da rojo con la columna Lista mutada). El PR de la 050 cubre la 032 y la 033; el CA-002 de la 033 queda NO verificado (021, Sprint 8).
+
+## 29/11/2026 12:33 · PS-03 cerrada (D-S7-24), CA4 de la 054 reescrito, 054b y script 17
+
+**Instrucción recibida (verbatim):**
+> PS-03: no se crea HU de pedido de compra. No hay ningún RF que lo cubra y el alcance pactado deja afuera los módulos no mencionados. Registralo como decisión D-S7-24: "Pedido de compra fuera del alcance de la tesis; queda para post-tesis (junto al Sprint 9 de devoluciones)".
+> Reescribí el CA4 de la 054 quitando "un pedido de compra no puede exceder ese máximo": que quede solo la parte verificable dentro del alcance (lo que hoy hace el sistema con ese máximo). No lo marques como NO verificado: el RNF-017 pide una prueba por criterio, así que el criterio tiene que poder probarse.
+> Lo del CA-002 de la 033 con referencia a HU-FVE-01 (Sprint 8) está bien así; cuando se haga la 021 se verifica.
+> Lo de la 054b (marcar el código como retirado si figura en una factura y copiar nombre y código del proveedor en la factura) va bien, seguí.
+> Avisame cuando esté el script 17 y te lo aplico.
+
+**Plan:**
+1. ESTADO: D-S7-24, PS-03 cerrada, CA4 de la 054 nuevo (el texto viejo queda citado).
+2. Issue #127: CA4 reescrito (la 054 no tiene proforma en `docs/historias/`; sus CA están en el issue).
+3. Script 17 (retiro y copia del proveedor en la factura), ensayado; aviso a Santi.
+4. 054b sobre el 17. Sigue en paralelo lo del bloque anterior (suites y PR).
+
+**Estado:** en curso
+- 1) ESTADO: D-S7-24, PS-03 cerrada y CA4 nuevo (`8e16a90`); D-S7-25 para el diseño de la 054b. 2) Issue #127: CA4 reescrito (`gh issue edit`), sin «pedido de compra».
+- 3) Rama `feature/127-desvincular` (desde `feature/127-vincular`, con `chore/rescaffold-16` mergeado en `f452474`). Script 17 y `Script17PostgreSqlTests` (6) en `75359b2`. Sin trigger y con las copias NULL-ables: el fixture clona con `LIKE`, que no copia triggers, y un NOT NULL rompería las siembras de otras ramas antes del merge. **Falta correr** las 6 PG (se corren al terminar la suite del 13) y avisar a Santi.
+- 4) 054b: rojo `10fa515` (8 unitarias por esqueleto + 2 de PS-02 por aserción), producción `47d5b70` (`DesvincularCodigoUseCase`; vincular un retirado es Conflicto). Unitarias 614/614. **Falta**, con el 17 aplicado y re-scaffold: el repositorio (borrar, retirar, figura en factura), filtrar retirados en `ArticuloRepositorio`, `FacturaCompraRepositorio` (compras y copia del proveedor, CA9), candidatos y comparador (está en `feature/030-comparador-api`: el filtro entra cuando las dos ramas se junten), el endpoint con OPERADOR (CA10), la pantalla, y las PG/HTTP.
+
+## 29/11/2026 12:45 · cerrar el Sprint 7: tabla de HU, PR en borrador, código del proveedor por línea en el 17
+
+**Instrucción recibida (verbatim):**
+> Quiero cerrar el Sprint 7 completo. Primero haceme una tabla con TODAS las HU del Sprint 7 (según la columna Sprint del catálogo): HU, estado (hecha / en curso / sin empezar), rama, si tiene PR y qué le falta.
+>
+> Después, para no quedarte esperando la suite:
+> 1) Mientras corre la suite del 13, seguí con lo que no necesita la base: el resto de la 054b (endpoint para OPERADOR, pantalla, filtros de los retirados) y cualquier HU del sprint sin empezar.
+> 2) Subí las ramas y abrí los PR como borrador apenas compilen y pasen las unitarias, cada uno con su lista de qué falta verificar contra la base. Se pasan a "listos" cuando den verde las PostgreSQL.
+> 3) Línea de factura de compra: agregá al script 17 la columna con el código del proveedor con que se compró cada línea (que la llene el registro de la factura, incluida la carga por PDF). Con eso la regla de «el código figura en una factura» deja de ser aproximada: CA7/CA8 de la 054b tienen que usar esa columna. Para las líneas viejas, sin código, mantené la regla aproximada como respaldo.
+> 4) Cuando el 17 tenga sus pruebas en verde, pasámelo y lo aplico.
+> 5) La suite completa corrémela UNA sola vez al final, con todo mergeado; por PR alcanzan las unitarias y las PostgreSQL de lo que toca cada uno.
+> El sprint está cerrado cuando todas sus HU están mergeadas en develop, con cada criterio de aceptación con su prueba y un entregable visible para mostrarle a Sergio.
+
+**Plan:**
+1. Tabla de las HU con `Sprint vigente` = Sprint 7 en `docs/historias/INDICE.md`, más la 053 y la 054 (sin proforma; Sprint 7 por la D-PL-05).
+2. Script 17: `factura_compra_detalle.codigo_proveedor` y sus pruebas. CA7/CA8: el código de la línea; las líneas sin código usan la regla aproximada.
+3. 054b sin base: endpoint (ADMINISTRADOR y OPERADOR), pantalla, contrato del código por línea en el registro (pantalla y PDF).
+4. Push y PR en borrador por rama, apilados donde una rama contiene a otra, con lo que falta verificar contra la base.
+5. Con la suite del 13 terminada: PostgreSQL del 17; aviso a Santi; después las PostgreSQL de cada PR y pasarlos a listos.
+6. Suite completa una sola vez al final, con todo mergeado (instrucción de Santi del 29/11; reemplaza para este cierre la suite por PR de la Política de pruebas).
+Sin merge de este lado.
+
+**Estado:** en curso
+- Suite completa sobre `61f805f` (`chore/rescaffold-13`), 12:22–12:46: `Con error! - Con error:     3, Superado:   876, Omitido:     0, Total:   879, Duración: 24 m`. Build 0 advertencias. Las 3: `RestriccionesUnicasPostgreSqlTests.CadaRestriccionReconocida_ExisteComoIndiceUnicoEnElEsquemaReal`, `ArticuloBusquedaPostgreSqlTests.BusquedaReal_…UnicidadD2` y `ModificarArticuloPostgreSqlTests.Modificar_ElCodigoChocaEnElMotor…`: esperan la unicidad de antes del 16 (ya aplicado en test); las arregla el PR del 16 (D-S7-19). Ninguna toca el 13.
+- 2) Script 17 con `factura_compra_detalle.codigo_proveedor` (`a349081`). `Script17PostgreSqlTests`: `Correctas! - Con error: 0, Superado: 7, Total: 7` (2 m 30 s), sobre esquema aislado. `feature/127-desvincular` pusheada.
+
+### PARA SANTI · 29/11/2026 · script 17 en test y demo
+
+Cada paso tiene que terminar con `NOTICE:  17: TODO OK.`; si uno falla, no sigas. Es una sola transacción e idempotente. No rompe nada de lo que ya corre: las columnas nuevas admiten NULL. En la real, cuando esté mergeado el PR de la 054b, con backup antes (mismo bloque que el 16, con `-antes-17.dump`).
+
+```fish
+cd ~/dev/TESIS/la-central-gestion
+git fetch origin
+git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y_Copia_Proveedor.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_test -v ON_ERROR_STOP=1
+git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y_Copia_Proveedor.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_demo -v ON_ERROR_STOP=1
+```
+- PG del 16 (filtro de `ModificarArticulo`, `RestriccionesUnicas`, `ModificarArticuloApi`, `ArticuloBusqueda`, `Script16`, `ManejoGlobalExcepciones`) sobre `9983412`: `Con error: 3, Superado: 42, Total: 45`. Las 3 suponían la unicidad global (D-S7-06); se corrigieron solo en pruebas en `52d013f`, con una nueva (el mismo código de otro proveedor entra): 4/4. **#207** (13, listo) y **#208** (16, listo, sobre #207).
+- 028: rojo contra la base sobre `366e0a4` (sin cableado): 2/3 por aserción. `413af14` actualiza la expectativa de `Anular_Revierte…` a la v1.2 (sin costo previo → null); `b290b4f`, cableado. PG filtradas: 95/96, la vieja corregida 1/1. **#209** (listo, sobre #207).
+- 054b sin base: endpoint `DELETE /api/catalogo/vinculaciones` (`47254d5` HTTP, `65577c9`), repositorio en SQL (exacta por `codigo_proveedor`, respaldo por artículo), pantalla (rojo y verde, 433/433), código por línea en el registro (`2e65710` rojo, `7a88886`) y en el PDF (frontend 435/435). Unitarias 618/618.
+- Ramas apiladas y PR en borrador: **#210** (053, sobre #208), **#211** (054a, sobre #210), **#212** (054b, sobre #211), **#213** (030, sobre `develop`), **#214** (050 con 032/033/034, sobre #213). En cada una: merge de su base (conflictos solo en docs, se conservan los dos lados), build, unitarias y push.
+- El 17 todavía no está aplicado en test ni en demo (consulta de solo lectura, 13:20).
+- #195: pruebas contra la base sobre `d867e1d` (filtro de facturas, notas, Script13, historial y normalización): `Correctas! - Con error: 0, Superado: 424, Total: 424, 15 m 13 s`. Push y **#215** (listo, sobre #207).
+- En segundo plano y en serie: `ComparadorApiPostgreSqlTests` (#213), y después `CandidatosApi` y `VinculacionApi` (#210 y #211) sobre `feature/127-vincular`. Salidas en `scratchpad/t030.txt` y `t054a.txt`.
+- `ComparadorApiPostgreSqlTests` sobre `15aa392`: 4/4. `CandidatosApi` y `VinculacionApi` sobre `46e0d49`: `Con error: 1, Superado: 15, Total: 16`. La que falló (`CA1_CA10_ElOperadorVincula…`) comparaba `now()` de la base con el reloj local, y la netbook va ~2 min atrás (consulta de `now()`: 16:35:11 contra 16:37:05 local). Se corrigió solo la prueba en `79625ed` (antes y después del reloj de la base): 1/1; con la mutación `now() - 1 min` en producción, rojo. Merge en la 054b (`4087720`). **#210, #211, #213 y #214 pasan a listos.**
+
+## 29/11/2026 14:05 · verificadores antes de los merges, suite por pila
+
+**Instrucción recibida (verbatim):**
+> Cambio de orden: los verificadores van ANTES de los merges, no después. Yo no mergeo nada que no tenga APTO.
+>
+> 1. Pasame de nuevo el bloque fish del script 17, listo para pegar (rama y archivo exactos, test y demo). Lo aplico y te aviso.
+> 2. Una suite completa por pila de ramas, sobre la punta (que incluye a las de abajo):
+>    - pila A: la punta de #207 → #208 → #210 → #211 → #212 (cuando esté el 17 aplicado y el #212 terminado);
+>    - pila B: #209 y #215 (sobre #207);
+>    - pila C: #214 (sobre #213).
+>    En el cuerpo de cada PR anotá sobre qué hash y qué pila corrió, con la línea literal y el conteo.
+> 3. Con esos números, verificador-tdd y auditor-persistencia de cada PR, acotados a sus commits (el auditor solo si toca backend o el esquema; el #214 es de pantalla, no aplica). De a uno, nunca dos a la vez. Sacá los worktrees antes.
+> 4. Cuando todos estén en APTO, me pasás la lista de merges en orden. Recién ahí mergeo.
+> 5. Decime también en qué PR quedaron la 032 y la 033, y si el #202 y el #206 ya están mergeados.
+> Bitácora y ESTADO antes de cada push. No mergees nada.
+
+**Plan:**
+1. Bloque fish del 17 y respuesta del punto 5 (#202 MERGED; #206 OPEN; 032 y 033 en #214).
+2. Pila C: suite completa sobre la punta de #214 (`f936620`). Pila B: #209 y #215 son hermanas sobre #207; si se juntan sin conflicto, una suite sobre un merge local de las dos (no se pushea) y se anotan los dos HEAD; si no, una por rama.
+3. Las suites de a una (la netbook no aguanta dos).
+4. Sacar los worktrees y correr los verificadores de a uno: #214 (solo verificador-tdd), #213, #209, #215.
+5. Pila A cuando Santi aplique el 17 y el #212 esté terminado: re-scaffold, escritura, filtros, suite sobre la punta y verificadores de #207, #208, #210, #211 y #212.
+6. Lista de merges en orden cuando todos den APTO.
+
+**Estado:** en curso
+- Punto 5: #202 MERGED en `develop` (`dd02015`); #206 (fix de `base_completa.sql`, CHECK de baja de la D10) sigue OPEN. La 032 y la 033 están en el **#214**.
+- Pila B: #209 y #215 eran hermanas sobre #207 y chocaban en `AnularFacturaCompraPostgreSqlTests`. Merge de `feature/028-costo-previo` en `feature/195-anulacion-un-admin` (`c5f0249`): se juntaron las dos expectativas, y `CostoPrevioPostgreSqlTests` anula con la sesión del ADMINISTRADOR (D-S7-04). Unitarias 575/575; las dos clases contra la base, 15/15. Push, y el #215 pasa a tener base `feature/028-costo-previo`. Pila B = #207 → #209 → #215.
+- Suites completas en segundo plano y en serie: pila C sobre `f936620` (`scratchpad/suiteC.txt`), después pila B sobre `c5f0249` (`suiteB.txt`).
+- 29/11 · Santi aplicó el 17 en `lacentral_demo`; en `lacentral_test` lo aplica cuando terminen las suites de las pilas C y B. Antes de los verificadores hay que frenar y avisarle «test libre». Dice que el #206 está mergeado, pero GitHub lo muestra OPEN y `origin/develop` sigue en `dd02015` (fetch de las 14:40): todavía no hay nada que mergear.
+
+## 29/11/2026 15:00 · 027 destrabada (P7-01) · corregir el destino de una factura de compra
+
+**Instrucción recibida (verbatim):**
+> Respuesta de la P7-01 (Sergio vía Javi, 29/11/2026), registrala con fecha en el ESTADO y destrabá la 027:
+> «Hoy para corregirlo hay que anularla y hacerla nuevamente. Estaría bueno que tenga ambas opciones, para toda la factura y artículo por artículo, ya que quizá hay artículos que sí van a X sucursal. Puede quedar en negativo, lo corrige el admin.»
+> O sea: interpretación (a), la ubicación de ingreso es la sucursal de destino. Se corrige de las dos formas: toda la factura a una sucursal, o línea por línea. Mueve el stock, que puede quedar en negativo como en la anulación (028 CA-003). Solo ADMINISTRADOR (403 para OPERADOR).
+> - Reestimá la 027 (ya no son 2 SP) y anotalo en el tablero. El sprint se estira, no se recorta.
+> - Antes que el Sprint 8, la 027 tiene prioridad: es lo único del 7 que quedaba sin escribir. Escribila mientras corren las suites: código y unitarias, y las PostgreSQL escritas como «falta correr». Si necesita esquema, es el script 18 y me pasás el bloque fish.
+> - La P7-02 sigue abierta (Javi no sabe lo de la nota de crédito): la 058 sigue bloqueada.
+> - Lo del #206 está bien como lo planteaste: merge de develop después de las suites.
+
+**Plan:**
+1. ESTADO: P7-01 cerrada con fecha (D-S7-26); 027 reestimada de 2 a 5 SP; P7-02 abierta. Proforma 027 v1.1 con los CA nuevos.
+2. Rama `feature/034-corregir-destino` desde `origin/develop` (pila D, aparte: no invalida la suite de la B que corre ahora).
+3. TDD: unitarias del caso de uso (rojo, verde). Después HTTP y PostgreSQL escritas, sin correr («falta correr»). Después la pantalla (rojo, verde).
+4. Sin esquema: la línea ya tiene `sucursal_id`, `stock` es por sucursal, y el bloqueo de la factura contra las notas existe (D-S6-22). No hay script 18.
+5. Push y PR en borrador.
+
+**Estado:** en curso
