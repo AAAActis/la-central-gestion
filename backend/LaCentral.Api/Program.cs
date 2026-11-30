@@ -6,6 +6,7 @@ using LaCentral.UseCases;
 using LaCentral.UseCases.Articulos;
 using LaCentral.UseCases.Catalogo;
 using LaCentral.UseCases.Clientes;
+using LaCentral.UseCases.Comparador;
 using LaCentral.UseCases.FacturasCompra;
 using LaCentral.UseCases.NotasCreditoCompra;
 using LaCentral.UseCases.Proveedores;
@@ -87,6 +88,8 @@ builder.Services.AddScoped<ICatalogoVinculacionRepositorio, CatalogoVinculacionR
 builder.Services.AddScoped<VincularFilaCatalogoUseCase>();
 builder.Services.AddScoped<CrearYVincularArticuloUseCase>();
 builder.Services.AddScoped<DesvincularCodigoUseCase>();
+builder.Services.AddScoped<IComparadorRepositorio, ComparadorRepositorio>();
+builder.Services.AddScoped<ObtenerComparadorUseCase>();
 
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
