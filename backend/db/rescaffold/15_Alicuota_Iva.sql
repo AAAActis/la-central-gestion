@@ -30,7 +30,45 @@
 ROLLBACK;
 BEGIN;
 
--- Esqueleto: todavía no aplica nada.
+DO $aplicar$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema()
+                   AND table_name = 'nota_credito_compra_detalle') THEN
+        RAISE EXCEPTION '15: falta nota_credito_compra_detalle (057). Aplicá los scripts anteriores primero.';
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
+                   AND table_name = 'articulo' AND column_name = 'alicuota_iva') THEN
+        ALTER TABLE articulo ADD COLUMN alicuota_iva NUMERIC(5,2),
+            ADD CONSTRAINT articulo_alicuota_iva_rango CHECK (alicuota_iva IS NULL OR alicuota_iva BETWEEN 0 AND 100);
+        COMMENT ON COLUMN articulo.alicuota_iva IS
+            'Alícuota de IVA por defecto del artículo, en porcentaje (21.00, 10.50, …). Se propone en cada línea de compra (058 CA-002/CA-003, D-S7-02). NULL = sin dato, se lee como 21 %. 0 = exento.';
+        RAISE NOTICE '15: articulo.alicuota_iva agregada.';
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
+                   AND table_name = 'factura_compra_detalle' AND column_name = 'alicuota_iva') THEN
+        ALTER TABLE factura_compra_detalle ADD COLUMN alicuota_iva NUMERIC(5,2),
+            ADD CONSTRAINT fcd_alicuota_iva_rango CHECK (alicuota_iva IS NULL OR alicuota_iva BETWEEN 0 AND 100);
+        COMMENT ON COLUMN factura_compra_detalle.alicuota_iva IS
+            'Alícuota de IVA de la línea, la elegida al registrar (058 CA-003). No cambia si después cambia la del artículo (CA-008). NULL = línea sin dato, se lee como 21 %.';
+        RAISE NOTICE '15: factura_compra_detalle.alicuota_iva agregada.';
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
+                   AND table_name = 'nota_credito_compra_detalle' AND column_name = 'alicuota_iva') THEN
+        ALTER TABLE nota_credito_compra_detalle ADD COLUMN alicuota_iva NUMERIC(5,2),
+            ADD CONSTRAINT nccd_alicuota_iva_rango CHECK (alicuota_iva IS NULL OR alicuota_iva BETWEEN 0 AND 100);
+        COMMENT ON COLUMN nota_credito_compra_detalle.alicuota_iva IS
+            'En una devolución, la alícuota de la línea de la factura de ese artículo (058 CA-005, D-S7-27, Sergio 30/11/2026). NULL = sin dato, se lee como 21 %.';
+        RAISE NOTICE '15: nota_credito_compra_detalle.alicuota_iva agregada.';
+    END IF;
+
+    -- Hasta el 15 la tasa era una sola, 21 %: lo que ya existe se completa con ella. Corre siempre, solo sobre NULL.
+    UPDATE articulo SET alicuota_iva = 21.00 WHERE alicuota_iva IS NULL;
+    UPDATE factura_compra_detalle SET alicuota_iva = 21.00 WHERE alicuota_iva IS NULL;
+    UPDATE nota_credito_compra_detalle SET alicuota_iva = 21.00 WHERE alicuota_iva IS NULL;
+END $aplicar$;
 
 DO $verif$
 DECLARE
