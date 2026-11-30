@@ -1,3 +1,4 @@
+using LaCentral.UseCases.Iva;
 using LaCentral.UseCases.Comun;
 using LaCentral.UseCases.Entidades;
 using LaCentral.UseCases.NotasCreditoCompra.Dtos;
@@ -13,7 +14,6 @@ public class RegistrarNotaCreditoCompraUseCase
 {
     // nota_credito_compra.numero es VARCHAR(30).
     private const int LargoMaximoNumero = 30;
-    private const decimal TasaIva = 0.21m;
 
     private readonly INotaCreditoCompraRepositorio _notas;
     private readonly IProveedorRepositorio _proveedores;
@@ -123,6 +123,9 @@ public class RegistrarNotaCreditoCompraUseCase
         {
             if (!compradas.TryGetValue(articulo.Key, out var c))
                 return Result.Failure(TipoError.Invalido, $"El artículo {articulo.Key} no figura en las facturas de la nota de crédito: solo se devuelve lo que se compró en ellas.");
+            // 058 CA-005 (D-S7-27): la línea devuelta hereda la alícuota de la línea de la factura.
+            foreach (var linea in articulo)
+                linea.AlicuotaIva = c.AlicuotaIva;
             var queda = c.Comprado - c.Devuelto;
             if (articulo.Sum(l => l.Cantidad) > queda)
                 return Result.Failure(TipoError.Invalido,
@@ -131,21 +134,49 @@ public class RegistrarNotaCreditoCompraUseCase
         return Result.Success();
     }
 
-    /// <summary>CA-007: los totales de la nota, sin guardar nada. Es siempre A: 21 % de IVA.</summary>
-    public Task<Result<TotalesNotaCreditoCompra>> CalcularTotalesAsync(RegistrarNotaCreditoCompraRequest request, CancellationToken ct = default)
-        => Task.FromResult(CalcularTotales(request));
-
-    private Result<TotalesNotaCreditoCompra> CalcularTotales(RegistrarNotaCreditoCompraRequest request)
+    /// <summary>CA-007: los totales de la nota, sin guardar nada. Es siempre A. 058: el IVA, discriminado por alícuota (D-S7-27).</summary>
+    public async Task<Result<TotalesNotaCreditoCompra>> CalcularTotalesAsync(RegistrarNotaCreditoCompraRequest request, CancellationToken ct = default)
     {
         var validacion = ValidarDatos(request);
         if (!validacion.IsSuccess)
             return Result<TotalesNotaCreditoCompra>.Failure(validacion.Tipo, validacion.Error);
 
         var neto = request.ImporteNeto;
-        var iva = Math.Round(neto * TasaIva, 2, MidpointRounding.AwayFromZero);
+        // D-S7-27: la bonificación (o un descuento) va siempre al 21 %. La devolución tiene el IVA de la
+        // factura: el neto se reparte entre las alícuotas según lo que costó cada línea devuelta.
+        var netos = ClaseNormalizada(request.Clase) == NotaCreditoCompra.Devolucion
+            ? Repartir(neto, await PesosPorAlicuotaAsync(request, ct))
+            : [(AlicuotasIva.General, neto)];
+        var alicuotas = AlicuotasIva.Discriminar(netos);
+        var iva = alicuotas.Sum(a => a.Iva);
         var percepciones = (request.PercepcionIva ?? 0) + (request.PercepcionIibb ?? 0) +
                            (request.PercepcionMunicipal ?? 0) + (request.PercepcionGanancias ?? 0);
-        return Result<TotalesNotaCreditoCompra>.Success(new(neto, iva, percepciones, neto + iva + percepciones));
+        return Result<TotalesNotaCreditoCompra>.Success(new(neto, iva, percepciones, neto + iva + percepciones, alicuotas));
+    }
+
+    private async Task<IReadOnlyList<(decimal Alicuota, decimal Peso)>> PesosPorAlicuotaAsync(
+        RegistrarNotaCreditoCompraRequest request, CancellationToken ct)
+    {
+        var compradas = (await _notas.ObtenerCompradoYDevueltoAsync(request.FacturaIds!, ct)).ToDictionary(c => c.ArticuloId);
+        return (request.Lineas ?? [])
+            .Where(l => compradas.ContainsKey(l.ArticuloId))
+            .GroupBy(l => compradas[l.ArticuloId].AlicuotaIva)
+            .Select(g => (g.Key, g.Sum(l => l.Cantidad * compradas[l.ArticuloId].CostoUnitario)))
+            .ToList();
+    }
+
+    /// <summary>
+    /// El neto, en proporción a los pesos y redondeado a centavos; la última alícuota se lleva lo que
+    /// falta, así la suma cierra exacta. Sin pesos (nada que costó), va todo al 21 %.
+    /// </summary>
+    private static IReadOnlyList<(decimal Alicuota, decimal Neto)> Repartir(decimal neto, IReadOnlyList<(decimal Alicuota, decimal Peso)> pesos)
+    {
+        var total = pesos.Sum(p => p.Peso);
+        if (total <= 0)
+            return [(AlicuotasIva.General, neto)];
+        var partes = pesos.Select(p => (p.Alicuota, Neto: Math.Round(neto * p.Peso / total, 2, MidpointRounding.AwayFromZero))).ToList();
+        partes[^1] = (partes[^1].Alicuota, neto - partes.Take(partes.Count - 1).Sum(p => p.Neto));
+        return partes;
     }
 
     private static string? ClaseNormalizada(string? clase) => clase?.Trim().ToUpperInvariant() switch

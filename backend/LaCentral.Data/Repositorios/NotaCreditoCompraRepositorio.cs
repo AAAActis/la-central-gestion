@@ -47,18 +47,36 @@ public class NotaCreditoCompraRepositorio : INotaCreditoCompraRepositorio
     public async Task<IReadOnlyList<CompradoYDevuelto>> ObtenerCompradoYDevueltoAsync(IReadOnlyCollection<int> facturaIds, CancellationToken ct = default)
     {
         await BloquearFacturasAsync(facturaIds, ct);
-        var comprado = await _context.FacturaCompraDetalle.AsNoTracking()
+        // 058 CA-005: con la alícuota de la línea (la de la factura más reciente, si son varias) y el
+        // costo unitario neto promedio, para repartir el neto de la nota entre las alícuotas.
+        var lineas = await _context.FacturaCompraDetalle.AsNoTracking()
             .Where(d => facturaIds.Contains(d.FacturaCompraId))
-            .GroupBy(d => d.ArticuloId)
-            .Select(g => new { ArticuloId = g.Key, Cantidad = g.Sum(d => d.Cantidad) })
+            .Select(d => new
+            {
+                d.ArticuloId, d.FacturaCompraId, d.AlicuotaIva,
+                Linea = new LaCentral.UseCases.Entidades.FacturaCompraDetalle
+                {
+                    Cantidad = d.Cantidad, PrecioUnitario = d.PrecioUnitario, DescuentoPorcentaje = d.DescuentoPorcentaje,
+                    Descuento2Porcentaje = d.Descuento2Porcentaje, Descuento3Porcentaje = d.Descuento3Porcentaje,
+                    Descuento4Porcentaje = d.Descuento4Porcentaje,
+                },
+            })
             .ToListAsync(ct);
+        var comprado = lineas.GroupBy(l => l.ArticuloId).Select(g => new
+        {
+            ArticuloId = g.Key,
+            Cantidad = g.Sum(l => l.Linea.Cantidad),
+            // D-S7-29: sin dato, 21 %.
+            Alicuota = g.OrderByDescending(l => l.FacturaCompraId).First().AlicuotaIva ?? 21m,
+            Costo = g.Sum(l => l.Linea.Cantidad * l.Linea.CostoUnitario) / g.Sum(l => l.Linea.Cantidad),
+        }).ToList();
         var devuelto = await _context.NotaCreditoCompraDetalle.AsNoTracking()
             .Where(d => d.NotaCreditoCompra.Estado == EstadoActiva
                 && d.NotaCreditoCompra.NotaCreditoCompraFactura.Any(f => facturaIds.Contains(f.FacturaCompraId)))
             .GroupBy(d => d.ArticuloId)
             .Select(g => new { ArticuloId = g.Key, Cantidad = g.Sum(d => d.Cantidad) })
             .ToDictionaryAsync(g => g.ArticuloId, g => g.Cantidad, ct);
-        return comprado.Select(c => new CompradoYDevuelto(c.ArticuloId, c.Cantidad, devuelto.GetValueOrDefault(c.ArticuloId))).ToList();
+        return comprado.Select(c => new CompradoYDevuelto(c.ArticuloId, c.Cantidad, devuelto.GetValueOrDefault(c.ArticuloId), c.Alicuota, c.Costo)).ToList();
     }
 
     /// <summary>
@@ -92,7 +110,7 @@ public class NotaCreditoCompraRepositorio : INotaCreditoCompraRepositorio
             }).ToList(),
             NotaCreditoCompraDetalle = nota.Lineas.Select(l => new NotaCreditoCompraDetalle
             {
-                ArticuloId = l.ArticuloId, SucursalId = l.SucursalId, Cantidad = l.Cantidad
+                ArticuloId = l.ArticuloId, SucursalId = l.SucursalId, Cantidad = l.Cantidad, AlicuotaIva = l.AlicuotaIva
             }).ToList()
         };
         _context.NotaCreditoCompra.Add(fila);

@@ -226,8 +226,10 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
             })
             .SingleOrDefaultAsync(ct);
 
-    public Task<IReadOnlyDictionary<int, decimal>> ObtenerAlicuotasIvaAsync(IReadOnlyCollection<int> articuloIds, CancellationToken ct = default)
-        => Task.FromResult<IReadOnlyDictionary<int, decimal>>(new Dictionary<int, decimal>());
+    public async Task<IReadOnlyDictionary<int, decimal>> ObtenerAlicuotasIvaAsync(IReadOnlyCollection<int> articuloIds, CancellationToken ct = default)
+        // D-S7-29: sin dato, 21 %.
+        => await _context.Articulo.AsNoTracking().Where(a => articuloIds.Contains(a.Id))
+            .ToDictionaryAsync(a => a.Id, a => a.AlicuotaIva ?? 21m, ct);
 
     public async Task<short?> ObtenerSucursalIdPorCodigoAsync(string codigo, CancellationToken ct = default)
         => await _context.Sucursal.AsNoTracking()
