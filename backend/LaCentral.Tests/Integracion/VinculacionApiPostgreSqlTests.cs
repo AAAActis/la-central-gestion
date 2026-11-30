@@ -210,8 +210,8 @@ public class VinculacionApiPostgreSqlTests : IClassFixture<WebApplicationFactory
         await conexion.OpenAsync();
         await using var comando = new NpgsqlCommand("""
             WITH f AS (
-                INSERT INTO factura_compra (proveedor_id, numero, fecha_emision, estado, origen, usuario_id, fecha_registro)
-                VALUES (@proveedor, @numero, DATE '2026-11-29', 'ACTIVA', 'MANUAL', @usuario, now()) RETURNING id)
+                INSERT INTO factura_compra (proveedor_id, numero, fecha_emision, fecha_imputacion, estado, origen, usuario_id, fecha_registro)
+                VALUES (@proveedor, @numero, DATE '2026-11-29', DATE '2026-11-29', 'ACTIVA', 'MANUAL', @usuario, now()) RETURNING id)
             INSERT INTO factura_compra_detalle (factura_compra_id, articulo_id, sucursal_id, cantidad, precio_unitario, codigo_proveedor)
             SELECT f.id, @articulo, (SELECT min(id) FROM sucursal), 1, 10, @codigo FROM f
             """, conexion);
@@ -304,6 +304,83 @@ public class VinculacionApiPostgreSqlTests : IClassFixture<WebApplicationFactory
 
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.Equal((s.Usuario, true), await RetiroAsync(fixture, s.Proveedor, "BA-7"));
+    }
+
+    /// <summary>BA-7 y BA-8 vinculados al artículo; BA-7 con una factura y desvinculado: queda retirado.</summary>
+    private async Task<(Sembrado S, HttpClient Http)> ConBa7RetiradoAsync(PostgreSqlPruebas fixture)
+    {
+        var s = await SembrarAsync(fixture);
+        var http = Cliente(fixture, "OPERADOR", s.Usuario);
+        Assert.Equal(HttpStatusCode.OK, (await VincularAsync(http, s.Filas["marca a"], s.Articulo)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await VincularAsync(http, s.Filas["marca b"], s.Articulo)).StatusCode);
+        await FacturarAsync(fixture, s, s.Articulo, "BA-7", "A-0054-00000010");
+        Assert.Equal(HttpStatusCode.OK, (await DesvincularAsync(http, s.Proveedor, "BA-7")).StatusCode);
+        Assert.Equal((s.Usuario, true), await RetiroAsync(fixture, s.Proveedor, "BA-7"));
+        return (s, http);
+    }
+
+    // D-S7-25: un código retirado no aparece en búsquedas.
+    [PostgreSqlFact]
+    public async Task CA8_UnCodigoRetirado_NoApareceEnLaBusqueda_NiEntreLosCodigosDelResultado()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var (s, http) = await ConBa7RetiradoAsync(fixture);
+        using var _ = http;
+
+        var porRetirado = await (await http.GetAsync("/api/articulos?texto=BA-7&pagina=1&tamanoPagina=20")).Content.ReadFromJsonAsync<JsonElement>();
+        var porVigente = await (await http.GetAsync("/api/articulos?texto=BA-8&pagina=1&tamanoPagina=20")).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Empty(porRetirado.GetProperty("articulos").EnumerateArray());
+        var codigos = porVigente.GetProperty("articulos").EnumerateArray().Single(a => a.GetProperty("id").GetInt32() == s.Articulo)
+            .GetProperty("codigosProveedor").EnumerateArray().Select(c => c.GetProperty("codigo").GetString()).ToArray();
+        Assert.Equal(["BA-8"], codigos);
+    }
+
+    // D-S7-25: un código retirado no resuelve el artículo de una compra nueva (lectura de PDF).
+    [PostgreSqlFact]
+    public async Task CA8_UnCodigoRetirado_NoResuelveElArticuloDeUnaCompraNueva()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var (s, http) = await ConBa7RetiradoAsync(fixture);
+        http.Dispose();
+
+        await using var contexto = fixture.CrearContexto();
+        var resueltos = await new LaCentral.Data.Repositorios.FacturaCompraRepositorio(contexto)
+            .ObtenerArticulosPorCodigoProveedorAsync(s.Proveedor, ["BA-7", "BA-8"]);
+
+        Assert.Equal(["BA-8"], resueltos.Keys);
+    }
+
+    // CA9 (D-S7-25): el registro guarda el código de la línea y la copia del proveedor; el historial muestra la copia.
+    [PostgreSqlFact]
+    public async Task CA9_ElRegistroGuardaElCodigoYLaCopiaDelProveedor_YElHistorialMuestraLaCopia()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var http = Cliente(fixture, "OPERADOR", s.Usuario);
+        short sucursal;
+        await using (var contexto = fixture.CrearContexto())
+            sucursal = await contexto.Sucursal.Where(x => !x.EsReclamos).OrderBy(x => x.Id).Select(x => x.Id).FirstAsync();
+
+        var respuesta = await http.PostAsJsonAsync("/api/facturas-compra", new
+        {
+            proveedorId = s.Proveedor, numero = "A-0054-00000020", fechaEmision = "2026-11-30", tipoComprobante = "A",
+            lineas = new[] { new { articuloId = s.Articulo, sucursalId = sucursal, cantidad = 1m, precioUnitario = 10m, codigoProveedor = " ba-8 " } },
+        });
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        var id = (await respuesta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+
+        await using (var relectura = fixture.CrearContexto())
+        {
+            var factura = await relectura.FacturaCompra.AsNoTracking().Include(f => f.FacturaCompraDetalle).SingleAsync(f => f.Id == id);
+            Assert.Equal(("Distribuidora Sur", "PRV-054"), (factura.ProveedorRazonSocial, factura.ProveedorCodigo));
+            Assert.Equal("BA-8", factura.FacturaCompraDetalle.Single().CodigoProveedor);
+            await relectura.Proveedor.Where(p => p.Id == s.Proveedor)
+                .ExecuteUpdateAsync(u => u.SetProperty(p => p.RazonSocial, "Distribuidora Sur SRL"));
+        }
+
+        var historial = await (await http.GetAsync($"/api/articulos/{s.Articulo}/historial-compras")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Distribuidora Sur", historial.EnumerateArray().Single().GetProperty("proveedor").GetString());
     }
 
     [PostgreSqlFact]
