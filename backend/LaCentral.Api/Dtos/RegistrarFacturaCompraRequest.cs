@@ -50,4 +50,7 @@ public record LineaFacturaCompraRequest
     public decimal Descuento3Porcentaje { get; init; }
     /// <summary>D-S6-15: el externo por marca o por artículo.</summary>
     public decimal Descuento4Porcentaje { get; init; }
+
+    /// <summary>058 CA-003: la alícuota de IVA de la línea, en porcentaje. Sin dato, 21 % (D-S7-29).</summary>
+    public decimal? AlicuotaIva { get; init; }
 }

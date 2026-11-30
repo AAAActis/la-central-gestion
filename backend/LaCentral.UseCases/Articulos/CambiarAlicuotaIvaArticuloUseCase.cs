@@ -22,6 +22,15 @@ public class CambiarAlicuotaIvaArticuloUseCase
         _alicuotas = alicuotas ?? AlicuotasIva.PorDefecto;
     }
 
-    public Task<Result> EjecutarAsync(int id, decimal? alicuota, CancellationToken ct = default)
-        => Task.FromResult(Result.Success());
+    public async Task<Result> EjecutarAsync(int id, decimal? alicuota, CancellationToken ct = default)
+    {
+        if (_contexto.UsuarioId <= 0)
+            return Result.Failure(TipoError.NoAutorizado, "No se pudo determinar el usuario que ejecuta la operación.");
+        if (alicuota is not { } valor || !_alicuotas.Admite(valor))
+            return Result.Failure(TipoError.Invalido,
+                $"La alícuota de IVA tiene que ser una de las habilitadas: {string.Join(", ", _alicuotas.Porcentajes.Select(p => $"{p:0.##} %"))}.");
+        return await _articulos.CambiarAlicuotaIvaAsync(id, valor, ct)
+            ? Result.Success()
+            : Result.Failure(TipoError.NoEncontrado, "El artículo indicado no existe.");
+    }
 }

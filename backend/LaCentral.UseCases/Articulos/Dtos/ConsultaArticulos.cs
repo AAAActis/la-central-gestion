@@ -83,7 +83,9 @@ public sealed record FichaArticuloDto(
     int? UltimoProveedorId, IReadOnlyList<CodigoProveedorConsultaDto> Codigos,
     IReadOnlyList<StockSucursalConsultaDto> Existencias,
     IReadOnlyList<PrecioModalidadFichaDto> Precios,
-    string? MotivoBaja = null)
+    string? MotivoBaja = null,
+    // 058 CA-002: la alícuota de IVA por defecto, la que se propone en cada línea de compra.
+    decimal AlicuotaIva = 21m)
 {
     /// <summary>HU-STK-01 CA-001: la suma de todas las sucursales.</summary>
     public decimal TotalExistencias => Existencias.Sum(e => e.Cantidad);

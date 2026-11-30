@@ -11,14 +11,19 @@ public sealed class AlicuotasIva
 
     public static readonly AlicuotasIva PorDefecto = new([21m, 10.5m]);
 
-    public AlicuotasIva(IEnumerable<decimal> porcentajes) => Porcentajes = [];
+    public AlicuotasIva(IEnumerable<decimal> porcentajes) => Porcentajes = porcentajes.Distinct().OrderDescending().ToArray();
 
     public IReadOnlyList<decimal> Porcentajes { get; }
 
-    public bool Admite(decimal porcentaje) => true;
+    public bool Admite(decimal porcentaje) => Porcentajes.Contains(porcentaje);
 
     /// <summary>CA-004: el neto y su IVA de cada alícuota, redondeado a centavos por alícuota.</summary>
-    public static IReadOnlyList<IvaPorAlicuota> Discriminar(IEnumerable<(decimal Alicuota, decimal Neto)> netos) => [];
+    public static IReadOnlyList<IvaPorAlicuota> Discriminar(IEnumerable<(decimal Alicuota, decimal Neto)> netos) =>
+        // De mayor a menor alícuota, como el comprobante: el orden no depende de cómo vinieron las líneas.
+        netos.GroupBy(n => n.Alicuota).OrderByDescending(g => g.Key)
+            .Select(g => (Alicuota: g.Key, Neto: g.Sum(n => n.Neto)))
+            .Select(g => new IvaPorAlicuota(g.Alicuota, g.Neto, Math.Round(g.Neto * g.Alicuota / 100m, 2, MidpointRounding.AwayFromZero)))
+            .ToArray();
 }
 
 /// <summary>CA-004: el neto gravado a una alícuota y su IVA.</summary>
