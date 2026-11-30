@@ -807,3 +807,41 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
   - `b484046` rojo (9/9, «15: falta alguna columna alicuota_iva») y `1a815d7` verde, `Script15PostgreSql` 9/9.
   - Ensayo sobre una copia con datos de `public` de `lacentral_test`, en `s15_ensayo_e3b6d13f`: 2644 artículos, todos en 21,00 %, 0 sin alícuota; la segunda pasada solo da «TODO OK.»; esquema borrado. Esa copia no tiene facturas ni notas.
 - **BLOQUEADO EN:** aplicar el 15 en test y demo (Santi). Mientras tanto sigo con el arreglo del #214 y los demás verificadores.
+
+## 30/11/2026 · el 15 aplicado, D-S7-29 aprobada · terminar en código el Sprint 7 de corrido
+
+**Instrucción recibida (verbatim):**
+> El 15 está aplicado en lacentral_test y lacentral_demo, los dos con «15: TODO OK.» (Santi, 30/11/2026). El 17 también está en test. En la real, el 15 y el 17 van cuando se mergeen sus PR, con backup.
+>
+> D-S7-29 (alícuotas en configuración, sin tabla): aprobada.
+>
+> Desde ahora seguí de corrido hasta terminar en CÓDIGO todo el Sprint 7, sin esperarme. Ya no hay nada que dependa de mí ni de Sergio:
+> 1. #214: arreglá las 3 mutaciones que sobrevivieron y re-verificá solo esos commits.
+> 2. Verificadores de las pilas C y B (#213, #209, #215) y del #208, con las suites que ya tenés.
+> 3. #212 (054b) completo: re-scaffold del 17, repositorio, filtro de retirados, PostgreSQL, suite de la pila A y verificadores de #210, #211 y #212.
+> 4. #216 (027): HTTP contra PostgreSQL, suite y verificadores.
+> 5. 058 completa sobre el 15:
+>    - re-scaffold;
+>    - alícuota por defecto del artículo y desplegable por línea de la factura;
+>    - IVA discriminado y sumado por alícuota en el total;
+>    - nota de crédito por devolución con la alícuota y las percepciones de cada línea original;
+>    - nota de crédito por bonificación siempre al 21 %;
+>    - lectores de PDF y control del neto de Expoyer sin el 21 % fijo;
+>    - pantallas.
+>    PR propio (o dos si pasa de unas 300 líneas), con su suite y sus verificadores.
+> 6. Cada NO APTO lo arreglás vos, hasta 3 rondas, re-verificando solo el arreglo. Nunca dos suites ni dos verificadores a la vez.
+> Solo parás por una regla de negocio que falte o por un cambio de esquema no decidido. Si aparece una, anotala en PREGUNTAS PARA SANTI y seguí con lo demás.
+>
+> Al final, un solo mensaje con la lista de merges en orden (cada PR con su APTO y su suite) y el guion de prueba manual para Sergio sobre lacentral_demo, como te lo pedí antes (LC-000017 con los 4 proveedores incluido).
+> Bitácora y ESTADO antes de cada push. No mergees nada.
+
+**Plan:**
+1. #214: tests en rojo para M1, M13 y M15, y su arreglo si hace falta. Re-verificar solo esos commits.
+2. Verificadores, de a uno: #213 (corriendo), #209, #215 y #208.
+3. #212: re-scaffold del 17, escritura, filtros, PostgreSQL, suite A y verificadores de #210, #211 y #212.
+4. #216: HTTP contra PostgreSQL, suite y verificadores.
+5. 058 sobre el 15, en uno o dos PR, con su suite y sus verificadores.
+6. Mensaje final.
+
+**Estado:** en curso
+- Del bloque anterior: el «BLOQUEADO EN: aplicar el 15» se resolvió. El 15 está en test y en demo (Santi, 30/11/2026), y D-S7-29 quedó aprobada.

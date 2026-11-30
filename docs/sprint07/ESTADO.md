@@ -360,6 +360,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
   - **Lista de alícuotas:** sale de la configuración `Iva:Alicuotas`, así que una nueva no cambia código (058 CA-001).
   - Se aparta de la nota de la proforma de la 058, que proponía un catálogo.
 - **Script 15:** escrito, probado (`Script15PostgreSql` 9/9) y ensayado en `feature/194-script-15`. Lo aplica Santi en test y en demo.
+- **El 15 está aplicado en `lacentral_test` y en `lacentral_demo`** («15: TODO OK.», Santi, 30/11/2026). **D-S7-29 aprobada** (Santi, 30/11/2026). El 15 y el 17 van a la real cuando se mergeen sus PR, con backup.
 
 **27/11/2026 · #206 (base_completa con el CHECK de la D10) listo.** Los dos verificadores dieron APTO y la suite sobre `737e4d4` dio 865/865. Deuda C7-06 sin cambios.
 
