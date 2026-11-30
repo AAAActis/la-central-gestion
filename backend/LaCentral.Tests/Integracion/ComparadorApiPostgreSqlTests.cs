@@ -66,16 +66,14 @@ public class ComparadorApiPostgreSqlTests : IClassFixture<WebApplicationFactory<
             Fila(sur, "BS-1", 120m, 260m),
             Fila(sur, "BS-VENCIDA", 10m, 20m, vencido: true),
             Fila(baja, "BB-1", 5m, 10m),
-            Fila(sur, "BS-AJENA", 1m, 2m));   // del mismo proveedor, sin vincular: no es del artículo
+            Fila(sur, "BS-AJENA", 1m, 2m),    // del mismo proveedor, sin vincular: no es del artículo
+            Fila(norte, "BS-1", 2m, 3m));     // D2: el mismo código en otro proveedor no es el vinculado de Sur
         contexto.AddRange(
             new ArticuloCodigoAlternativo { ArticuloId = articulo.Id, ProveedorId = norte.Id, Codigo = "BN-1" },
             new ArticuloCodigoAlternativo { ArticuloId = articulo.Id, ProveedorId = sur.Id, Codigo = "BS-1" },
             new ArticuloCodigoAlternativo { ArticuloId = articulo.Id, ProveedorId = baja.Id, Codigo = "BB-1" });
-        // La vencida está vinculada a otro artículo: el de Sur ya tiene su código (la D2 vigente hasta el 16).
-        var otro = new Articulo { CodigoInterno = "CMP-3", Nombre = "Otra", Activo = true };
-        contexto.Add(otro);
-        await contexto.SaveChangesAsync();
-        contexto.Add(new ArticuloCodigoAlternativo { ArticuloId = otro.Id, ProveedorId = sur.Id, Codigo = "BS-VENCIDA" });
+        // D2 revisada (D-S7-06): el artículo puede tener varios códigos de Sur; el vencido es el más barato y no tiene que salir.
+        contexto.Add(new ArticuloCodigoAlternativo { ArticuloId = articulo.Id, ProveedorId = sur.Id, Codigo = "BS-VENCIDA" });
         await contexto.SaveChangesAsync();
         return new(articulo.Id, sinVinculos.Id, norte.Id, sur.Id, baja.Id);
     }
@@ -142,9 +140,10 @@ public class ComparadorApiPostgreSqlTests : IClassFixture<WebApplicationFactory<
         await using (var contexto = fixture.CrearContexto())
         {
             var despues = DateTime.UtcNow.AddMinutes(5);
-            // Norte: la última terminada falló. Sur: falló una vieja, y después hubo una en curso.
+            // Norte: la última terminada falló, y después arrancó una que sigue en curso. Sur: falló una vieja, y después hubo una en curso.
             contexto.AddRange(
                 new ScrapeCorrida { ProveedorId = s.Norte, Estado = "FAILED", Inicio = despues, Fin = despues, CantidadItems = 0, MensajeError = "timeout" },
+                new ScrapeCorrida { ProveedorId = s.Norte, Estado = "RUNNING", Inicio = despues.AddMinutes(1) },
                 new ScrapeCorrida { ProveedorId = s.Sur, Estado = "FAILED", Inicio = DateTime.UtcNow.AddDays(-3), Fin = DateTime.UtcNow.AddDays(-3), CantidadItems = 0 },
                 new ScrapeCorrida { ProveedorId = s.Sur, Estado = "RUNNING", Inicio = despues });
             await contexto.SaveChangesAsync();
@@ -157,6 +156,17 @@ public class ComparadorApiPostgreSqlTests : IClassFixture<WebApplicationFactory<
             .ToDictionary(f => f.GetProperty("proveedorId").GetInt32(), f => f.GetProperty("ultimaConsultaFallida").GetBoolean());
         Assert.True(fallidas[s.Norte]);
         Assert.False(fallidas[s.Sur]);   // su última terminada (la del sembrado) fue SUCCESS
+    }
+
+    [PostgreSqlFact]
+    public async Task SinSesion_401()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var http = Cliente(fixture);
+        http.DefaultRequestHeaders.Authorization = null;
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync($"/api/articulos/{s.Articulo}/comparador")).StatusCode);
     }
 
     private HttpClient Cliente(PostgreSqlPruebas fixture)
