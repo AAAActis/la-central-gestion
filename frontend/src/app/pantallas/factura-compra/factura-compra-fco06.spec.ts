@@ -32,7 +32,10 @@ describe('FacturaCompra · HU-FCO-06', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => servidor.verify());
+  afterEach(() => {
+    servidor.match('/api/iva/alicuotas');
+    servidor.verify();
+  });
 
   function elegirProveedor(p: ReturnType<typeof proveedor>) {
     c.textoProveedor = p.codigo;

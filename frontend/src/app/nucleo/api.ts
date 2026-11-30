@@ -54,6 +54,8 @@ export interface FichaArticulo {
   totalExistencias: number;
   precios: PrecioFicha[];
   motivoBaja: string | null;
+  /** 058 CA-002: la alícuota de IVA por defecto, en porcentaje; sin dato, 21 (D-S7-29). */
+  alicuotaIva?: number;
 }
 
 /** 016 · un registro del historial de compras (solo lectura: lo escribe la factura de compra). */
@@ -156,6 +158,8 @@ export interface LineaPdfInterpretada {
   descuento3Porcentaje: number;
   /** D-S6-15: el externo por marca o por artículo. */
   descuento4Porcentaje: number;
+  /** 058 CA-007: la del artículo, para revisar; sin artículo, null. */
+  alicuotaIva?: number | null;
 }
 
 /** HU-FCO-05 (029): lo que devuelve `POST /api/facturas-compra/pdf`. Nada quedó guardado. */
@@ -182,6 +186,15 @@ export interface TotalesFacturaCompra {
   iva: number;
   percepciones: number;
   total: number;
+  /** 058 CA-004: el IVA por alícuota, de la mayor a la menor. Una factura B no lo discrimina. */
+  alicuotas?: IvaPorAlicuota[];
+}
+
+/** 058: el neto y el IVA de una alícuota. */
+export interface IvaPorAlicuota {
+  alicuota: number;
+  neto: number;
+  iva: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -396,6 +409,8 @@ export interface TotalesNotaCreditoCompra {
   iva: number;
   percepciones: number;
   total: number;
+  /** 058 CA-005 y CA-006 (D-S7-27): la devolución, con las de la factura; la bonificación, 21 %. */
+  alicuotas?: IvaPorAlicuota[];
 }
 
 /** HU-FCO-04 (028): el cuerpo de `POST /api/facturas-compra/{id}/anulacion`. */

@@ -38,7 +38,10 @@ describe('FacturaCompra · HU-UI-11 · carga desde PDF', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => servidor.verify());
+  afterEach(() => {
+    servidor.match('/api/iva/alicuotas');
+    servidor.verify();
+  });
 
   /** Carga el PDF y contesta la interpretación, el proveedor y la ficha de cada línea resuelta. */
   function cargar(respuesta: FacturaPdfInterpretada, habitual: 'A' | 'B' | null = 'B') {

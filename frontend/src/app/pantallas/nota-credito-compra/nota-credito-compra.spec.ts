@@ -615,4 +615,20 @@ describe('NotaCreditoCompra · 057', () => {
       expect(responderEleccion('/api/articulos/100', ficha)).toBe(1);
     });
   });
+  // 058 CA-005 y CA-006 (D-S7-27): el IVA se discrimina por alícuota, como lo calcula la API.
+  it('058: el total muestra una fila de IVA por alícuota', () => {
+    conProveedorYFacturas();
+    cabecera();
+    marcar('0011-00044774');
+    boton('calcular')?.click();
+    servidor.expectOne('/api/notas-credito-compra/calculo').flush({
+      neto: 400, iva: 73.5, percepciones: 0, total: 473.5,
+      alicuotas: [{ alicuota: 21, neto: 300, iva: 63 }, { alicuota: 10.5, neto: 100, iva: 10.5 }],
+    });
+    fixture.detectChanges();
+
+    const filas = Array.from(raiz.querySelectorAll('[data-totales] tr')).map(f => f.textContent!.replace(/\s+/g, ' ').trim());
+    expect(filas.filter(f => f.startsWith('IVA')).length).toBe(2);
+    expect(filas.some(f => f.includes('IVA 10,5 %') && f.includes('10,50'))).toBeTrue();
+  });
 });
