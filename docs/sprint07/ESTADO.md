@@ -320,6 +320,14 @@ Ya descriptas en la spec de correcciones del Sprint 6. Quedan como candidatas. *
   común.
 - Limitar los intentos de contraseña en el login y en la anulación.
 - Unificar el parser de fechas abreviadas en las demás pantallas con fechas.
+- **`backend/db/base_completa.sql` desfasado del esquema vivo (26/11/2026).** Es la v3.0 del 26/08/2026: contra `public` de
+  `lacentral_test` difieren 112 restricciones; los 4 CHECK `*_baja_coherente` (aviso de Javi) se corrigieron a la D10 en
+  `fix/base-completa-check-baja`, con `BaseCompletaPostgreSqlTests` acotada a esos 4 y a la PK de esas tablas. Quedan 108:
+  todo lo de los scripts 01 a 14 (NC, precios por modalidad, catálogo y scrape, historiales de baja, provincias, PK de
+  `factura_compra_detalle` con `sucursal_id`) y sobra `articulo_margen`. El encabezado avisa que es histórico. Propuesta
+  (Santi, 26/11): al cerrar el Sprint 7, regenerar la PARTE A desde `pg_dump --schema-only` de `public` (no a mano),
+  ampliar la prueba a todas las restricciones y marcar la PARTE C (importación de los CSV) como histórica: ya no
+  corre sobre el esquema de hoy (p. ej., inserta `proveedor_direccion.provincia` como texto y hoy es `provincia_id`).
 
 ## Fuera de la tesis · Sprint 9 · post-tesis
 
@@ -345,6 +353,11 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+**27/11/2026 · #206 (base_completa con el CHECK de la D10) listo.** Los dos verificadores dieron APTO y la suite sobre `737e4d4` dio 865/865. Deuda C7-06 sin cambios.
+
+**26/11/2026 · `base_completa.sql` con el CHECK de baja de la D10.**
+- Rama `fix/base-completa-check-baja` desde `develop`: los 4 `*_baja_coherente` iguales a los de las bases vivas, aviso de
+  esquema histórico en el encabezado y `BaseCompletaPostgreSqlTests`. El resto del desfase es deuda (C7-06), sin hacer.
 ### 29/11/2026 · P7-01 respondida · 027 destrabada (D-S7-26)
 
 Sergio, vía Javi, el 29/11/2026: «Hoy para corregirlo hay que anularla y hacerla nuevamente. Estaría bueno que tenga ambas opciones, para toda la factura y artículo por artículo, ya que quizá hay artículos que sí van a X sucursal. Puede quedar en negativo, lo corrige el admin.»
