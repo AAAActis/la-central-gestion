@@ -351,6 +351,22 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+### 30/11/2026 · novedades de Santi
+
+- **#207 y #208:** los aprobó y mergeó Javi a propósito (29/11). No se revierte nada.
+  - **#207 es re-scaffold puro: no lleva verificadores**, igual que el #201.
+  - **#208 tiene lógica.** Después de los verificadores de las pilas van `verificador-tdd` y `auditor-persistencia`, acotados a los commits del #208 que no son re-scaffold, con la suite de una pila cuya punta lo contenga. Si da NO APTO, el arreglo va en un PR nuevo desde `develop`.
+- **Base real:** el 13 y el 16 están aplicados en `lacentral`, con backup antes (`~/dev/TESIS/backups/lacentral-antes-13-16.dump`), los dos con «TODO OK.». El 17 va a la real cuando se mergee el #212.
+- **#206:** mergeado en `develop` (`7d908f2`), con «Accept both» en BITACORA y ESTADO. Revisado el 30/11: no quedan marcadores ni encabezados duplicados. Los bloques del 26 y el 27/11 quedaron al final, sin orden cronológico.
+- **#217 (nuevo):** solo pruebas. Desde el #208, `develop` daba rojo en 2 pruebas del alta que esperaban la unicidad global (D-S7-06). Se mergeó en la base de cada pila.
+- **Javi aprobó todos los PR, pero no se mergea nada sin APTO.** El orden:
+  1. suites de las pilas C y B;
+  2. aviso «test libre» a Santi;
+  3. Santi aplica el 17 en `lacentral_test`;
+  4. verificadores, de a uno;
+  5. terminar el #212;
+  6. lista de merges en orden.
+
 ### 30/11/2026 · retomo tras el corte
 
 - `develop` trae **#207 y #208 mergeados** (Santi, 29/11, 19:42 y 19:44). El **#206 sigue OPEN**. Las tres pilas tienen `develop` mergeado (sin rebase). #209 y #210 tienen base `develop`.
