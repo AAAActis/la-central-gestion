@@ -26,7 +26,9 @@ public partial class Usuario
 
     public DateTime FechaAlta { get; set; }
 
-    public virtual ICollection<ArticuloCodigoAlternativo> ArticuloCodigoAlternativo { get; set; } = new List<ArticuloCodigoAlternativo>();
+    public virtual ICollection<ArticuloCodigoAlternativo> ArticuloCodigoAlternativoUsuario { get; set; } = new List<ArticuloCodigoAlternativo>();
+
+    public virtual ICollection<ArticuloCodigoAlternativo> ArticuloCodigoAlternativoUsuarioRetiro { get; set; } = new List<ArticuloCodigoAlternativo>();
 
     public virtual ICollection<ArticuloHistorialBaja> ArticuloHistorialBajaUsuarioBaja { get; set; } = new List<ArticuloHistorialBaja>();
 
