@@ -851,3 +851,8 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
   - #217: `520bca6`.
 
 **Estado:** en curso
+- Suites completas sobre las puntas con `develop` (#206) y con el #217:
+  - Pila C, sobre `45141b2`: `Correctas! - Con error: 0, Superado: 909, Omitido: 0, Total: 909, Duración: 7 m 53 s`.
+  - Pila B, sobre `7e6baa2`: `Correctas! - Con error: 0, Superado: 897, Omitido: 0, Total: 897, Duración: 7 m 52 s`.
+- **BLOQUEADO EN:** aplicar el 17 en `lacentral_test` (Santi). Le avisé «test libre» el 30/11. Después siguen los verificadores de C y B, el #208, el #212, el #216 y la lista de merges.
+- Guion para Sergio: «6305» no está en los 4 catálogos (Fazio y Autocor no tienen el rodamiento). Le pedí a Santi la consulta de 6PK1200, VKPC86305 y 6205-2RS.
