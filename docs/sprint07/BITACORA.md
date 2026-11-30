@@ -869,3 +869,11 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
     - 058b: nota de crédito y PDF.
     - 058c: pantallas.
   - Las pruebas de la 058a ya están escritas: las unitarias dan rojo (15 por aserción) y las de PostgreSQL esperan a que la base quede libre.
+- **Re-verificaciones (ronda 2), las dos APTO:**
+  - #214, alcance `3ba3279`: las 3 mutaciones mueren y el test sigue en verde sin ellas.
+  - #213, alcance `4f225a7`: las 4 mutaciones mueren y el test sigue en verde sin ellas.
+- **058b, verde en `8d88da0`:**
+  - Unitarias 608/608.
+  - Contra PostgreSQL, 117 pruebas sobre la nota de crédito y el PDF: 115 en verde y 2 en rojo. Las 2 rojas comparaban el registro `CompradoYDevuelto` entero, que ahora trae 2 campos más. Las ajusté a artículo, comprado y devuelto: 12/12.
+- **058c**, en `feature/194-alicuotas-pantallas`: `63378f5` rojo (11 specs, todas por aserción) y `56a8046` verde. Frontend 431/431.
+- **PS-06 en el ESTADO:** las percepciones de una devolución parcial. Mientras no se conteste, se cargan a mano.

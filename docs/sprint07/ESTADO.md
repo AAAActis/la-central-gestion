@@ -215,6 +215,15 @@ Juntadas al cerrar el código de la 053, la 054 y el comparador (D-S7-13). Mient
 | D-S7-24 | **Pedido de compra fuera del alcance de la tesis; queda para post-tesis (junto al Sprint 9 de devoluciones).** | Santi, 29/11/2026 | Cierra la PS-03. CA4 de la 054 reescrito sin el pedido de compra |
 | D-S7-25 | **054b · retiro y copia (script 17).** Desvincular (CA7): si el código (`proveedor_id`, `codigo`) no figura en ninguna factura de compra de ese proveedor, se borra la fila. Si figura (CA8): queda con `fecha_retiro` y `usuario_retiro_id`, no aparece en búsquedas, comparador, candidatos ni compras nuevas, y no se vuelve a vincular (PS-02; la unicidad del 16 queda). «Figura en una factura» = una línea de una factura de ese proveedor con ese artículo, en cualquier estado: la línea no guarda el código usado. CA9: `factura_compra` copia `proveedor_razon_social` y `proveedor_codigo` al registrarse (las existentes se completan desde `proveedor`), y el historial muestra la copia. | Asistente, 29/11/2026 (D-S7-13), con el OK de Santi | 054b, script 17 |
 
+## PREGUNTAS PARA SANTI · 30/11/2026
+
+- **PS-06 · 058 · las percepciones de una devolución (regla de negocio que falta).**
+  - **Lo que dijo Sergio (P7-02):** la nota por devolución tiene «el mismo IVA y las mismas retenciones que tenía la factura».
+  - **El IVA ya está resuelto:** cada línea hereda la alícuota de su línea de factura.
+  - **Lo que no cierra:** las percepciones están en la cabecera de la factura (D8), no en cada línea.
+  - **La pregunta:** en una devolución **parcial**, ¿la nota lleva las percepciones de la factura **prorrateadas** por lo devuelto (con qué base: neto de las líneas devueltas sobre neto de la factura), o las que trae impresas la nota del proveedor?
+  - **Mientras tanto:** se cargan a mano, como en la 057 (las del comprobante), y no se propone nada.
+
 ## Preguntas para Sergio
 
 ### P7-01 · 027 (#34) · ¿qué es la «ubicación de ingreso» que se puede corregir? · 14/11/2026 · **cerrada el 29/11/2026** (ver D-S7-26)
@@ -365,6 +374,13 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
     - 058a: artículo, factura y totales.
     - 058b: nota de crédito y PDF.
     - 058c: pantallas.
+
+- **Avance 30/11/2026:**
+  - Re-verificaciones: **#214 APTO** (ronda 2, `3ba3279`) y **#213 APTO** (ronda 2, `4f225a7`).
+  - **058a** (`feature/194-alicuotas-iva`): suite sobre `f4c4414`, 929/929.
+  - **058b** (`feature/194-alicuotas-nc`, sobre la 058a): `dc57311` rojo y `8d88da0` verde.
+  - **058c** (`feature/194-alicuotas-pantallas`, sobre la 058b): `63378f5` rojo y `56a8046` verde. Frontend 431/431.
+  - Queda abierta la **PS-06**: las percepciones de una devolución parcial.
 
 ### 30/11/2026 · script 15 y D-S7-29
 
