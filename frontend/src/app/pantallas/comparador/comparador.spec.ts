@@ -93,6 +93,32 @@ describe('Comparador · HU-UI-12 (050)', () => {
     const filas = raiz().querySelectorAll('tr.proveedor');
     expect(filas[0].querySelector('.sin-bonificado')).toBeNull();
     expect(filas[1].querySelector('.sin-bonificado')).not.toBeNull();
+    // Y el único precio que publica se ve en la columna Lista.
+    expect(Array.from(filas[1].querySelectorAll('td')).map(td => td.textContent!.trim())).toContain('200.00');
+  });
+
+  it('si la API del comparador falla, lo informa en lugar de dejar la pantalla vacía', () => {
+    fixture.componentInstance.texto = 'bomba';
+    raiz().querySelector<HTMLFormElement>('form.filtros')!.dispatchEvent(new Event('submit'));
+    servidor.expectOne(r => r.url === '/api/articulos').flush({
+      articulos: [{ id: 5, codigoInterno: 'ART-5', nombre: 'Bomba de agua', activo: true, codigosProveedor: [] }],
+      total: 1, pagina: 1, tamanoPagina: 20, conflictos: [],
+    });
+    fixture.detectChanges();
+    raiz().querySelector<HTMLButtonElement>('button.opcion')!.click();
+    servidor.expectOne('/api/articulos/5/comparador').flush({ mensaje: 'No se pudo comparar.' }, { status: 500, statusText: 'Error' });
+    servidor.match('/api/articulos/5');
+    fixture.detectChanges();
+
+    expect(raiz().querySelector('[role="alert"]')).not.toBeNull();
+    expect(raiz().querySelector('tr.proveedor')).toBeNull();
+  });
+
+  it('una búsqueda vacía no consulta a la API', () => {
+    fixture.componentInstance.texto = '   ';
+    raiz().querySelector<HTMLFormElement>('form.filtros')!.dispatchEvent(new Event('submit'));
+
+    servidor.expectNone(r => r.url === '/api/articulos');
   });
 
   it('CA-001/CA-002 (034) y CA-005 (050): ofrece abrir el sitio solo si hay URL, en otra pestaña', () => {
