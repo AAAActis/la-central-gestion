@@ -253,4 +253,36 @@ public class CorregirDestinoFacturaCompraApiPostgreSqlTests : IClassFixture<WebA
 
         Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
     }
+
+    private sealed record DestinoLeido(int Id, string Numero, List<LineaLeida> Lineas, List<SucursalLeida> Sucursales);
+    private sealed record LineaLeida(int ArticuloId, string CodigoInterno, string Nombre, short SucursalId, decimal Cantidad);
+    private sealed record SucursalLeida(short Id, string Nombre);
+
+    [PostgreSqlFact]
+    public async Task GetDestino_DevuelveLasLineasConSuSucursal_YLasSucursalesDestinoSinReclamos()
+    {
+        var e = await SembrarAsync();
+        await using var _ = e.Fixture;
+
+        var leido = await e.Admin.GetFromJsonAsync<DestinoLeido>($"/api/facturas-compra/{e.Factura}/destino");
+
+        Assert.Equal("A-0027-00000001", leido!.Numero);
+        Assert.Equal([(e.X, "027-X", e.A, 4m), (e.Y, "027-Y", e.A, 2m)],
+            leido.Lineas.Select(l => (l.ArticuloId, l.CodigoInterno, l.SucursalId, l.Cantidad)).ToList());
+        await using var c = e.Fixture.CrearContexto();
+        var reclamos = await c.Sucursal.Where(s => s.EsReclamos).Select(s => s.Id).SingleAsync();
+        Assert.Contains(leido.Sucursales, s => s.Id == e.B);
+        Assert.DoesNotContain(leido.Sucursales, s => s.Id == reclamos);
+    }
+
+    [PostgreSqlFact]
+    public async Task GetDestino_UnOperador_403()
+    {
+        var e = await SembrarAsync();
+        await using var _ = e.Fixture;
+
+        var respuesta = await Cliente(e.Fixture, "OPERADOR", e.Usuario).GetAsync($"/api/facturas-compra/{e.Factura}/destino");
+
+        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
+    }
 }
