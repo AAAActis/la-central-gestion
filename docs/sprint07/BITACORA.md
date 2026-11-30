@@ -869,3 +869,13 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
     - 058b: nota de crédito y PDF.
     - 058c: pantallas.
   - Las pruebas de la 058a ya están escritas: las unitarias dan rojo (15 por aserción) y las de PostgreSQL esperan a que la base quede libre.
+- **Suite de la pila C sobre `29f6bc1`** (contiene los arreglos de #213 y #214): `Correctas! - Con error: 0, Superado: 910, Omitido: 0, Total: 910, Duración: 7 m 40 s`. Frontend sobre `3ba3279`, el mismo frontend: 432/432.
+- **058a** en `feature/194-alicuotas-iva`, con el script 15:
+  - **Primer par:** `99f58e7` rojo (15 unitarias y 4 contra PostgreSQL, todas por aserción) y `3c819f1` verde.
+  - **Segundo par:** `a3bf591` rojo y `24f0bc7` verde. Totales de la factura registrada, `GET /api/facturas-compra/{id}/totales`.
+  - Dos fallas que corregí en la producción:
+    - la ficha HTTP usa su propio DTO;
+    - la configuración se leía antes de que el host la armara, y ahora se lee al resolver el servicio.
+  - `f4c4414`: merge del #217.
+  - **Suite completa sobre `f4c4414`:** `Correctas! - Con error: 0, Superado: 929, Omitido: 0, Total: 929, Duración: 8 m 23 s`.
+- **058b** en `feature/194-alicuotas-nc`, sobre la 058a: `dc57311` rojo (7 unitarias y 3 contra PostgreSQL, todas por aserción).
