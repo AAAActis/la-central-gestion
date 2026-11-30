@@ -40,14 +40,14 @@ Lo pidió Santi el 25/11/2026, para que cada uno (y su Claude) sepa qué es suyo
 |---|---|---|---|---|
 | #128 | 055 · HU-CMP-08 · incorporar al catálogo del proveedor el resultado de un scrape (proforma reescrita, v2.0) | 5 | C2 (script 12, Santi) | Script 12 (datos reales de Expoyer) y `CONTRATO-N8N.md`: 9 pruebas contra PostgreSQL, verificadores APTO. **#199 mergeado (`0633b3b`, 24/11).** El 12 en `lacentral_test` y `lacentral_demo`; `lacentral` con el bloque fish de Santi. Re-scaffold contra `public`: 0 diferencias de modelo |
 | #126 | 053 · HU-CMP-06 · candidatos por aproximación entre catálogos | 8 | C2, C5, C6 | Sin proforma (C5) |
-| #127 | 054 · HU-CMP-07 · vinculación manual con aprendizaje | 8 | C2, C5 y **el CA3 contra D2 (equipo)** | Sin proforma (C5). **No se construye** hasta que el equipo decida el CA3 |
+| #127 | 054 · HU-CMP-07 · vinculación manual con aprendizaje | 8 | C2, C5 y ~~el CA3 contra D2~~ (D-S7-06) | Sin proforma (C5). CA3 cerrado por la D-S7-06; esquema en el script 16 |
 | #16 | 030 · HU-CMP-01 · búsqueda comparativa por nombre | 5 | C2 y filas de catálogo | Pendiente |
 | #18 | 031 · HU-CMP-02 · consulta en vivo a los sitios de proveedores | 13 | C2 | Pendiente. Los workflows de n8n los arma Santi, fuera de SP (D-PL-02) |
 | #19 | 032 · HU-CMP-03 · vista Compra | 3 | C1 | Pendiente |
 | #20 | 033 · HU-CMP-04 · vista Venta | 3 | C1 | Pendiente |
 | #35 | 034 · HU-CMP-05 · redirección al sitio del proveedor | 1 | — | Pendiente |
 | #52 | 050 · HU-UI-12 · pantalla del comparador | 8 | 031; su CA-004, C1 | Pendiente. No se parte (D-PL-03) |
-| #34 | 027 · HU-FCO-03 · modificación acotada de factura de compra | 2 | P7-01 (Sergio) | **Sigue bloqueada:** la D-S6-29 no responde la P7-01 (abajo) |
+| #34 | 027 · HU-FCO-03 · modificación acotada de factura de compra | ~~2~~ **5** (reestimada el 29/11) | — | **Destrabada el 29/11** (P7-01 respondida, D-S7-26). En curso en `feature/034-corregir-destino` |
 | #9 (y #23) | 028 · HU-FCO-04 CA-002 y 016 · HU-ART-06 CA-004 · costo al anular (D-S7-03) | 3 | Script 13 | 028 v1.2 y 016 v1.1. #9 y #23 siguen abiertas hasta este cambio |
 | #195 | D-S7-04 · anulación con un administrador (028 CA-006 y CA-007, 057 CA-012) | 2 | Script 13 | 028 v1.2 y 057 v1.3 |
 | #194 | 058 · HU-FCO-08 · IVA por alícuota en la factura de compra y la nota de crédito (D-S7-02) | 8 | Script 15 y una pregunta a Sergio (abajo) | Proforma v1.0 |
@@ -63,7 +63,7 @@ Lo pidió Santi el 25/11/2026, para que cada uno (y su Claude) sepa qué es suyo
 | **C2** · catálogo de proveedores (script 12: `scrape_corrida`, `proveedor_articulo`, `proveedor_articulo_historial`, rol `lacentral_n8n`) | 055, 053, 054, 030, 031, 050 | Script escrito con los datos de Expoyer y ensayado; contrato en `docs/sprint07/CONTRATO-N8N.md`; **lo aplica Santi** (bitácora, «PARA SANTI · 23/11 · script 12») |
 | C5 · proformas de la 053 y la 054 (con la pantalla de vinculación) | 053, 054 | Sin escribir. El CA3 de la 054 choca con la D2: lo decide el equipo antes |
 | C6 · medición sobre 50 artículos | 053 | Con los primeros scrapes de Santi |
-| C1 · modalidad L2 y retiro de Tarjeta3/6 | 032, 033 y el CA-004 de la 050 | **Propuesta (para el equipo):** no va en el 12. El plan la ponía junto con C2, pero C2 destraba los scrapes y no tiene que esperar el cambio de modalidades, que además toca código de precios. Script propio cuando arranquen la 032 y la 033 |
+| ~~C1 · modalidad L2 y retiro de Tarjeta3/6~~ | 032, 033 y el CA-004 de la 050 | **Cerrada el 29/11/2026 por la D-S7-23:** la vista Venta usa la modalidad Lista, sin script. Antes: **Propuesta (para el equipo):** no va en el 12. El plan la ponía junto con C2, pero C2 destraba los scrapes y no tiene que esperar el cambio de modalidades, que además toca código de precios. Script propio cuando arranquen la 032 y la 033 |
 | E13 · script 13 (costo previo por línea, D-S7-03; anulación sin doble certificación, D-S7-04) | #9, #23, #195 | Escrito y ensayado (25/11/2026) en `feature/s7-script-13`: `13: TODO OK.` en un esquema descartable de `lacentral_test` (borrado después), idempotente, con una guarda nueva (corta si hay facturas anuladas sin quién las anuló). 11 pruebas PostgreSQL (`Script13PostgreSqlTests`) que corren el archivo tal cual. **Lo aplica Santi** en test, demo y la real (con backup); el bloque fish está en `docs/sprint07/BITACORA.md`. Después: re-scaffold en PR aparte |
 | E15 · script 15 (alícuotas, D-S7-02) | #194 | Pendiente de escribir; espera la pregunta P7-02 a Sergio |
 | E14 · script 14 (vencimiento de facturas por proveedor, Fix F) | #197 | Mergeado a `develop` (`54569b8`, 25/11/2026), antes que el #200, que quedó con conflicto en la bitácora y se resolvió con merge (`4300cd5`). Aplicado por Santi (25/11) en `lacentral_test`, `lacentral_demo` y `lacentral`, con «14: TODO OK.» en las tres (backup de la real antes, en `~/dev/TESIS/backups/lacentral-antes-14.dump`). Re-scaffold en `chore/rescaffold-14` (`99d6320`): solo `VencimientoModo` y `VencimientoDias` en `Proveedor` y su configuración. Era el «12» del #197, renumerado el 24/11/2026 (decisión de Santi: el 12 es C2) |
@@ -83,7 +83,32 @@ decidido. El número 06, reservado para C2 desde el Sprint 4, queda sin usar.
 | D-S7-03 | **Costo al anular** (cierra C7-02, entra): al anular una factura, el costo del artículo vuelve al que tenía justo antes de esa factura. Si entre la factura y la anulación alguien lo cambió a mano, queda el de a mano. Exige guardar el costo previo en cada línea al registrarla. | Equipo, 23/11/2026 | Reemplaza la interpretación del CA-002 de la 028 (v1.2) y el CA-004 de la 016 (v1.1). Script 13. #9 y #23 |
 | D-S7-04 | **Anulación con UN administrador** (cierra C7-03, entra): se saca la doble certificación. Anula un ADMINISTRADOR, con motivo obligatorio, y queda registrado quién anuló. **Revierte el pedido de la Dirección del 02/11/2026 (B.4 del script 07); Santi avisa a quien lo pidió.** | Equipo, 23/11/2026 | Cambia el CA-006 y el CA-007 de la 028 (v1.2: un OPERADOR ya no pide la anulación), el CA-012 de la 057 (v1.3) y `Comun/DobleCertificacion`. Script 13 (el CHECK `ncc_anulacion_coherente` hoy exige quien autoriza). #195 |
 | D-S7-05 | **Numeración de los scripts** (choque de dos «12»): el **12** es el catálogo de proveedores (C2, #199), que está verificado y es el que necesita el scrape. El **13** es la anulación (D-S7-03 y D-S7-04). El Fix F del #197 (vencimiento de facturas por proveedor) pasa a ser el **14**: C2 no lo cubre, porque su `vencido` es del renglón del catálogo, no de la factura. Las alícuotas (D-S7-02) pasan al **15**. | Santi, 24/11/2026 | #197 renumerado en `3eef61b`; comentario en el #197 |
+| D-S7-06 | **D2 revisada** (cierra el CA3 de la 054 contra la D2): un artículo propio puede tener varios códigos del mismo proveedor (la misma bomba en dos marcas, cada una con su código). Se mantiene UNIQUE (`proveedor_id`, `codigo`): cada código de un proveedor apunta a un solo artículo y la factura de compra lo identifica sin ambigüedad. Se saca la unicidad global del código. En el comparador cada código es su propia fila; el CA4 informa el máximo. | Santi, 25/11/2026 | Script 16. La ficha del artículo (alta y modificación) sigue cargando un código por proveedor (decisión técnica, abajo) |
+| D-S7-07 | **La vinculación es la fila de `articulo_codigo_alternativo`** (`proveedor_id`, `codigo`, `articulo_id`), con `usuario_id` y `fecha_vinculacion`. `proveedor_articulo` se cruza con ella por (`proveedor_id`, `codigo`); no lleva `articulo_id`. n8n no toca esa tabla. | Santi, 25/11/2026 | Script 16 |
+| D-S7-08 | **Vinculación automática por código:** si (`proveedor_id`, `codigo`) de `proveedor_articulo` ya existe en `articulo_codigo_alternativo`, la fila está vinculada. Lo que no coincide pasa a candidatos por parecido de nombre y número original (053), y lo confirma el operador (054). | Santi, 25/11/2026 | 053, 054 |
+| D-S7-09 | **Comparador:** una fila por código vinculado, con marca, precio neto, precio de lista, estado de stock e imagen, ordenada por precio neto. Se compara `precio_neto` (costo sin IVA); el de lista se muestra pero no se compara. CA4 de la 054: el estado de stock máximo entre las filas del mismo proveedor. | Santi, 25/11/2026 | 030, 050, 054 CA4 |
+| D-S7-10 | **Vencidos fuera:** las filas con `vencido = true` no aparecen ni en el comparador ni como candidatos. | Santi, 25/11/2026 | 030, 050, 053 |
+| D-S7-11 | **C6 postergada:** la 053 se construye con el umbral de parecido configurable en 0,3 (el valor por defecto de pg_trgm). Se mide cuando el scrape corra contra la base real (artículos reales y catálogo juntos). La prueba manual del entregable va sobre la demo: los vínculos que hagan falta se cargan por la pantalla o con una siembra de la demo, nunca en `lacentral`. | Santi, 25/11/2026 | 053; C6 sigue abierta |
 | D-S7-12 | **Factura sin CUIT** (decisión de negocio de Javi): «una factura sin CUIT es remito o presupuesto: compra en negro». Para el Fix E2 queda sugerido usar `proveedor.cuit_simulado`: la única coincidencia por nombre con `cuit_simulado = true`, marcada «Revisar». Lo decide e implementa Javi. | Javi, 25/11/2026 | Fix E2 (Javi). Los números D-S7-06 a D-S7-11 los usan las ramas de Santi todavía sin mergear (#202 y la del 16) |
+| D-S7-13 | **Las decisiones técnicas las toma el asistente** (esquema, índices, tipos, nombres, número de script, pantallas, valores por defecto configurables) y se registran acá con fecha. Se para solo por una regla de negocio que falta, por datos reales de `lacentral` o por CA contradictorios. Las preguntas de negocio se juntan al final de cada HU. | Santi, 25/11/2026 | Forma de trabajo |
+| D-S7-14 | **Sin función de normalización en el 16:** la vinculación automática es igualdad exacta por `(proveedor_id, codigo)`, con el código normalizado como lo guarda la ficha (`NormalizacionArticulo`: sin espacios en los extremos y en mayúsculas). La cubre `codigo_alt_proveedor_codigo_unico`. Si los candidatos por número original de la 053 necesitan un índice, va en el script de la 053. | Asistente, 25/11/2026 (decisión técnica, D-S7-13) | 053, 054 |
+| D-S7-15 | **053 · cómo se busca.** Exacta: la clave en mayúsculas, sin acentos y solo con letras y dígitos («GN/100» = «gn 100»), contra código, número original, código de barras y nombre; la misma regla en C# (`NormalizacionCatalogo.Clave`) y en SQL. Aproximada: `similarity()` de pg_trgm contra nombre y número original, el máximo entre los textos buscados (CA5: el del artículo y el de sus filas vinculadas); umbral en `Catalogo:UmbralParecido` (0,3), hasta 50 filas. Fuera: proveedor de baja (CA3) y vencidos (D-S7-10). | Asistente, 26/11/2026 (D-S7-13) | 053 |
+| D-S7-16 | **Comparador · detalle.** Ordena por precio neto ascendente; una fila sin neto va al final y dice «No informa precio bonificado» (032 CA-004). La diferencia (032 CA-002) es neto menos el neto más barato. El stock máximo por proveedor (054 CA4) ordena HAY > A_CONFIRMAR > NO_HAY. La vista Venta toma el precio estimado (modalidad Lista) y las existencias de la ficha del artículo, sin endpoint nuevo. | Asistente, 26/11/2026 (D-S7-13) | 030, 032, 033, 050 |
+| D-S7-17 | **054 en dos PR.** 054a: vincular (CA1, CA2, CA3, CA5, CA6, CA10 para vincular), cuando el 16 esté aplicado y re-scaffoldeado. 054b: desvincular, retiro y copia del proveedor y el código en el historial de compras (CA7, CA8, CA9), con un script 17, después de PS-01 y PS-02. | Asistente, 26/11/2026 (D-S7-13) | 054 |
+
+### Catálogo de los 4 proveedores en `lacentral_demo` · 27/11/2026
+
+Informado por Santi el 27/11/2026: los cuatro scrapes en SUCCESS y con 0 vencidos. Los workflows de n8n y sus credenciales son de Santi, fuera del repo.
+
+| Proveedor | `proveedor_id` (demo) | Corrida | Productos |
+|---|---|---|---|
+| Expoyer | 7 | 2 | 103.478 |
+| Autocor | 10 | 7 | 54.657 |
+| Fazio (NESTOR FAZIO S.A.) | 11 | 12 | 38.098 |
+| ETMAN | 8 (por `proveedor`: «ETMAN Repuestos (demo)»; sin confirmar en `scrape_corrida`, que `lacentral_santi` no puede leer) | 13 | 32.707 |
+
+- **ETMAN:** `precio_neto` = «Lista Venta 2» (el costo con los descuentos de su factura) y `precio_lista` = «Precio Etman». Los códigos que se repiten entre marcas llevan la marca agregada, así que no coinciden con el código de la factura: en la 053/054 van por candidatos, no por vinculación automática (D-S7-08 no los encuentra; es lo esperado).
+- Con esto hay datos para la prueba manual del entregable (comparador con 4 proveedores), que va al final del sprint.
 
 ### Primer scrape · Expoyer · relevado el 23/11/2026
 
@@ -112,8 +137,8 @@ corrida). Con varios proveedores y corridas nocturnas son decenas de millones po
 netbook. No se resuelve en C2: se mide con los primeros scrapes. Opción si hace falta: registrar solo cuando cambian el
 precio o el stock.
 
-**Pendiente del equipo:** el CA3 de la 054 (#127) contra la D2 (dos códigos del mismo proveedor para el mismo
-artículo). **La 054 no se construye hasta que se decida.**
+**Cerrado (25/11/2026, D-S7-06):** el CA3 de la 054 (#127) contra la D2 (dos códigos del mismo proveedor para el mismo
+artículo). Vale el CA3; la D2 queda revisada.
 
 ### P7-01 contra la D-S6-29 · revisión del 23/11/2026
 
@@ -154,9 +179,45 @@ Recorrido DoD 10 de la 026 y la 028 contra `lacentral_demo`: sin hacer, va con e
 
 ---
 
+## PREGUNTAS PARA SANTI · 26/11/2026
+
+Juntadas al cerrar el código de la 053, la 054 y el comparador (D-S7-13). Mientras no estén contestadas, sigue lo que no depende de ellas.
+
+- **PS-01 · 054 CA10 contra `CLAUDE.md` (CA contradictorios).** El CA10 dice que un OPERADOR puede desvincular, y `CLAUDE.md` dice «Retirar un código de proveedor: SOLO ADMINISTRADOR». ¿Desvincular desde la pantalla de vinculación lo puede hacer el OPERADOR, mientras que el retiro desde la ficha del artículo (HU-ART-03) sigue siendo solo del ADMINISTRADOR? Bloquea la 054b (desvincular: CA7 y CA8).
+- **PS-02 · 054 CA8 · código retirado.** Un código que figura en una factura queda «retirado» y no vuelve a aparecer. ¿Ese mismo código (`proveedor_id`, `codigo`) se puede vincular después a **otro** artículo? Si sí, la unicidad del 16 tiene que dejar afuera a los retirados (índice único parcial); si no, queda como está. Bloquea el script 17 (retiro).
+- **PS-03 · 054 CA4 · pedido de compra.** «Un pedido de compra no puede exceder ese máximo»: el sistema no tiene pedidos de compra. ¿Esa mitad del CA queda NO verificada, fuera del sprint, o hay que construirla? El máximo de stock por proveedor ya está en el comparador.
+- **PS-04 · 030 CA-004 sin «entonces».** El CA dice «Dado que el artículo no tiene ningún proveedor asociado, cuando el vendedor lo selecciona», y no dice qué pasa. Hice que el comparador informe «El artículo no tiene filas de catálogo vinculadas de ningún proveedor activo.». ¿Vale?
+- **PS-05 · 033 CA-002 · factura de venta.** «Permite ingresar un precio distinto del estimado al registrar una factura de venta»: no hay factura de venta en el sistema. Lo declaro NO verificado en el PR. ¿Va así?
+
+### Respuestas de Santi · 29/11/2026
+
+- **PS-01 · cerrada.** El OPERADOR puede desvincular desde la pantalla de vinculación (054 CA10). El retiro desde la ficha del artículo (HU-ART-03) sigue siendo solo del ADMINISTRADOR. `CLAUDE.md` (Permisos) dice las dos cosas.
+- **PS-02 · cerrada.** Un código retirado no se vuelve a vincular a otro artículo. La unicidad del 16 queda como está, sin índice parcial. Con eso se escriben la 054b y el script 17.
+- **PS-04 · cerrada.** Vale el mensaje «El artículo no tiene filas de catálogo vinculadas de ningún proveedor activo.».
+- **PS-05 · cerrada.** La factura de venta es la HU-FVE-01 (021, #28), del **Sprint 8** (`docs/PLAN-SPRINTS-6-7-8.md`). El CA-002 de la 033 se declara NO verificado en el PR, con la 021 y el Sprint 8 como el lugar donde se cumple.
+- **PS-03 · sigue abierta (para Santi).** El pedido de compra no tiene HU: no figura en ninguna proforma de `docs/historias/`, ni en `INDICE.md`, ni en `docs/PLAN-SPRINTS-6-7-8.md`. La mitad del CA4 de la 054 («un pedido de compra no puede exceder ese máximo») queda NO verificada y sin sprint hasta que exista esa HU.
+- **C1 · cerrada (D-S7-23).**
+- **13 y 16 aplicados (Santi, 29/11/2026)** en `public` de `lacentral_test` y en `lacentral_demo`, los dos con «TODO OK.». En `lacentral` todavía no: se aplican cuando estén mergeados el #202 (ya en `develop`, `dd02015`) y el PR del 16.
+
+| # | Decisión | Quién | Impacto |
+|---|---|---|---|
+| D-S7-23 | **C1 cerrada sin script.** La vista Venta (033) toma el precio estimado de la modalidad Lista, que ya existe (D-S7-16). No se crea L2 ni se retiran Tarjeta3/6: su tasa sigue sin definir (D1). | Asistente, 29/11/2026 (D-S7-13), con el OK de Santi | 032, 033 y el CA-004 de la 050 dejan de esperar la C1 |
+
+### PS-03 cerrada · 29/11/2026
+
+- **PS-03 · cerrada (D-S7-24).** No se crea HU de pedido de compra: no hay RF que lo cubra y el alcance pactado deja afuera los módulos no mencionados.
+- **054 CA4 reescrito** (issue #127, 29/11/2026). Antes: «… entonces el sistema informa el MÁXIMO entre ellas y nunca la suma, y un pedido de compra no puede exceder ese máximo.» Ahora: «… entonces el sistema informa el MÁXIMO entre ellas y nunca la suma, en el comparador (vista Compra), junto al estado de stock de cada fila.» Se prueba entero: `CA4_054_…` (unitaria del comparador) y «CA4 (054)» (spec de la pantalla). No va como NO verificado (RNF-017: una prueba por criterio).
+- **033 CA-002:** NO verificado en el PR, con la HU-FVE-01 (021, Sprint 8) como el lugar donde se verifica (OK de Santi, 29/11).
+- **054b:** sigue según lo propuesto (D-S7-25): un código que figura en una factura se marca retirado en lugar de borrarse, y la factura copia el nombre y el código del proveedor (script 17).
+
+| # | Decisión | Quién | Impacto |
+|---|---|---|---|
+| D-S7-24 | **Pedido de compra fuera del alcance de la tesis; queda para post-tesis (junto al Sprint 9 de devoluciones).** | Santi, 29/11/2026 | Cierra la PS-03. CA4 de la 054 reescrito sin el pedido de compra |
+| D-S7-25 | **054b · retiro y copia (script 17).** Desvincular (CA7): si el código (`proveedor_id`, `codigo`) no figura en ninguna factura de compra de ese proveedor, se borra la fila. Si figura (CA8): queda con `fecha_retiro` y `usuario_retiro_id`, no aparece en búsquedas, comparador, candidatos ni compras nuevas, y no se vuelve a vincular (PS-02; la unicidad del 16 queda). «Figura en una factura» = una línea de una factura de ese proveedor con ese artículo, en cualquier estado: la línea no guarda el código usado. CA9: `factura_compra` copia `proveedor_razon_social` y `proveedor_codigo` al registrarse (las existentes se completan desde `proveedor`), y el historial muestra la copia. | Asistente, 29/11/2026 (D-S7-13), con el OK de Santi | 054b, script 17 |
+
 ## Preguntas para Sergio
 
-### P7-01 · 027 (#34) · ¿qué es la «ubicación de ingreso» que se puede corregir? · 14/11/2026 · abierta
+### P7-01 · 027 (#34) · ¿qué es la «ubicación de ingreso» que se puede corregir? · 14/11/2026 · **cerrada el 29/11/2026** (ver D-S7-26)
 
 La 027 **no se arranca** hasta que Sergio conteste (decisión de Santi del 14/11).
 
@@ -282,6 +343,42 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+### 29/11/2026 · P7-01 respondida · 027 destrabada (D-S7-26)
+
+Sergio, vía Javi, el 29/11/2026: «Hoy para corregirlo hay que anularla y hacerla nuevamente. Estaría bueno que tenga ambas opciones, para toda la factura y artículo por artículo, ya que quizá hay artículos que sí van a X sucursal. Puede quedar en negativo, lo corrige el admin.»
+
+- **D-S7-26 · 29/11/2026:**
+  - **Qué se corrige:** la «ubicación de ingreso» es la sucursal de destino, la interpretación (a).
+  - **Cómo:** de dos formas, toda la factura a una sucursal o línea por línea.
+  - **Stock:** se mueve, de la sucursal de antes a la nueva. Puede quedar en negativo, como en la anulación (028 CA-003).
+  - **Quién:** solo ADMINISTRADOR; un OPERADOR recibe 403.
+- **Reestimación:** la 027 pasa de 2 a 5 SP. Además de guardar, mueve stock y tiene dos modos, permisos, el rechazo de lo que no es el destino y una pantalla. El sprint se estira, no se recorta (Santi, 29/11).
+- **Sin esquema:** no hay script 18. La línea ya tiene `sucursal_id` (D9), `stock` es por sucursal, y la factura se bloquea contra las notas como en la anulación (D-S6-22).
+- **P7-02 sigue abierta:** Javi no sabe lo de la nota de crédito, así que la 058 sigue bloqueada.
+
+### 29/11/2026 · cierre del Sprint 7: PR abiertos, sin merge de este lado
+
+Orden de merge, por pila (cada PR apilado sobre el anterior):
+- pila A: #207 → #208 → #210 → #211 → #212;
+- pila B: #207 → #209 → #215 (el #215 se apiló sobre el #209 el 29/11, `c5f0249`, para resolver su conflicto en las pruebas de anulación);
+- pila C: #213 → #214.
+
+**29/11/2026 · cambio de orden (Santi):** los verificadores van ANTES de los merges, y no se mergea nada sin APTO. Una suite completa por pila, sobre su punta, anotada en el cuerpo de cada PR con el hash, la línea literal y el conteo. Después, los verificadores de cada PR, de a uno y acotados a sus commits. #202 MERGED; #206 OPEN.
+
+| PR | HU | Rama | Estado | Falta |
+|---|---|---|---|---|
+| #207 | re-scaffold del 13 | `chore/rescaffold-13` | listo | merge |
+| #208 | script 16, D-S7-19, re-scaffold del 16 | `chore/rescaffold-16` | listo (PG 46 en verde) | verificadores con el hash de la suite final |
+| #209 | 028 CA-002 y 016 CA-004 (D-S7-03) | `feature/028-costo-previo` | listo (PG 96 en verde) | verificadores |
+| #210 | 053 | `feature/126-candidatos-vinculacion` | listo (PG en verde) | verificadores |
+| #211 | 054a | `feature/127-vincular` | listo (PG 15/16 sobre `46e0d49`; la del reloj corregida en `79625ed`, 1/1) | verificadores |
+| #212 | 054b y script 17 | `feature/127-desvincular` | borrador | el 17 aplicado (Santi), re-scaffold, escribir la copia y el código por línea, filtros de retirados, PG |
+| #213 | 030 (API del comparador) | `feature/030-comparador-api` | listo (PG 4/4 sobre `15aa392`) | filtro de retirados al juntarse con #212, verificadores |
+| #214 | 050, 032, 033, 034 (pantalla) | `feature/050-comparador-pantalla` | listo | DoD 10 en el navegador, verificador-tdd |
+| #215 | #195 (D-S7-04) | `feature/195-anulacion-un-admin` | listo (PG 424/424 sobre `d867e1d`) | verificadores |
+
+Suite completa: una sola vez al final, con todo mergeado (Santi, 29/11). Los verificadores se invocan después de esa suite, con su hash, acotados a cada PR.
+
 ### 27/11/2026 noche · lo escrito en la franja de Javi y lo que falta correr contra la base
 
 Ni el 13 ni el 16 están aplicados en `lacentral_test` ni en `lacentral_demo` (consulta de solo lectura de las 18:42). Orden: el 13 en test, después en demo, después en la real con respaldo. Después el 16, fuera de la franja de Javi. Los bloques fish están en la bitácora, en «PARA SANTI · 25/11/2026 · script 13 en las tres bases» (rama `feature/s7-script-13`) y en «PARA SANTI · 25/11/2026 · script 16 en las tres bases» (rama `feature/127-vinculacion-esquema`). Durante la franja nada tocó una base: solo se corrieron unitarias (`Base!=PostgreSQL`) y el frontend.
@@ -300,6 +397,10 @@ Decisiones técnicas (D-S7-13):
 
 La 032 y la 033 siguen esperando la compuerta C1 (L2 todavía no existe en el esquema): no se escribieron.
 
+**25/11/2026 · script 16 (vinculación, D-S7-06 y D-S7-07).**
+- **`feature/127-vinculacion-esquema`:** el 16 cambia la unicidad de `articulo_codigo_alternativo` a (`proveedor_id`, `codigo`) y agrega quién vinculó y cuándo. Tiene 8 pruebas PostgreSQL. Lo aplica Santi en las tres bases; el bloque fish está en la bitácora.
+- **Técnico (25/11):** la ficha del artículo sigue con un código por proveedor; los códigos extra entran por la vinculación. El PR del re-scaffold del 16 cambia el mapa de `ManejadorExcepcionesGlobal` y `Modificar_ElCodigoChocaEnElMotor…`. Hasta ese PR, con el 16 aplicado en `lacentral_test`, esas dos pruebas dan rojo.
+- **Después del 16:** la 053 (candidatos, umbral 0,3) y la 054 (vincular). La C6 queda abierta (D-S7-11).
 **27/11/2026 · #202 (script 13) listo para review de Javi.**
 - `develop` mergeado (`a05158a`). `auditor-persistencia` ronda 1 NO APTO (dos seeds de pruebas con facturas ANULADA sin quién anuló, que romperían con el 13 aplicado); arreglo `7fd6f8a`, solo pruebas; ronda 2 **APTO**. `verificador-tdd` APTO desde la ronda 2 del 25/11 (`a23c8fb`); `7fd6f8a` no toca producción ni las pruebas del 13.
 - Suite completa sobre `7fd6f8a`: `Superado: 879, Total: 879, Duración: 27 m 27 s`.
