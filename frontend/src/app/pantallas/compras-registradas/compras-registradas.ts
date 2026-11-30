@@ -187,4 +187,11 @@ export class ComprasRegistradas {
       error: e => { this.enviando.set(false); this.errorAnulacion.set(mensajeDeError(e)); },
     });
   }
+
+  // 027 · esqueleto
+  destinoToda: number | null = null;
+  lineasDestino: { articuloId: number; sucursalId: number; nuevaSucursalId: number }[] = [];
+  readonly destinoAbierto = signal(false);
+  readonly errorDestino = signal<string | null>(null);
+  corregirDestino() {}
 }
