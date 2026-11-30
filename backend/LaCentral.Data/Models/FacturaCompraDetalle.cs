@@ -45,6 +45,11 @@ public partial class FacturaCompraDetalle
     /// </summary>
     public bool CostoPrevioGuardado { get; set; }
 
+    /// <summary>
+    /// Alícuota de IVA de la línea, la elegida al registrar (058 CA-003). No cambia si después cambia la del artículo (CA-008). NULL = línea sin dato, se lee como 21 %.
+    /// </summary>
+    public decimal? AlicuotaIva { get; set; }
+
     public virtual Articulo Articulo { get; set; } = null!;
 
     public virtual FacturaCompra FacturaCompra { get; set; } = null!;

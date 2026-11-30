@@ -19,6 +19,11 @@ public partial class NotaCreditoCompraDetalle
 
     public decimal Cantidad { get; set; }
 
+    /// <summary>
+    /// En una devolución, la alícuota de la línea de la factura de ese artículo (058 CA-005, D-S7-27, Sergio 30/11/2026). NULL = sin dato, se lee como 21 %.
+    /// </summary>
+    public decimal? AlicuotaIva { get; set; }
+
     public virtual Articulo Articulo { get; set; } = null!;
 
     public virtual NotaCreditoCompra NotaCreditoCompra { get; set; } = null!;
