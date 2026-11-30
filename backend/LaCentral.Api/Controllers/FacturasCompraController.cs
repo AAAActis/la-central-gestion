@@ -18,13 +18,16 @@ public class FacturasCompraController : ControllerBase
     private readonly AnularFacturaCompraUseCase _anular;
     private readonly InterpretarFacturaPdfUseCase _interpretar;
     private readonly CorregirDestinoFacturaCompraUseCase _corregirDestino;
+    private readonly ConsultarDestinoFacturaCompraUseCase _consultarDestino;
 
     // Una factura de un par de páginas pesa decenas de KB; 10 MB deja margen sin aceptar cualquier cosa.
     private const long TamanoMaximoPdf = 10 * 1024 * 1024;
 
     public FacturasCompraController(RegistrarFacturaCompraUseCase registrar, ConsultarFacturasCompraUseCase consultar,
-        AnularFacturaCompraUseCase anular, InterpretarFacturaPdfUseCase interpretar, CorregirDestinoFacturaCompraUseCase corregirDestino)
-        => (_registrar, _consultar, _anular, _interpretar, _corregirDestino) = (registrar, consultar, anular, interpretar, corregirDestino);
+        AnularFacturaCompraUseCase anular, InterpretarFacturaPdfUseCase interpretar, CorregirDestinoFacturaCompraUseCase corregirDestino,
+        ConsultarDestinoFacturaCompraUseCase consultarDestino)
+        => (_registrar, _consultar, _anular, _interpretar, _corregirDestino, _consultarDestino)
+            = (registrar, consultar, anular, interpretar, corregirDestino, consultarDestino);
 
     /// <summary>
     /// HU-FCO-05 (029). Interpreta el PDF del proveedor (campo de formulario «archivo») y
@@ -83,6 +86,15 @@ public class FacturasCompraController : ControllerBase
     /// trae algo que no es el destino, o una sucursal o línea que no existe; 403 para un OPERADOR;
     /// 404 si la factura no existe; 409 si está anulada, tiene notas vigentes o dos líneas no se pueden juntar.
     /// </summary>
+    /// <summary>HU-FCO-03 (027): las líneas con su destino y las sucursales que pueden serlo. Solo ADMINISTRADOR.</summary>
+    [HttpGet("{id}/destino")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ConsultarDestino(int id, CancellationToken ct)
+        => this.AResultadoHttp(await _consultarDestino.EjecutarAsync(id, ct));
+
     [HttpPut("{id}/destino")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

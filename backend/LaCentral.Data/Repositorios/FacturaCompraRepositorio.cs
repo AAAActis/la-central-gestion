@@ -153,8 +153,25 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
                     .ToList()))
             .FirstOrDefaultAsync(ct);
 
-    public Task<DestinoFacturaCompraLeido?> ObtenerDestinoAsync(int id, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    public async Task<DestinoFacturaCompraLeido?> ObtenerDestinoAsync(int id, CancellationToken ct = default)
+    {
+        var factura = await _context.FacturaCompra.AsNoTracking()
+            .Where(f => f.Id == id)
+            .Select(f => new
+            {
+                f.Id, f.Numero, Activa = f.Estado == EstadoActiva,
+                Lineas = f.FacturaCompraDetalle.OrderBy(d => d.Articulo.CodigoInterno).ThenBy(d => d.SucursalId)
+                    .Select(d => new LineaDestinoDto(d.ArticuloId, d.Articulo.CodigoInterno, d.Articulo.Nombre, d.SucursalId, d.Cantidad))
+                    .ToList()
+            })
+            .FirstOrDefaultAsync(ct);
+        if (factura is null)
+            return null;
+        // HU-FCO-07 CA-008: Reclamos no es destino de una compra.
+        var sucursales = await _context.Sucursal.AsNoTracking().Where(s => !s.EsReclamos).OrderBy(s => s.Id)
+            .Select(s => new SucursalDestinoDto(s.Id, s.Nombre)).ToListAsync(ct);
+        return new DestinoFacturaCompraLeido(factura.Activa, new DestinoFacturaCompraDto(factura.Id, factura.Numero, factura.Lineas, sucursales));
+    }
 
     /// <summary>
     /// 027: los movimientos vienen planificados en orden por el caso de uso, así que nunca dejan
