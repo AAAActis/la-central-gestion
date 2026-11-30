@@ -856,3 +856,50 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
   - Pila B, sobre `7e6baa2`: `Correctas! - Con error: 0, Superado: 897, Omitido: 0, Total: 897, Duración: 7 m 52 s`.
 - **BLOQUEADO EN:** aplicar el 17 en `lacentral_test` (Santi). Le avisé «test libre» el 30/11. Después siguen los verificadores de C y B, el #208, el #212, el #216 y la lista de merges.
 - Guion para Sergio: «6305» no está en los 4 catálogos (Fazio y Autocor no tienen el rodamiento). Le pedí a Santi la consulta de 6PK1200, VKPC86305 y 6205-2RS.
+
+## 30/11/2026 · el 17 en test, P7-02 respondida, la 058 y el 15 pasan a mí · cerrar el código del Sprint 7
+
+**Instrucción recibida (verbatim):**
+> El 17 ya está aplicado en lacentral_test con «17: TODO OK.» (Santi, 30/11/2026). Seguí de corrido hasta terminar el código del Sprint 7. Registrá todo esto en el ESTADO y la bitácora.
+>
+> 1. P7-02 respondida (Sergio, 30/11/2026), verbatim: «Si la nota de crédito es por una devolución va a tener el mismo IVA y las mismas retenciones que tenía en la factura; si es un descuento o una bonificación, el IVA es del 21 % siempre.» «Retenciones» = las percepciones de la factura (D8). Cerrá la P7-02 y destrabá la E15.
+>
+> 2. Cambio de reparto (Santi, 30/11/2026): la 058 (#194) y el script 15 los hacés vos, no Javi. Anotalo como decisión con fecha en el ESTADO (reparto). Yo le aviso a Javi. Script 15 con su ensayo y sus pruebas PostgreSQL. Cuando esté verde, me pasás el bloque fish para test y demo y esperás solo eso. Mientras lo aplico, seguí con lo demás. La 058 en su propia rama desde develop, con su PR (partila en dos si pasa de unas 300 líneas).
+>
+> 3. Orden, sin esperarme salvo para aplicar el 15:
+>    a. Verificadores de las pilas C y B, de a uno y acotados, con las suites que ya tenés: C sobre 45141b2 (909/909) y B sobre 7e6baa2 (897/897). #214 (solo verificador-tdd), #213, #209 y #215. Después el #208 con los 12 commits que listaste y la suite de la B.
+>    b. #212 (054b): re-scaffold del 17, repositorio, filtro de retirados (candidatos y comparador), PostgreSQL, suite de la pila A sobre la punta (una vez) y verificadores de #210, #211 y #212.
+>    c. #216 (027): sus 11 HTTP contra PostgreSQL, suite sobre su punta y verificadores.
+>    d. #217: anotá en su cuerpo qué suite lo cubre.
+>    e. 058 con el 15, como en el punto 2.
+>    Cada NO APTO lo arreglás vos y re-verificás solo los commits del arreglo, hasta 3 rondas. Solo parás por un cambio de esquema que no esté decidido o por una regla de negocio que falte.
+>
+> 4. Repuesto del guion: la correa Poly-V 6PK1200, LC-000017. Está en los cuatro catálogos de la demo:
+>    - Expoyer: F000KR9838 (Bosch, 6781,55, HAY)
+>    - Autocor: 448V483 (Dayco, 8036,70, HAY)
+>    - Fazio: DEXPV06PK1200 (DEX, 6376,63, HAY)
+>    - ETMAN: 6PK1200 (SKF, 8666,43, sin estado de stock)
+>    En el guion: primero vincular LC-000017 desde la pantalla de candidatos con una fila de cada proveedor, y después comparar (Compra y Venta, link al sitio).
+>
+> 5. Al final, un solo mensaje con:
+>    - la lista de merges en orden, pila por pila, cada PR con su APTO y su suite;
+>    - el guion de prueba manual sobre lacentral_demo para hacer con Sergio, paso a paso y con datos reales:
+>      - vincular y comparar LC-000017;
+>      - desvincular un código;
+>      - registrar una factura nueva y anularla como ADMINISTRADOR (vuelve el costo);
+>      - corregir la sucursal de destino;
+>      - una factura con líneas al 21 % y al 10,5 %, una nota de crédito por devolución y otra por bonificación.
+>
+> Bitácora y ESTADO antes de cada push. No mergees nada.
+
+**Plan:**
+1. ESTADO: el 17 en test, P7-02 cerrada (D-S7-27), reparto de la 058 y el 15 (D-S7-28).
+2. Sacar los worktrees y correr los verificadores de C y B de a uno: #214 tdd, #213, #209, #215. Después el #208, con sus 12 commits.
+3. Mientras corren los verificadores, en la copia principal (sin worktrees, por la R1): el script 15 con su ensayo y sus pruebas PostgreSQL. Después, el bloque fish a Santi.
+4. Terminar el #212: re-scaffold del 17, escritura, filtros, PostgreSQL, suite de la pila A y sus verificadores.
+5. #216: sus HTTP contra la base, la suite y los verificadores.
+6. Anotar en el #217 qué suite lo cubre.
+7. La 058 sobre el 15: rama propia, uno o dos PR.
+8. Mensaje final: la lista de merges y el guion.
+
+**Estado:** en curso

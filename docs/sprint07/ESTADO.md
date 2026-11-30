@@ -65,7 +65,7 @@ Lo pidió Santi el 25/11/2026, para que cada uno (y su Claude) sepa qué es suyo
 | C6 · medición sobre 50 artículos | 053 | Con los primeros scrapes de Santi |
 | ~~C1 · modalidad L2 y retiro de Tarjeta3/6~~ | 032, 033 y el CA-004 de la 050 | **Cerrada el 29/11/2026 por la D-S7-23:** la vista Venta usa la modalidad Lista, sin script. Antes: **Propuesta (para el equipo):** no va en el 12. El plan la ponía junto con C2, pero C2 destraba los scrapes y no tiene que esperar el cambio de modalidades, que además toca código de precios. Script propio cuando arranquen la 032 y la 033 |
 | E13 · script 13 (costo previo por línea, D-S7-03; anulación sin doble certificación, D-S7-04) | #9, #23, #195 | Escrito y ensayado (25/11/2026) en `feature/s7-script-13`: `13: TODO OK.` en un esquema descartable de `lacentral_test` (borrado después), idempotente, con una guarda nueva (corta si hay facturas anuladas sin quién las anuló). 11 pruebas PostgreSQL (`Script13PostgreSqlTests`) que corren el archivo tal cual. **Lo aplica Santi** en test, demo y la real (con backup); el bloque fish está en `docs/sprint07/BITACORA.md`. Después: re-scaffold en PR aparte |
-| E15 · script 15 (alícuotas, D-S7-02) | #194 | Pendiente de escribir; espera la pregunta P7-02 a Sergio |
+| E15 · script 15 (alícuotas, D-S7-02) | #194 | **Destrabada el 30/11 (P7-02, D-S7-27).** La escribe Santi (D-S7-28) |
 | E14 · script 14 (vencimiento de facturas por proveedor, Fix F) | #197 | Mergeado a `develop` (`54569b8`, 25/11/2026), antes que el #200, que quedó con conflicto en la bitácora y se resolvió con merge (`4300cd5`). Aplicado por Santi (25/11) en `lacentral_test`, `lacentral_demo` y `lacentral`, con «14: TODO OK.» en las tres (backup de la real antes, en `~/dev/TESIS/backups/lacentral-antes-14.dump`). Re-scaffold en `chore/rescaffold-14` (`99d6320`): solo `VencimientoModo` y `VencimientoDias` en `Proveedor` y su configuración. Era el «12» del #197, renumerado el 24/11/2026 (decisión de Santi: el 12 es C2) |
 
 **Por qué tres scripts (12, 13 y 15) y no uno:** (el 14 es el Fix F del #197, otro tema) el 12 solo crea tablas nuevas y destraba a Santi hoy; no espera a
@@ -153,7 +153,7 @@ diga:
 
 Con (a), corregir mueve stock entre sucursales: la 027 hay que reestimarla (hoy 2 SP).
 
-### P7-02 · 058 · nota de crédito por bonificación con dos alícuotas · 23/11/2026 · abierta
+### P7-02 · 058 · nota de crédito por bonificación con dos alícuotas · 23/11/2026 · **cerrada el 30/11/2026** (ver D-S7-27)
 
 La nota de crédito guarda un solo importe neto, sin precios por línea (la de devolución tiene artículos y cantidades,
 no importes). «Hereda la alícuota de la línea de la factura original» se resuelve en una devolución, pero no en una
@@ -350,6 +350,20 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 ---
 
 ## PRÓXIMA SESIÓN
+
+### 30/11/2026 · el 17 en test, P7-02 respondida y reparto de la 058
+
+- **El 17 está aplicado en `lacentral_test`** («17: TODO OK.», Santi, 30/11/2026). Ya estaba en demo desde el 29/11. A la real va cuando se mergee el #212.
+- **P7-02 cerrada (D-S7-27, 30/11/2026).** Respuesta de Sergio: «Si la nota de crédito es por una devolución va a tener el mismo IVA y las mismas retenciones que tenía en la factura; si es un descuento o una bonificación, el IVA es del 21 % siempre.» «Retenciones» son las percepciones de la factura (D8).
+  - **Devolución:** cada línea hereda la alícuota de la línea de la factura, y las percepciones son las de la factura.
+  - **Bonificación o descuento:** el IVA es siempre del 21 %.
+  - **La E15 (script 15) queda destrabada.**
+- **D-S7-28 · reparto (Santi, 30/11/2026):** la 058 (#194) y el script 15 pasan de Javi a Santi y su asistente. Santi le avisa a Javi.
+- **Repuesto del guion para Sergio:** la correa Poly-V 6PK1200, LC-000017. Está en los cuatro catálogos de la demo:
+  - Expoyer: F000KR9838 (Bosch)
+  - Autocor: 448V483 (Dayco)
+  - Fazio: DEXPV06PK1200 (DEX)
+  - ETMAN: 6PK1200 (SKF)
 
 ### 30/11/2026 · novedades de Santi
 
