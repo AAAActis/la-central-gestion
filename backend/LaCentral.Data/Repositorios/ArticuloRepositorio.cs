@@ -135,6 +135,9 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
             .Where(c => c.ArticuloId == id && c.ProveedorId == proveedorId && c.Codigo.Trim(new[] { ' ' }).ToUpper() == codigo)
             .ExecuteDeleteAsync(ct) > 0;
 
+    public Task<bool> CambiarAlicuotaIvaAsync(int id, decimal alicuota, CancellationToken ct = default)
+        => Task.FromResult(false);
+
     public async Task<bool> DarDeBajaAsync(int id, string motivo, DateTime fechaBaja, CancellationToken ct = default)
     {
         // 014 · CA-002: la existencia se mira en el mismo UPDATE, no en una lectura previa. Antes se

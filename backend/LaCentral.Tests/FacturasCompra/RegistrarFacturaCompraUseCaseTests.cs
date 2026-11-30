@@ -4,6 +4,7 @@ using LaCentral.UseCases.Comun;
 using LaCentral.UseCases.Entidades;
 using LaCentral.UseCases.FacturasCompra;
 using LaCentral.UseCases.FacturasCompra.Dtos;
+using LaCentral.UseCases.Iva;
 using LaCentral.UseCases.Puertos;
 using Moq;
 
@@ -557,7 +558,7 @@ public class RegistrarFacturaCompraUseCaseTests
             tipo: "B", numero: "99-00000001", iva: 0m, iibb: 0m, municipal: 0m));
 
         Assert.True(resultado.IsSuccess, resultado.Error);
-        Assert.Equal(new TotalesFacturaCompra(950m, 0m, 0m, 950m), resultado.Value);
+        Assert.Equal((950m, 0m, 0m, 950m), Importes(resultado.Value));
     }
 
     // CA-014 y CA-015: neto con descuentos sucesivos, 21 % de IVA solo en el A, percepciones, total.
@@ -568,7 +569,7 @@ public class RegistrarFacturaCompraUseCaseTests
         var resultado = Caso().CalcularTotales(Request(new[] { Linea(100, 1, 5m, 200m, 10m), Linea(200, 2, 2.5m, 80m, 0m) }));
 
         Assert.True(resultado.IsSuccess, resultado.Error);
-        Assert.Equal(new TotalesFacturaCompra(1100m, 231m, 35.75m, 1366.75m), resultado.Value);
+        Assert.Equal((1100m, 231m, 35.75m, 1366.75m), Importes(resultado.Value));
     }
 
     [Fact]
@@ -578,7 +579,7 @@ public class RegistrarFacturaCompraUseCaseTests
             tipo: "B", numero: "99-00000001"));
 
         Assert.True(resultado.IsSuccess, resultado.Error);
-        Assert.Equal(new TotalesFacturaCompra(1100m, 0m, 35.75m, 1135.75m), resultado.Value);
+        Assert.Equal((1100m, 0m, 35.75m, 1135.75m), Importes(resultado.Value));
     }
 
     [Fact]
@@ -588,7 +589,7 @@ public class RegistrarFacturaCompraUseCaseTests
         var resultado = Caso().CalcularTotales(Request(new[] { Linea(100, 1, 1m, 0.15m, 0m) }, iva: 0m, iibb: 0m, municipal: 0m));
 
         Assert.True(resultado.IsSuccess, resultado.Error);
-        Assert.Equal(new TotalesFacturaCompra(0.15m, 0.03m, 0m, 0.18m), resultado.Value);
+        Assert.Equal((0.15m, 0.03m, 0m, 0.18m), Importes(resultado.Value));
     }
 
     [Fact]
@@ -598,7 +599,7 @@ public class RegistrarFacturaCompraUseCaseTests
         var resultado = Caso().CalcularTotales(Request(new[] { Linea(100, 1, 5m, 200m, 10m) }, ganancias: 2m));
 
         Assert.True(resultado.IsSuccess, resultado.Error);
-        Assert.Equal(new TotalesFacturaCompra(900m, 189m, 37.75m, 1126.75m), resultado.Value);
+        Assert.Equal((900m, 189m, 37.75m, 1126.75m), Importes(resultado.Value));
     }
 
     [Fact]
@@ -609,7 +610,7 @@ public class RegistrarFacturaCompraUseCaseTests
             tipo: "B", numero: "99-00000001", iva: 0m, iibb: 0m, municipal: 0m));
 
         Assert.True(resultado.IsSuccess, resultado.Error);
-        Assert.Equal(new TotalesFacturaCompra(2.02m, 0m, 0m, 2.02m), resultado.Value);
+        Assert.Equal((2.02m, 0m, 0m, 2.02m), Importes(resultado.Value));
     }
 
     [Fact]
@@ -619,6 +620,70 @@ public class RegistrarFacturaCompraUseCaseTests
 
         AssertFallo(resultado, TipoError.Invalido);
     }
+
+    private static (decimal, decimal, decimal, decimal) Importes(TotalesFacturaCompra t) => (t.Neto, t.Iva, t.Percepciones, t.Total);
+
+    private static LineaFacturaCompraRequest ConAlicuota(int articuloId, decimal cantidad, decimal precio, decimal? alicuota) =>
+        new(articuloId, 1, cantidad, precio, 0m, AlicuotaIva: alicuota);
+
+    // 058 CA-003: la línea guarda su alícuota; sin dato, 21 % (D-S7-29).
+    [Fact]
+    public async Task Alicuotas_CA003_CadaLineaGuardaLaSuya_YSinDatoVa21()
+    {
+        var resultado = await Caso().EjecutarAsync(Request(new[] { ConAlicuota(100, 1m, 10m, 10.5m), ConAlicuota(200, 1m, 10m, null) }));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal([10.5m, 21m], _registrada!.Lineas.Select(l => l.AlicuotaIva));
+    }
+
+    // 058 CA-001: solo las alícuotas de la configuración.
+    [Fact]
+    public async Task Alicuotas_CA001_UnaQueNoEstaHabilitada_Invalido_YNoEscribeNada()
+    {
+        var resultado = await Caso().EjecutarAsync(Request(new[] { ConAlicuota(100, 1m, 10m, 27m) }));
+
+        AssertFallo(resultado, TipoError.Invalido);
+        NoSeEscribioNada();
+    }
+
+    [Fact]
+    public async Task Alicuotas_CA001_UnaNuevaEnLaConfiguracion_Entra()
+    {
+        var caso = new RegistrarFacturaCompraUseCase(_facturas.Object, _proveedores.Object, _articulos.Object, _unidad.Object,
+            _contexto.Object, new CalcularPreciosArticuloUseCase(_precios.Object), new AlicuotasIva([21m, 10.5m, 27m]));
+
+        var resultado = await caso.EjecutarAsync(Request(new[] { ConAlicuota(100, 1m, 10m, 27m) }));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal(27m, _registrada!.Lineas.Single().AlicuotaIva);
+    }
+
+    // 058 CA-004: el IVA se discrimina por alícuota y se suma; las percepciones van aparte.
+    [Fact]
+    public void Alicuotas_CA004_TotalesConDosAlicuotas_DiscriminaYSuma()
+    {
+        // 21 %: 5 × 180 = 900 → 189. 10,5 %: 2 × 100 = 200 → 21. IVA 210; percepciones 35,75.
+        var resultado = Caso().CalcularTotales(Request(new[] { Linea(100, 1, 5m, 200m, 10m), ConAlicuota(200, 2m, 100m, 10.5m) }));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal((1100m, 210m, 35.75m, 1345.75m), Importes(resultado.Value));
+        Assert.Equal([new IvaPorAlicuota(21m, 900m, 189m), new IvaPorAlicuota(10.5m, 200m, 21m)], resultado.Value.Alicuotas!);
+    }
+
+    [Fact]
+    public void Alicuotas_CA004_EnUnB_NoHayIvaNiDiscriminacion()
+    {
+        var resultado = Caso().CalcularTotales(Request(new[] { ConAlicuota(200, 2m, 100m, 10.5m) }, tipo: "B", numero: "99-00000001"));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal(0m, resultado.Value.Iva);
+        Assert.NotNull(resultado.Value.Alicuotas);
+        Assert.Empty(resultado.Value.Alicuotas);
+    }
+
+    [Fact]
+    public void Alicuotas_CA001_TotalesConUnaQueNoEstaHabilitada_Invalido()
+        => AssertFallo(Caso().CalcularTotales(Request(new[] { ConAlicuota(100, 1m, 10m, 27m) })), TipoError.Invalido);
 
     // HU-FCO-05 (029) CA-006: la carga desde el PDF deja constancia.
 

@@ -39,6 +39,8 @@ public class FacturaCompraDetalle
     public decimal Descuento3Porcentaje { get; set; }
     /// <summary>D-S6-15: el externo por marca o por artículo (el 5 % de pago contado de ETMAN).</summary>
     public decimal Descuento4Porcentaje { get; set; }
+    /// <summary>058 CA-003: la alícuota de IVA de la línea, en porcentaje. Sin dato, 21 % (D-S7-29).</summary>
+    public decimal AlicuotaIva { get; set; } = 21m;
 
     /// <summary>
     /// El costo unitario que pasa a ser el costo vigente del artículo y queda en su

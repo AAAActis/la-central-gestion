@@ -1,3 +1,4 @@
+using LaCentral.UseCases.Iva;
 using LaCentral.UseCases.Articulos;
 using LaCentral.UseCases.Comun;
 using LaCentral.UseCases.Entidades;
@@ -19,14 +20,18 @@ public class RegistrarFacturaCompraUseCase
     private readonly IContextoUsuario _contexto;
     private readonly CalcularPreciosArticuloUseCase _calcularPrecios;
 
+    private readonly AlicuotasIva _alicuotas;
+
     public RegistrarFacturaCompraUseCase(
         IFacturaCompraRepositorio facturas,
         IProveedorRepositorio proveedores,
         IArticuloRepositorio articulos,
         IUnidadDeTrabajo unidadDeTrabajo,
         IContextoUsuario contexto,
-        CalcularPreciosArticuloUseCase calcularPrecios)
+        CalcularPreciosArticuloUseCase calcularPrecios,
+        AlicuotasIva? alicuotas = null)
     {
+        _alicuotas = alicuotas ?? AlicuotasIva.PorDefecto;
         _facturas = facturas;
         _proveedores = proveedores;
         _articulos = articulos;
