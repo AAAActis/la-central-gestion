@@ -159,7 +159,7 @@ public class ModificarArticuloPostgreSqlTests
 
         Result resultado;
         await using (var contexto = fixture.CrearContexto())
-            resultado = await Modificar(contexto).EjecutarAsync(id, Datos("Bujía corregida", null, (sur, " fa-100 ")));
+            resultado = await Modificar(contexto).EjecutarAsync(id, Datos("Bujía corregida", null, (norte, " fa-100 ")));
 
         Assert.Equal(TipoError.Conflicto, resultado.Tipo);
         Assert.Contains($"LC-{duenio:D6}", resultado.Error);
@@ -167,6 +167,25 @@ public class ModificarArticuloPostgreSqlTests
         var articulo = await LeerAsync(fixture, id);
         Assert.Equal("Bujía", articulo.Nombre);
         Assert.Empty(articulo.ArticuloCodigoAlternativo);
+    }
+
+    // D2 revisada (D-S7-06): la unicidad es por proveedor; el mismo código de otro proveedor entra.
+    [PostgreSqlFact]
+    public async Task Modificar_MismoCodigoDeOtroProveedorEnOtroArticulo_SeGuarda()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var norte = await CrearProveedorAsync(fixture, "PRV-N");
+        var sur = await CrearProveedorAsync(fixture, "PRV-S");
+        await CrearArticuloAsync(fixture, "Filtro de aire", (norte, "FA-100"));
+        var id = await CrearArticuloAsync(fixture, "Bujía");
+
+        Result resultado;
+        await using (var contexto = fixture.CrearContexto())
+            resultado = await Modificar(contexto).EjecutarAsync(id, Datos("Bujía", null, (sur, " fa-100 ")));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        var codigo = Assert.Single((await LeerAsync(fixture, id)).ArticuloCodigoAlternativo);
+        Assert.Equal((sur, "FA-100"), (codigo.ProveedorId, codigo.Codigo));
     }
 
     // La unicidad entre código interno y códigos de proveedor solo la controla la aplicación
@@ -230,6 +249,8 @@ public class ModificarArticuloPostgreSqlTests
 
         public Task<IReadOnlyList<ArticuloResumenConsultaDto>> ObtenerConflictosCodigoAsync(string codigo, CancellationToken ct = default)
             => _real.ObtenerConflictosCodigoAsync(codigo, ct);
+        public Task<ArticuloResumenConsultaDto?> ObtenerDuenioCodigoProveedorAsync(int proveedorId, string codigo, CancellationToken ct = default)
+            => _real.ObtenerDuenioCodigoProveedorAsync(proveedorId, codigo, ct);
     }
 
     // B2 del auditor: un administrador cambia el código interno entre la lectura y la escritura
@@ -295,6 +316,8 @@ public class ModificarArticuloPostgreSqlTests
 
         public Task<IReadOnlyList<ArticuloResumenConsultaDto>> ObtenerConflictosCodigoAsync(string codigo, CancellationToken ct = default)
             => _real.ObtenerConflictosCodigoAsync(codigo, ct);
+        public Task<ArticuloResumenConsultaDto?> ObtenerDuenioCodigoProveedorAsync(int proveedorId, string codigo, CancellationToken ct = default)
+            => _real.ObtenerDuenioCodigoProveedorAsync(proveedorId, codigo, ct);
     }
 
     // La condición "activo" va en el UPDATE: vale lo que la fila es al escribir.
@@ -326,19 +349,22 @@ public class ModificarArticuloPostgreSqlTests
         private readonly ArticuloRepositorio _real;
         private readonly PostgreSqlPruebas _fixture;
         private readonly int _otroArticulo;
-        private readonly int _proveedor;
 
-        public ConsultaConCarreraDeCodigo(LaCentralDbContext contexto, PostgreSqlPruebas fixture, int otroArticulo, int proveedor)
-            => (_real, _fixture, _otroArticulo, _proveedor) = (new ArticuloRepositorio(contexto), fixture, otroArticulo, proveedor);
+        public ConsultaConCarreraDeCodigo(LaCentralDbContext contexto, PostgreSqlPruebas fixture, int otroArticulo)
+            => (_real, _fixture, _otroArticulo) = (new ArticuloRepositorio(contexto), fixture, otroArticulo);
 
-        public async Task<IReadOnlyList<ArticuloResumenConsultaDto>> ObtenerConflictosCodigoAsync(string codigo, CancellationToken ct = default)
+        public Task<IReadOnlyList<ArticuloResumenConsultaDto>> ObtenerConflictosCodigoAsync(string codigo, CancellationToken ct = default)
+            => _real.ObtenerConflictosCodigoAsync(codigo, ct);
+
+        // D-S7-19: la validación previa es por (proveedor, código); la carrera mete ese mismo par en otro artículo.
+        public async Task<ArticuloResumenConsultaDto?> ObtenerDuenioCodigoProveedorAsync(int proveedorId, string codigo, CancellationToken ct = default)
         {
-            var conflictos = await _real.ObtenerConflictosCodigoAsync(codigo, ct);
+            var duenio = await _real.ObtenerDuenioCodigoProveedorAsync(proveedorId, codigo, ct);
             await using var otraSesion = _fixture.CrearContexto();
             otraSesion.ArticuloCodigoAlternativo.Add(new ArticuloCodigoAlternativo
-                { ArticuloId = _otroArticulo, ProveedorId = _proveedor, Codigo = NormalizacionArticulo.Codigo(codigo) });
+                { ArticuloId = _otroArticulo, ProveedorId = proveedorId, Codigo = NormalizacionArticulo.Codigo(codigo) });
             await otraSesion.SaveChangesAsync(ct);
-            return conflictos;
+            return duenio;
         }
 
         public Task<ArticuloDetalleConsultaDto?> ObtenerDetallePorIdAsync(int id, CancellationToken ct = default)
@@ -348,29 +374,28 @@ public class ModificarArticuloPostgreSqlTests
             => _real.BuscarAsync(consulta, ct);
     }
 
-    // Atomicidad: el código choca en el MOTOR (codigo_unico_global) cuando los datos del
-    // artículo ya se escribieron. No queda nada de la modificación.
+    // Atomicidad: el código choca en el MOTOR (codigo_alt_proveedor_codigo_unico, el 16) cuando los
+    // datos del artículo ya se escribieron. No queda nada de la modificación. FALTA CORRER con el 16.
     [PostgreSqlFact]
     public async Task Modificar_ElCodigoChocaEnElMotorDespuesDeActualizarLosDatos_NoQuedaNada()
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
-        var norte = await CrearProveedorAsync(fixture, "PRV-N");
-        var sur = await CrearProveedorAsync(fixture, "PRV-S");
+                var sur = await CrearProveedorAsync(fixture, "PRV-S");
         var otro = await CrearArticuloAsync(fixture, "Filtro de aire");
         var id = await CrearArticuloAsync(fixture, "Bujía");
 
         await using (var contexto = fixture.CrearContexto())
         {
             var excepcion = await Assert.ThrowsAsync<DbUpdateException>(() =>
-                Modificar(contexto, consulta: new ConsultaConCarreraDeCodigo(contexto, fixture, otro, norte))
+                Modificar(contexto, consulta: new ConsultaConCarreraDeCodigo(contexto, fixture, otro))
                     .EjecutarAsync(id, Datos("Bujía corregida", null, (sur, "NGK-1"))));
-            Assert.Contains("codigo_unico_global", excepcion.InnerException?.Message);
+            Assert.Contains("codigo_alt_proveedor_codigo_unico", excepcion.InnerException?.Message);
         }
 
         var articulo = await LeerAsync(fixture, id);
         Assert.Equal("Bujía", articulo.Nombre);
         Assert.Empty(articulo.ArticuloCodigoAlternativo);
-        Assert.Equal(new[] { ("NGK-1", norte) }, Codigos(await LeerAsync(fixture, otro)));
+        Assert.Equal(new[] { ("NGK-1", sur) }, Codigos(await LeerAsync(fixture, otro)));
     }
 
     // ---- Retiro explícito ----
@@ -388,11 +413,34 @@ public class ModificarArticuloPostgreSqlTests
 
         Result resultado;
         await using (var contexto = fixture.CrearContexto())
-            resultado = await Retirar(contexto).EjecutarAsync(id, norte);
+            resultado = await Retirar(contexto).EjecutarAsync(id, norte, "BPR-6ES");
 
         Assert.True(resultado.IsSuccess, resultado.Error);
         Assert.Equal(new[] { ("NGK-1", sur) }, Codigos(await LeerAsync(fixture, id)));
         Assert.Equal(new[] { ("FA-100", norte) }, Codigos(await LeerAsync(fixture, otro)));
+    }
+
+    // D-S7-19 · FALTA CORRER: necesita el 16 aplicado (sin él, un_codigo_por_proveedor rechaza el segundo
+    // código). Con dos códigos del mismo proveedor (el segundo, por la vinculación de la 054a), retirar
+    // uno deja el otro.
+    [PostgreSqlFact]
+    public async Task Retirar_UnoDeLosDosCodigosDelMismoProveedor_DejaElOtro()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var norte = await CrearProveedorAsync(fixture, "PRV-N");
+        var id = await CrearArticuloAsync(fixture, "Bomba de agua", (norte, "BA-SKF"));
+        await using (var contexto = fixture.CrearContexto())
+        {
+            contexto.ArticuloCodigoAlternativo.Add(new ArticuloCodigoAlternativo { ArticuloId = id, ProveedorId = norte, Codigo = "BA-GATES" });
+            await contexto.SaveChangesAsync();
+        }
+
+        Result resultado;
+        await using (var contexto = fixture.CrearContexto())
+            resultado = await Retirar(contexto).EjecutarAsync(id, norte, "BA-SKF");
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal(new[] { ("BA-GATES", norte) }, Codigos(await LeerAsync(fixture, id)));
     }
 
     // Retirado el código, el proveedor puede tener uno nuevo (D2) y el viejo queda libre.
@@ -404,7 +452,7 @@ public class ModificarArticuloPostgreSqlTests
         var id = await CrearArticuloAsync(fixture, "Bujía", (norte, "BPR-6ES"));
 
         await using (var contexto = fixture.CrearContexto())
-            Assert.True((await Retirar(contexto).EjecutarAsync(id, norte)).IsSuccess);
+            Assert.True((await Retirar(contexto).EjecutarAsync(id, norte, "bpr-6es")).IsSuccess);
         Result resultado;
         await using (var contexto = fixture.CrearContexto())
             resultado = await Modificar(contexto).EjecutarAsync(id, Datos("Bujía", null, (norte, "BPR-7ES")));
