@@ -120,7 +120,7 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
             """, ct) == 1;
 
     // Solo inserta: los códigos que el artículo ya tiene no se tocan. Una carrera con otro
-    // artículo la cierran codigo_unico_global y un_codigo_por_proveedor (23505 → 409).
+    // artículo la cierra codigo_alt_proveedor_codigo_unico (el 16; 23505 → 409).
     public async Task AgregarCodigosAsync(int id, IReadOnlyList<LaCentral.UseCases.Entidades.CodigoAlternativo> codigos,
         CancellationToken ct = default)
     {
@@ -129,8 +129,10 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
         await _context.SaveChangesAsync(ct);
     }
 
-    public async Task<bool> RetirarCodigoAsync(int id, int proveedorId, CancellationToken ct = default)
-        => await _context.ArticuloCodigoAlternativo.Where(c => c.ArticuloId == id && c.ProveedorId == proveedorId)
+    public async Task<bool> RetirarCodigoAsync(int id, int proveedorId, string codigo, CancellationToken ct = default)
+        // D-S7-19: solo ese código; la clave llega normalizada y la fila se compara igual que en la ficha.
+        => await _context.ArticuloCodigoAlternativo
+            .Where(c => c.ArticuloId == id && c.ProveedorId == proveedorId && c.Codigo.Trim(new[] { ' ' }).ToUpper() == codigo)
             .ExecuteDeleteAsync(ct) > 0;
 
     public async Task<bool> DarDeBajaAsync(int id, string motivo, DateTime fechaBaja, CancellationToken ct = default)
@@ -247,6 +249,15 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
             .OrderBy(a => a.Id)
             .Select(a => new ArticuloResumenConsultaDto(a.Id, a.CodigoInterno, a.Nombre, a.Activo))
             .ToListAsync(ct);
+    }
+
+    public async Task<ArticuloResumenConsultaDto?> ObtenerDuenioCodigoProveedorAsync(int proveedorId, string codigo, CancellationToken ct = default)
+    {
+        var clave = NormalizacionArticulo.Codigo(codigo);
+        return await _context.ArticuloCodigoAlternativo.AsNoTracking()
+            .Where(c => c.ProveedorId == proveedorId && c.Codigo.Trim(new[] { ' ' }).ToUpper() == clave)
+            .Select(c => new ArticuloResumenConsultaDto(c.Articulo.Id, c.Articulo.CodigoInterno, c.Articulo.Nombre, c.Articulo.Activo))
+            .FirstOrDefaultAsync(ct);
     }
 
     public async Task<IReadOnlyList<RegistroHistorialCompraDto>?> HistorialComprasAsync(int articuloId, CancellationToken ct = default)
