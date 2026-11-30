@@ -98,6 +98,14 @@ public class FacturasCompraController : ControllerBase
     /// HU-FCO-06 CA-014 y CA-015: neto, IVA (21 % si el comprobante es A), percepciones y total
     /// de la factura, sin guardar nada. Mismas validaciones de datos que el registro.
     /// </summary>
+    /// <summary>058 CA-004: los totales de una factura registrada, con el IVA discriminado por alícuota.</summary>
+    [HttpGet("{id:int}/totales")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Totales(int id, [FromServices] ConsultarTotalesFacturaCompraUseCase useCase, CancellationToken ct)
+        => this.AResultadoHttp(await useCase.EjecutarAsync(id, ct));
+
     [HttpPost("calculo")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

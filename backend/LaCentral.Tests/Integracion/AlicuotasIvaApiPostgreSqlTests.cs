@@ -135,6 +135,27 @@ public class AlicuotasIvaApiPostgreSqlTests : IClassFixture<WebApplicationFactor
         Assert.Equal(10.5m, ficha.GetProperty("alicuotaIva").GetDecimal());
     }
 
+    // CA-004: después de registrada, los totales salen de lo que guardó cada línea.
+    [PostgreSqlFact]
+    public async Task CA004_LaFacturaRegistrada_DiscriminaPorAlicuota()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var http = Cliente(fixture, s.Usuario);
+        var respuesta = await http.PostAsJsonAsync("/api/facturas-compra", Factura(s, "A-0058-00000003", 10.5m, 21m));
+        var id = (await respuesta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+
+        var consulta = await http.GetAsync($"/api/facturas-compra/{id}/totales");
+        Assert.Equal(HttpStatusCode.OK, consulta.StatusCode);
+        var totales = await consulta.Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal((200m, 31.5m), (totales.GetProperty("neto").GetDecimal(), totales.GetProperty("iva").GetDecimal()));
+        var alicuotas = totales.GetProperty("alicuotas").EnumerateArray()
+            .Select(a => (a.GetProperty("alicuota").GetDecimal(), a.GetProperty("iva").GetDecimal())).ToArray();
+        Assert.Equal([(21m, 21m), (10.5m, 10.5m)], alicuotas);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/facturas-compra/999999/totales")).StatusCode);
+    }
+
     // CA-004: el cálculo antes de confirmar discrimina por alícuota.
     [PostgreSqlFact]
     public async Task CA004_ElCalculoDiscriminaPorAlicuota()
