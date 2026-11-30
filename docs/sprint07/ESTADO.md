@@ -343,6 +343,15 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+### 30/11/2026 · retomo tras el corte
+
+- `develop` trae **#207 y #208 mergeados** (Santi, 29/11, 19:42 y 19:44). El **#206 sigue OPEN**. Las tres pilas tienen `develop` mergeado (sin rebase). #209 y #210 tienen base `develop`.
+- Las suites de las pilas C y B del 29/11 se cortaron sin resumen. Se corren de nuevo sobre las puntas nuevas: C `d7677f7` y B `d429ccc`.
+- **027 (#34):** rama `feature/034-corregir-destino`, PR en borrador. Sin script 18.
+  - Unitarias 610/610 y frontend 427/427.
+  - `CorregirDestinoFacturaCompraApiPostgreSqlTests` (11) está escrita y **falta correrla**.
+- Después de las suites de C y B: frenar, avisar «test libre» a Santi, esperar el 17 en `lacentral_test` y recién ahí seguir con los verificadores y el #212.
+
 ### 29/11/2026 · P7-01 respondida · 027 destrabada (D-S7-26)
 
 Sergio, vía Javi, el 29/11/2026: «Hoy para corregirlo hay que anularla y hacerla nuevamente. Estaría bueno que tenga ambas opciones, para toda la factura y artículo por artículo, ya que quizá hay artículos que sí van a X sucursal. Puede quedar en negativo, lo corrige el admin.»

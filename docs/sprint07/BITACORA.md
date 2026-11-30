@@ -743,3 +743,9 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - 027, hecho antes del corte: unitarias del caso de uso `757d44c` rojo (23/23) y `bcea43d` verde; HTTP contra PostgreSQL escritas `b53ef94` (FALTA CORRER); repositorio y `PUT …/destino` `c9dc86c`; consulta del destino `cfe22c9` rojo (5/5).
 - **30/11 · retomo tras el corte.** El corte vació el scratchpad: se perdieron los worktrees, las salidas de las suites de las pilas C y B (no llegaron al resumen: **se vuelven a correr**) y la implementación sin commitear de la consulta del destino. Rehecha: merge de `origin/develop` en la rama (`04675c6`), pruebas HTTP del GET `ebdc86f` (FALTA CORRER) y `517a0f0` (caso de uso, repositorio, `GET …/destino`). Unitarias 610/610.
 - `origin/develop` trae **#207 y #208 mergeados** (29/11, 19:42 y 19:44). El **#206 sigue OPEN**. Toca mergear `develop` en las tres pilas (sin rebase) y cambiar la base del #209 y del #210 a `develop`. Las suites se corren después, sobre las puntas nuevas.
+- Pilas al día con `develop` (#207 y #208), sin rebase. Los conflictos fueron solo en docs y se conservaron los dos lados.
+  - **Pila B:** 028 `43a6178` y 195 `d429ccc`. El #209 pasa a base `develop`.
+  - **Pila C:** 030 `1e2dab0` y 050 `d7677f7`. Frontend 430/430.
+  - **Pila A:** 053 `d78974d` (el #210 pasa a base `develop`), 054a `cbdb6c5` y 054b `877413a`. Unitarias 618/618.
+- Suites completas en serie, en segundo plano: pila C sobre `d7677f7` y después pila B sobre `d429ccc`. Las salidas quedan en `docs/sprint07/suites/` de la copia principal, sin versionar (excluidas en `.git/info/exclude`), para que sobrevivan a otro corte.
+- 027, pantalla: `ddb975f` rojo (6/7: la del OPERADOR pasa sin botón, es la negativa) y `aeeea5a` verde. Frontend 427/427.
