@@ -132,7 +132,10 @@ public class RegistrarNotaCreditoCompraUseCase
     }
 
     /// <summary>CA-007: los totales de la nota, sin guardar nada. Es siempre A: 21 % de IVA.</summary>
-    public Result<TotalesNotaCreditoCompra> CalcularTotales(RegistrarNotaCreditoCompraRequest request)
+    public Task<Result<TotalesNotaCreditoCompra>> CalcularTotalesAsync(RegistrarNotaCreditoCompraRequest request, CancellationToken ct = default)
+        => Task.FromResult(CalcularTotales(request));
+
+    private Result<TotalesNotaCreditoCompra> CalcularTotales(RegistrarNotaCreditoCompraRequest request)
     {
         var validacion = ValidarDatos(request);
         if (!validacion.IsSuccess)

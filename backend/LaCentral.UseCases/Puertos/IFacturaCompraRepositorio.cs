@@ -62,4 +62,7 @@ public interface IFacturaCompraRepositorio
 
     /// <summary>058 CA-004: la factura con sus líneas tal como se guardaron, para sus totales. null si no existe.</summary>
     Task<FacturaCompra?> ObtenerParaTotalesAsync(int id, CancellationToken ct = default);
+
+    /// <summary>058 CA-007: la alícuota de IVA por defecto de cada artículo (sin dato, 21 %).</summary>
+    Task<IReadOnlyDictionary<int, decimal>> ObtenerAlicuotasIvaAsync(IReadOnlyCollection<int> articuloIds, CancellationToken ct = default);
 }

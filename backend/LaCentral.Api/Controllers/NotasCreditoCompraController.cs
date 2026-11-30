@@ -79,8 +79,8 @@ public class NotasCreditoCompraController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public IActionResult Calcular(RegistrarNotaCreditoCompraRequest request)
-        => this.AResultadoHttp(_registrar.CalcularTotales(request.ANucleo()));
+    public async Task<IActionResult> Calcular(RegistrarNotaCreditoCompraRequest request, CancellationToken ct)
+        => this.AResultadoHttp(await _registrar.CalcularTotalesAsync(request.ANucleo(), ct));
 
     /// <summary>
     /// CA-012 (D-S6-23). Como la factura (028): anula quien está en la sesión y la autoriza otro
