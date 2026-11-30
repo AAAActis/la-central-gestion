@@ -11,6 +11,9 @@ public class ConsultarTotalesFacturaCompraUseCase
 
     public ConsultarTotalesFacturaCompraUseCase(IFacturaCompraRepositorio facturas) => _facturas = facturas;
 
-    public Task<Result<TotalesFacturaCompra>> EjecutarAsync(int id, CancellationToken ct = default)
-        => Task.FromResult(Result<TotalesFacturaCompra>.Failure(TipoError.NoEncontrado, "La factura de compra indicada no existe."));
+    public async Task<Result<TotalesFacturaCompra>> EjecutarAsync(int id, CancellationToken ct = default)
+        => await _facturas.ObtenerParaTotalesAsync(id, ct) is { } factura
+            ? Result<TotalesFacturaCompra>.Success(RegistrarFacturaCompraUseCase.Totales(factura.TipoComprobante, factura.Lineas,
+                factura.PercepcionIva + factura.PercepcionIibb + factura.PercepcionMunicipal + factura.PercepcionGanancias))
+            : Result<TotalesFacturaCompra>.Failure(TipoError.NoEncontrado, "La factura de compra indicada no existe.");
 }

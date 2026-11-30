@@ -143,19 +143,27 @@ public class RegistrarFacturaCompraUseCase
         if (!validacion.IsSuccess)
             return Result<TotalesFacturaCompra>.Failure(validacion.Tipo, validacion.Error);
 
-        var netos = request.Lineas!.Select(l => (Alicuota: l.AlicuotaIva ?? AlicuotasIva.General, Neto: Math.Round(l.Cantidad * new FacturaCompraDetalle
-        {
-            PrecioUnitario = l.PrecioUnitario, DescuentoPorcentaje = l.DescuentoPorcentaje,
-            Descuento2Porcentaje = l.Descuento2Porcentaje, Descuento3Porcentaje = l.Descuento3Porcentaje,
-            Descuento4Porcentaje = l.Descuento4Porcentaje
-        }.CostoUnitario, 2, MidpointRounding.AwayFromZero))).ToArray();
+        return Result<TotalesFacturaCompra>.Success(Totales(TipoNormalizado(request.TipoComprobante)!,
+            request.Lineas!.Select(l => new FacturaCompraDetalle
+            {
+                Cantidad = l.Cantidad, PrecioUnitario = l.PrecioUnitario, DescuentoPorcentaje = l.DescuentoPorcentaje,
+                Descuento2Porcentaje = l.Descuento2Porcentaje, Descuento3Porcentaje = l.Descuento3Porcentaje,
+                Descuento4Porcentaje = l.Descuento4Porcentaje, AlicuotaIva = l.AlicuotaIva ?? AlicuotasIva.General
+            }),
+            request.PercepcionIva + request.PercepcionIibb + request.PercepcionMunicipal + request.PercepcionGanancias));
+    }
+
+    /// <summary>
+    /// CA-014/CA-015: neto (cada línea redondeada a centavos), IVA y total. El IVA sale del tipo de
+    /// ESTA factura (D-S6-11); 058 CA-004: discriminado por alícuota y sumado; un B no discrimina IVA.
+    /// </summary>
+    internal static TotalesFacturaCompra Totales(string tipo, IEnumerable<FacturaCompraDetalle> lineas, decimal percepciones)
+    {
+        var netos = lineas.Select(l => (l.AlicuotaIva, Neto: Math.Round(l.Cantidad * l.CostoUnitario, 2, MidpointRounding.AwayFromZero))).ToArray();
         var neto = netos.Sum(n => n.Neto);
-        // CA-014: el IVA sale del tipo de ESTA factura, no del proveedor (D-S6-11). 058 CA-004:
-        // discriminado por alícuota y sumado; un B no discrimina IVA.
-        var alicuotas = TipoNormalizado(request.TipoComprobante) == "A" ? AlicuotasIva.Discriminar(netos) : [];
+        var alicuotas = tipo == "A" ? AlicuotasIva.Discriminar(netos) : [];
         var iva = alicuotas.Sum(a => a.Iva);
-        var percepciones = request.PercepcionIva + request.PercepcionIibb + request.PercepcionMunicipal + request.PercepcionGanancias;
-        return Result<TotalesFacturaCompra>.Success(new(neto, iva, percepciones, neto + iva + percepciones, alicuotas));
+        return new(neto, iva, percepciones, neto + iva + percepciones, alicuotas);
     }
 
     private static string? TipoNormalizado(string? tipo) => tipo?.Trim().ToUpperInvariant() switch
