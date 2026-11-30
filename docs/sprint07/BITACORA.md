@@ -845,3 +845,27 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 
 **Estado:** en curso
 - Del bloque anterior: el «BLOQUEADO EN: aplicar el 15» se resolvió. El 15 está en test y en demo (Santi, 30/11/2026), y D-S7-29 quedó aprobada.
+- **#214, ronda 1 del arreglo.** `3ba3279` (test, caracterización) mata M1, M13 y M15. Probé cada mutación a mano: con cada una, «TOTAL: 1 FAILED, 11 SUCCESS». Frontend completo: 432/432.
+- **verificador-tdd #213: NO APTO, ronda 1.** Sobreviven cuatro mutaciones:
+  - M1: sin excluir las corridas RUNNING.
+  - M2: sin `!Vencido`.
+  - M16: el controlador con `AllowAnonymous`.
+  - M17: el JOIN sin el proveedor.
+
+  El arreglo es `4f225a7` (solo tests): una corrida RUNNING de Norte posterior a su FAILED, la fila vencida vinculada al mismo artículo (D2 revisada), `BS-1` también en Norte, y `SinSesion_401`. Con cada mutación hay rojo (1, 3, 1 y 3 fallos). `ComparadorApi` da 5/5. Mergeado en la 050 como `29f6bc1`.
+- **#212 (054b):**
+  - `43435f4`: re-scaffold del 17. Le saqué las columnas `alicuota_iva`, porque son del 15 y esta rama no lo lleva.
+  - `7381fd4`: rojo, 3/3 por aserción. También arregla el helper `FacturarAsync`, al que le faltaba `fecha_imputacion`.
+  - `501680a`: verde.
+    - El código retirado ya no aparece en la búsqueda ni entre los códigos del resultado, y tampoco resuelve compras.
+    - El registro guarda `codigo_proveedor` y la copia del proveedor, y el historial muestra esa copia (CA9).
+  - `VinculacionApi`: 15/15. Unitarias: 618/618.
+- **Suite de la pila A sobre `501680a`:** `Correctas! - Con error: 0, Superado: 963, Omitido: 0, Total: 963, Duración: 8 m 41 s`. Frontend: 435/435.
+- **Filtro de retirados en el comparador:** el código está en la pila C (#213), que no tiene el re-scaffold del 17. Va en un PR aparte, `fix/comparador-retirados`, sobre el #212 y el #214, y se mergea al final (D-S7-30).
+- **058 en `feature/194-alicuotas-iva`, que sale de `feature/194-script-15`:**
+  - `fd026af`: re-scaffold del 15. Le saqué lo del 17, porque la rama sale de `develop`.
+  - Partida en tres PR:
+    - 058a: artículo, factura y totales.
+    - 058b: nota de crédito y PDF.
+    - 058c: pantallas.
+  - Las pruebas de la 058a ya están escritas: las unitarias dan rojo (15 por aserción) y las de PostgreSQL esperan a que la base quede libre.

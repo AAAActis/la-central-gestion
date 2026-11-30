@@ -351,6 +351,21 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+### 30/11/2026 · cierre del código del Sprint 7 (en curso)
+
+- **D-S7-30 · decisión técnica (30/11/2026, D-S7-13):**
+  - El comparador también tiene que excluir los códigos retirados (D-S7-25). Ese filtro va en un PR propio, `fix/comparador-retirados`, sobre el #212 y el #214.
+  - **Por qué no va en el #213:** el #213 no tiene el re-scaffold del 17.
+  - **Merge:** después de los dos.
+- **D-S7-31 · decisión técnica (30/11/2026, D-S7-13), 058:**
+  - **Una línea sin alícuota va al 21 %** (D-S7-29). La pantalla y la lectura del PDF proponen la alícuota del artículo (CA-003), y el servidor no la busca.
+  - **Cambio de alícuota del artículo:** tiene su propio endpoint, `PUT /api/articulos/{id}/alicuota-iva`. Lo pueden usar ADMINISTRADOR y OPERADOR, porque es un dato común.
+  - **Lista de alícuotas:** `GET /api/iva/alicuotas`, que la lee de la configuración `Iva:Alicuotas`. Si la configuración no la trae, son 21 y 10,5.
+  - **La 058 va en tres PR:**
+    - 058a: artículo, factura y totales.
+    - 058b: nota de crédito y PDF.
+    - 058c: pantallas.
+
 ### 30/11/2026 · script 15 y D-S7-29
 
 - **D-S7-29 · decisión técnica (30/11/2026, D-S7-13):**
