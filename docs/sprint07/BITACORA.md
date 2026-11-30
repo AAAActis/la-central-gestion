@@ -877,3 +877,18 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
   - Contra PostgreSQL, 117 pruebas sobre la nota de crédito y el PDF: 115 en verde y 2 en rojo. Las 2 rojas comparaban el registro `CompradoYDevuelto` entero, que ahora trae 2 campos más. Las ajusté a artículo, comprado y devuelto: 12/12.
 - **058c**, en `feature/194-alicuotas-pantallas`: `63378f5` rojo (11 specs, todas por aserción) y `56a8046` verde. Frontend 431/431.
 - **PS-06 en el ESTADO:** las percepciones de una devolución parcial. Mientras no se conteste, se cargan a mano.
+- **`fix/comparador-retirados` (solo local, sin push):**
+  - `07d9316`: merge del #214 sobre el #212. Resolví los conflictos dejando los dos módulos: vinculación y comparador. Frontend 447/447.
+  - `CA8_054b_UnCodigoRetirado_NoApareceEnElComparador`: el test está commiteado, pero todavía no lo vi en rojo.
+  - Falta el filtro `c.FechaRetiro == null` en `ComparadorRepositorio`.
+- **#213 y #214:** les agregué al cuerpo la ronda 2 (APTO) y la suite C.
+- **BLOQUEADO EN:** se alcanzó el límite de uso de la sesión. El `verificador-tdd` del #209 quedó en curso; su resultado se lee al retomar.
+  - **Pendiente:**
+    - el veredicto del #209;
+    - el rojo y el verde del comparador de retirados;
+    - la suite completa de la 058b + 058c;
+    - los PR de la 058a, la 058b y la 058c;
+    - los verificadores de #215, #208, #210–#212, #216, la 058 y `fix/comparador-retirados`;
+    - el `auditor-persistencia` del #213;
+    - #216: sus pruebas HTTP contra PostgreSQL y su suite;
+    - el mensaje final con el guion para Sergio.
