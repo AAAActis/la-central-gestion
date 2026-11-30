@@ -796,3 +796,14 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 5. Push y PR en borrador.
 
 **Estado:** en curso
+- Docs del bloque en `feature/034-corregir-destino` (`ad886c4`). Worktrees sacados antes de los verificadores (R1).
+- **verificador-tdd #214: NO APTO, ronda 1.** Rojos válidos y 13 de 16 mutaciones en rojo. Sobreviven tres, todas en `comparador.ts`:
+  - M1 (`:88`): la columna Lista con `precioNeto` en la condición. El proveedor que publica un solo precio lo pierde.
+  - M13 (`:154`): el error de `elegir` se traga.
+  - M15 (`:140`): la guarda de búsqueda vacía.
+  - Se arreglan en la 050 y se re-verifican solo los commits del arreglo.
+- **Script 15** (`feature/194-script-15`, desde `develop`):
+  - Decisión técnica **D-S7-29**: la alícuota va en columnas `NUMERIC(5,2)` que admiten NULL, con CHECK 0..100, sin tabla catálogo. El fixture aborta si `public` tiene una tabla que el modelo no conoce, y un catálogo dejaría sin pruebas PostgreSQL a toda rama sin el re-scaffold. La lista que se ofrece sale de `Iva:Alicuotas` (CA-001).
+  - `b484046` rojo (9/9, «15: falta alguna columna alicuota_iva») y `1a815d7` verde, `Script15PostgreSql` 9/9.
+  - Ensayo sobre una copia con datos de `public` de `lacentral_test`, en `s15_ensayo_e3b6d13f`: 2644 artículos, todos en 21,00 %, 0 sin alícuota; la segunda pasada solo da «TODO OK.»; esquema borrado. Esa copia no tiene facturas ni notas.
+- **BLOQUEADO EN:** aplicar el 15 en test y demo (Santi). Mientras tanto sigo con el arreglo del #214 y los demás verificadores.

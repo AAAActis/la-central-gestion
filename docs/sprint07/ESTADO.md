@@ -351,6 +351,16 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+### 30/11/2026 · script 15 y D-S7-29
+
+- **D-S7-29 · decisión técnica (30/11/2026, D-S7-13):**
+  - **Dónde se guarda:** la alícuota de IVA es una columna `alicuota_iva NUMERIC(5,2)` en `articulo`, `factura_compra_detalle` y `nota_credito_compra_detalle`. Admite NULL, con CHECK 0..100, y lo que ya existía queda en 21 %.
+  - **NULL** es «sin dato» y se lee como 21 %. **0** es exento.
+  - **Sin tabla catálogo:** el fixture de pruebas aborta si `public` tiene una tabla que el modelo no conoce, y una tabla nueva dejaría sin pruebas PostgreSQL a todas las ramas sin el re-scaffold del 15.
+  - **Lista de alícuotas:** sale de la configuración `Iva:Alicuotas`, así que una nueva no cambia código (058 CA-001).
+  - Se aparta de la nota de la proforma de la 058, que proponía un catálogo.
+- **Script 15:** escrito, probado (`Script15PostgreSql` 9/9) y ensayado en `feature/194-script-15`. Lo aplica Santi en test y en demo.
+
 **27/11/2026 · #206 (base_completa con el CHECK de la D10) listo.** Los dos verificadores dieron APTO y la suite sobre `737e4d4` dio 865/865. Deuda C7-06 sin cambios.
 
 **26/11/2026 · `base_completa.sql` con el CHECK de baja de la D10.**
