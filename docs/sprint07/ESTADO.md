@@ -47,7 +47,7 @@ Lo pidió Santi el 25/11/2026, para que cada uno (y su Claude) sepa qué es suyo
 | #20 | 033 · HU-CMP-04 · vista Venta | 3 | C1 | Pendiente |
 | #35 | 034 · HU-CMP-05 · redirección al sitio del proveedor | 1 | — | Pendiente |
 | #52 | 050 · HU-UI-12 · pantalla del comparador | 8 | 031; su CA-004, C1 | Pendiente. No se parte (D-PL-03) |
-| #34 | 027 · HU-FCO-03 · modificación acotada de factura de compra | 2 | P7-01 (Sergio) | **Sigue bloqueada:** la D-S6-29 no responde la P7-01 (abajo) |
+| #34 | 027 · HU-FCO-03 · modificación acotada de factura de compra | ~~2~~ **5** (reestimada el 29/11) | — | **Destrabada el 29/11** (P7-01 respondida, D-S7-26). En curso en `feature/034-corregir-destino` |
 | #9 (y #23) | 028 · HU-FCO-04 CA-002 y 016 · HU-ART-06 CA-004 · costo al anular (D-S7-03) | 3 | Script 13 | 028 v1.2 y 016 v1.1. #9 y #23 siguen abiertas hasta este cambio |
 | #195 | D-S7-04 · anulación con un administrador (028 CA-006 y CA-007, 057 CA-012) | 2 | Script 13 | 028 v1.2 y 057 v1.3 |
 | #194 | 058 · HU-FCO-08 · IVA por alícuota en la factura de compra y la nota de crédito (D-S7-02) | 8 | Script 15 y una pregunta a Sergio (abajo) | Proforma v1.0 |
@@ -217,7 +217,7 @@ Juntadas al cerrar el código de la 053, la 054 y el comparador (D-S7-13). Mient
 
 ## Preguntas para Sergio
 
-### P7-01 · 027 (#34) · ¿qué es la «ubicación de ingreso» que se puede corregir? · 14/11/2026 · abierta
+### P7-01 · 027 (#34) · ¿qué es la «ubicación de ingreso» que se puede corregir? · 14/11/2026 · **cerrada el 29/11/2026** (ver D-S7-26)
 
 La 027 **no se arranca** hasta que Sergio conteste (decisión de Santi del 14/11).
 
@@ -342,6 +342,42 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 ---
 
 ## PRÓXIMA SESIÓN
+
+### 29/11/2026 · P7-01 respondida · 027 destrabada (D-S7-26)
+
+Sergio, vía Javi, el 29/11/2026: «Hoy para corregirlo hay que anularla y hacerla nuevamente. Estaría bueno que tenga ambas opciones, para toda la factura y artículo por artículo, ya que quizá hay artículos que sí van a X sucursal. Puede quedar en negativo, lo corrige el admin.»
+
+- **D-S7-26 · 29/11/2026:**
+  - **Qué se corrige:** la «ubicación de ingreso» es la sucursal de destino, la interpretación (a).
+  - **Cómo:** de dos formas, toda la factura a una sucursal o línea por línea.
+  - **Stock:** se mueve, de la sucursal de antes a la nueva. Puede quedar en negativo, como en la anulación (028 CA-003).
+  - **Quién:** solo ADMINISTRADOR; un OPERADOR recibe 403.
+- **Reestimación:** la 027 pasa de 2 a 5 SP. Además de guardar, mueve stock y tiene dos modos, permisos, el rechazo de lo que no es el destino y una pantalla. El sprint se estira, no se recorta (Santi, 29/11).
+- **Sin esquema:** no hay script 18. La línea ya tiene `sucursal_id` (D9), `stock` es por sucursal, y la factura se bloquea contra las notas como en la anulación (D-S6-22).
+- **P7-02 sigue abierta:** Javi no sabe lo de la nota de crédito, así que la 058 sigue bloqueada.
+
+### 29/11/2026 · cierre del Sprint 7: PR abiertos, sin merge de este lado
+
+Orden de merge, por pila (cada PR apilado sobre el anterior):
+- pila A: #207 → #208 → #210 → #211 → #212;
+- pila B: #207 → #209 → #215 (el #215 se apiló sobre el #209 el 29/11, `c5f0249`, para resolver su conflicto en las pruebas de anulación);
+- pila C: #213 → #214.
+
+**29/11/2026 · cambio de orden (Santi):** los verificadores van ANTES de los merges, y no se mergea nada sin APTO. Una suite completa por pila, sobre su punta, anotada en el cuerpo de cada PR con el hash, la línea literal y el conteo. Después, los verificadores de cada PR, de a uno y acotados a sus commits. #202 MERGED; #206 OPEN.
+
+| PR | HU | Rama | Estado | Falta |
+|---|---|---|---|---|
+| #207 | re-scaffold del 13 | `chore/rescaffold-13` | listo | merge |
+| #208 | script 16, D-S7-19, re-scaffold del 16 | `chore/rescaffold-16` | listo (PG 46 en verde) | verificadores con el hash de la suite final |
+| #209 | 028 CA-002 y 016 CA-004 (D-S7-03) | `feature/028-costo-previo` | listo (PG 96 en verde) | verificadores |
+| #210 | 053 | `feature/126-candidatos-vinculacion` | listo (PG en verde) | verificadores |
+| #211 | 054a | `feature/127-vincular` | listo (PG 15/16 sobre `46e0d49`; la del reloj corregida en `79625ed`, 1/1) | verificadores |
+| #212 | 054b y script 17 | `feature/127-desvincular` | borrador | el 17 aplicado (Santi), re-scaffold, escribir la copia y el código por línea, filtros de retirados, PG |
+| #213 | 030 (API del comparador) | `feature/030-comparador-api` | listo (PG 4/4 sobre `15aa392`) | filtro de retirados al juntarse con #212, verificadores |
+| #214 | 050, 032, 033, 034 (pantalla) | `feature/050-comparador-pantalla` | listo | DoD 10 en el navegador, verificador-tdd |
+| #215 | #195 (D-S7-04) | `feature/195-anulacion-un-admin` | listo (PG 424/424 sobre `d867e1d`) | verificadores |
+
+Suite completa: una sola vez al final, con todo mergeado (Santi, 29/11). Los verificadores se invocan después de esa suite, con su hash, acotados a cada PR.
 
 ### 27/11/2026 noche · lo escrito en la franja de Javi y lo que falta correr contra la base
 

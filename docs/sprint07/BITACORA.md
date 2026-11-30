@@ -682,3 +682,61 @@ git fetch origin
 git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y_Copia_Proveedor.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_test -v ON_ERROR_STOP=1
 git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y_Copia_Proveedor.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_demo -v ON_ERROR_STOP=1
 ```
+- PG del 16 (filtro de `ModificarArticulo`, `RestriccionesUnicas`, `ModificarArticuloApi`, `ArticuloBusqueda`, `Script16`, `ManejoGlobalExcepciones`) sobre `9983412`: `Con error: 3, Superado: 42, Total: 45`. Las 3 suponían la unicidad global (D-S7-06); se corrigieron solo en pruebas en `52d013f`, con una nueva (el mismo código de otro proveedor entra): 4/4. **#207** (13, listo) y **#208** (16, listo, sobre #207).
+- 028: rojo contra la base sobre `366e0a4` (sin cableado): 2/3 por aserción. `413af14` actualiza la expectativa de `Anular_Revierte…` a la v1.2 (sin costo previo → null); `b290b4f`, cableado. PG filtradas: 95/96, la vieja corregida 1/1. **#209** (listo, sobre #207).
+- 054b sin base: endpoint `DELETE /api/catalogo/vinculaciones` (`47254d5` HTTP, `65577c9`), repositorio en SQL (exacta por `codigo_proveedor`, respaldo por artículo), pantalla (rojo y verde, 433/433), código por línea en el registro (`2e65710` rojo, `7a88886`) y en el PDF (frontend 435/435). Unitarias 618/618.
+- Ramas apiladas y PR en borrador: **#210** (053, sobre #208), **#211** (054a, sobre #210), **#212** (054b, sobre #211), **#213** (030, sobre `develop`), **#214** (050 con 032/033/034, sobre #213). En cada una: merge de su base (conflictos solo en docs, se conservan los dos lados), build, unitarias y push.
+- El 17 todavía no está aplicado en test ni en demo (consulta de solo lectura, 13:20).
+- #195: pruebas contra la base sobre `d867e1d` (filtro de facturas, notas, Script13, historial y normalización): `Correctas! - Con error: 0, Superado: 424, Total: 424, 15 m 13 s`. Push y **#215** (listo, sobre #207).
+- En segundo plano y en serie: `ComparadorApiPostgreSqlTests` (#213), y después `CandidatosApi` y `VinculacionApi` (#210 y #211) sobre `feature/127-vincular`. Salidas en `scratchpad/t030.txt` y `t054a.txt`.
+- `ComparadorApiPostgreSqlTests` sobre `15aa392`: 4/4. `CandidatosApi` y `VinculacionApi` sobre `46e0d49`: `Con error: 1, Superado: 15, Total: 16`. La que falló (`CA1_CA10_ElOperadorVincula…`) comparaba `now()` de la base con el reloj local, y la netbook va ~2 min atrás (consulta de `now()`: 16:35:11 contra 16:37:05 local). Se corrigió solo la prueba en `79625ed` (antes y después del reloj de la base): 1/1; con la mutación `now() - 1 min` en producción, rojo. Merge en la 054b (`4087720`). **#210, #211, #213 y #214 pasan a listos.**
+
+## 29/11/2026 14:05 · verificadores antes de los merges, suite por pila
+
+**Instrucción recibida (verbatim):**
+> Cambio de orden: los verificadores van ANTES de los merges, no después. Yo no mergeo nada que no tenga APTO.
+>
+> 1. Pasame de nuevo el bloque fish del script 17, listo para pegar (rama y archivo exactos, test y demo). Lo aplico y te aviso.
+> 2. Una suite completa por pila de ramas, sobre la punta (que incluye a las de abajo):
+>    - pila A: la punta de #207 → #208 → #210 → #211 → #212 (cuando esté el 17 aplicado y el #212 terminado);
+>    - pila B: #209 y #215 (sobre #207);
+>    - pila C: #214 (sobre #213).
+>    En el cuerpo de cada PR anotá sobre qué hash y qué pila corrió, con la línea literal y el conteo.
+> 3. Con esos números, verificador-tdd y auditor-persistencia de cada PR, acotados a sus commits (el auditor solo si toca backend o el esquema; el #214 es de pantalla, no aplica). De a uno, nunca dos a la vez. Sacá los worktrees antes.
+> 4. Cuando todos estén en APTO, me pasás la lista de merges en orden. Recién ahí mergeo.
+> 5. Decime también en qué PR quedaron la 032 y la 033, y si el #202 y el #206 ya están mergeados.
+> Bitácora y ESTADO antes de cada push. No mergees nada.
+
+**Plan:**
+1. Bloque fish del 17 y respuesta del punto 5 (#202 MERGED; #206 OPEN; 032 y 033 en #214).
+2. Pila C: suite completa sobre la punta de #214 (`f936620`). Pila B: #209 y #215 son hermanas sobre #207; si se juntan sin conflicto, una suite sobre un merge local de las dos (no se pushea) y se anotan los dos HEAD; si no, una por rama.
+3. Las suites de a una (la netbook no aguanta dos).
+4. Sacar los worktrees y correr los verificadores de a uno: #214 (solo verificador-tdd), #213, #209, #215.
+5. Pila A cuando Santi aplique el 17 y el #212 esté terminado: re-scaffold, escritura, filtros, suite sobre la punta y verificadores de #207, #208, #210, #211 y #212.
+6. Lista de merges en orden cuando todos den APTO.
+
+**Estado:** en curso
+- Punto 5: #202 MERGED en `develop` (`dd02015`); #206 (fix de `base_completa.sql`, CHECK de baja de la D10) sigue OPEN. La 032 y la 033 están en el **#214**.
+- Pila B: #209 y #215 eran hermanas sobre #207 y chocaban en `AnularFacturaCompraPostgreSqlTests`. Merge de `feature/028-costo-previo` en `feature/195-anulacion-un-admin` (`c5f0249`): se juntaron las dos expectativas, y `CostoPrevioPostgreSqlTests` anula con la sesión del ADMINISTRADOR (D-S7-04). Unitarias 575/575; las dos clases contra la base, 15/15. Push, y el #215 pasa a tener base `feature/028-costo-previo`. Pila B = #207 → #209 → #215.
+- Suites completas en segundo plano y en serie: pila C sobre `f936620` (`scratchpad/suiteC.txt`), después pila B sobre `c5f0249` (`suiteB.txt`).
+- 29/11 · Santi aplicó el 17 en `lacentral_demo`; en `lacentral_test` lo aplica cuando terminen las suites de las pilas C y B. Antes de los verificadores hay que frenar y avisarle «test libre». Dice que el #206 está mergeado, pero GitHub lo muestra OPEN y `origin/develop` sigue en `dd02015` (fetch de las 14:40): todavía no hay nada que mergear.
+
+## 29/11/2026 15:00 · 027 destrabada (P7-01) · corregir el destino de una factura de compra
+
+**Instrucción recibida (verbatim):**
+> Respuesta de la P7-01 (Sergio vía Javi, 29/11/2026), registrala con fecha en el ESTADO y destrabá la 027:
+> «Hoy para corregirlo hay que anularla y hacerla nuevamente. Estaría bueno que tenga ambas opciones, para toda la factura y artículo por artículo, ya que quizá hay artículos que sí van a X sucursal. Puede quedar en negativo, lo corrige el admin.»
+> O sea: interpretación (a), la ubicación de ingreso es la sucursal de destino. Se corrige de las dos formas: toda la factura a una sucursal, o línea por línea. Mueve el stock, que puede quedar en negativo como en la anulación (028 CA-003). Solo ADMINISTRADOR (403 para OPERADOR).
+> - Reestimá la 027 (ya no son 2 SP) y anotalo en el tablero. El sprint se estira, no se recorta.
+> - Antes que el Sprint 8, la 027 tiene prioridad: es lo único del 7 que quedaba sin escribir. Escribila mientras corren las suites: código y unitarias, y las PostgreSQL escritas como «falta correr». Si necesita esquema, es el script 18 y me pasás el bloque fish.
+> - La P7-02 sigue abierta (Javi no sabe lo de la nota de crédito): la 058 sigue bloqueada.
+> - Lo del #206 está bien como lo planteaste: merge de develop después de las suites.
+
+**Plan:**
+1. ESTADO: P7-01 cerrada con fecha (D-S7-26); 027 reestimada de 2 a 5 SP; P7-02 abierta. Proforma 027 v1.1 con los CA nuevos.
+2. Rama `feature/034-corregir-destino` desde `origin/develop` (pila D, aparte: no invalida la suite de la B que corre ahora).
+3. TDD: unitarias del caso de uso (rojo, verde). Después HTTP y PostgreSQL escritas, sin correr («falta correr»). Después la pantalla (rojo, verde).
+4. Sin esquema: la línea ya tiene `sucursal_id`, `stock` es por sucursal, y el bloqueo de la factura contra las notas existe (D-S6-22). No hay script 18.
+5. Push y PR en borrador.
+
+**Estado:** en curso
