@@ -381,6 +381,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
   - **058b** (`feature/194-alicuotas-nc`, sobre la 058a): `dc57311` rojo y `8d88da0` verde.
   - **058c** (`feature/194-alicuotas-pantallas`, sobre la 058b): `63378f5` rojo y `56a8046` verde. Frontend 431/431.
   - Queda abierta la **PS-06**: las percepciones de una devolución parcial.
+- **Avance 01/12/2026:** #209 NO APTO en ronda 1 (M14, `UltimoProveedorId` en la anulación con costo cambiado a mano); arreglo `63046ce`, suite 907/907 sobre ese HEAD, ronda 2 en curso. Santi mergea cada PR apenas queda APTO con su base en develop.
 
 ### 30/11/2026 · script 15 y D-S7-29
 
