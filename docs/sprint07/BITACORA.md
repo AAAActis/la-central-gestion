@@ -796,3 +796,52 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 5. Push y PR en borrador.
 
 **Estado:** en curso
+
+## 01/12/2026 11:06 · lector de la factura A de Fazio en la carga desde PDF (HU-FCO-05 / 029)
+
+**Instrucción recibida (verbatim; solo se enmascaran el nombre del PDF real, que lleva su número de comprobante, y las rutas personales):**
+> Background (from the session that started this one):
+> La Central Repuestos: sistema de gestión (.NET + Angular + PostgreSQL), repositorio público compartido por tres personas. El 01/12/2026, recorriendo el frontend contra lacentral_demo, Javi cargó una factura A de Fazio y la API no reconoció el formato. Es un hallazgo ya declarado en el ESTADO («no hay layout para la factura A de Fazio, solo el del presupuesto»), con un issue todavía sin abrir. Se trabaja aparte del rediseño del frontend.
+>
+> Task:
+> Agregá el lector de la factura A de Fazio a la carga de facturas de compra desde PDF (HU-FCO-05 / 029). Hoy la API responde «El sistema no reconoce el formato de este comprobante» porque ningún lector la reconoce.
+>
+> Dónde: `backend/LaCentral.UseCases/FacturasCompra/LayoutsPdf.cs` (hoy `LeerEtman`, `LeerFazio` —solo el presupuesto, encabezado «Remito P. Lista % Desc. P. Final Total»— y `LeerExpoyer`; un layout nuevo es un método más), `InterpretarFacturaPdfUseCase.cs`, y las pruebas de `backend/LaCentral.Tests/FacturasCompra/` (`PdfSintetico.cs`).
+>
+> Formato de la factura A, visto en un PDF real que tiene Javi en su carpeta Descargas (`[ruta y nombre enmascarados]`; leelo, no lo copies al repo):
+> - Encabezado de columnas: «Código Cant Remito Detalle IVA P.Lista Dto. Neto Total».
+> - Letra A; número «Factura Nº» con formato 0000-00000000; «Fecha» dd/mm/aaaa.
+> - Números en formato argentino (5.956,62).
+> - Cada línea: código del proveedor, cantidad, remito con su fecha (partido en dos renglones), detalle (puede seguir en varios renglones), IVA 21,00, precio de lista unitario, descuentos sucesivos combinados (28+10+5), neto unitario y total de línea.
+> - Después de la tabla: «Total N artículos.» y un pie con Subtotal, 21%, IIBB y Total.
+> - En el texto hay más de un CUIT: el del emisor aparece primero; el del cliente y el de «Vendida por cuenta y orden de» no son el del proveedor (el último es el de «cuenta y orden»).
+> El orden del texto que saca el extractor del backend (`backend/LaCentral.Api/Pdf/LectorTextoPdf.cs`) puede no coincidir con el visual: verificalo sobre el texto extraído antes de escribir las expresiones.
+>
+> Antes de implementar: revisá en `docs/sprint06/ESTADO.md` las reglas vigentes de proveedor, comprobante en negro (D-S6-17) y descuentos. La pantalla dice que la factura A se copia tal cual; confirmá con Javi si el costo sale de P.Lista con los tres descuentos o de la columna Neto. Si la regla de negocio no está escrita, preguntá.
+>
+> Restricciones: el repositorio es público: ningún CUIT, nombre de persona, cliente, domicilio ni número de comprobante real en código, pruebas, bitácora, commits o PR; usá datos sintéticos. Sin cambios de esquema. Seguí `CLAUDE.md` (bitácora, TDD, pruebas filtradas, Result<T>).
+>
+> Rama propia desde `origin/develop` actualizado. No mezclar con `feature/rediseño-frontend`. Commit, push y PR solo con OK de Javi.
+>
+> Hecho cuando: un PDF sintético con ese layout se interpreta (número, fecha, tipo A, líneas con cantidad, precio y tres descuentos, IIBB), lo que no se puede afirmar queda en ParaRevisar, el presupuesto de Fazio, ETMAN y Expoyer siguen pasando, y las pruebas que lo respaldan quedan anotadas.
+>
+> Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): [ruta enmascarada]
+
+**Plan:**
+1. Rama desde `origin/develop`, reglas vigentes y texto que saca el extractor del backend sobre el PDF real.
+2. Confirmar con Javi de dónde sale el costo.
+3. TDD: PDF sintético y pruebas en rojo, después `LeerFazioFacturaA` (verde), pruebas filtradas.
+
+**Estado:** en curso
+
+- Paso 1: rama `fix/fco-factura-a-fazio` desde `origin/develop` (`7d908f2`). Ningún PR abierto toca `LayoutsPdf.cs` ni `InterpretarFacturaPdfUseCase.cs`. El texto real se extrajo con `LectorTextoPdf` fuera del repo: cada línea de artículo sale en un renglón con sus importes; la fecha del remito y la continuación del detalle, en los siguientes. La fecha de «CAE … Vencimiento» no es la del pago.
+- Reglas escritas: D-S6-17 es solo del presupuesto (B); no hay regla de costo para la factura A de Fazio, ni de descuento por condición de venta. La frase «el A se copia tal cual» de la pantalla se refiere al número, no a los importes.
+
+**BLOQUEADO EN:** Javi · de dónde sale el costo de la línea (P.Lista con los tres descuentos, o la columna Neto), si el descuento de la condición de venta se propone como cuarto descuento, y OK para commitear en local.
+- 01/12/2026 · **Respuesta de Javi** (relevada por la sesión de origen): costo = **P.Lista con los tres descuentos**, **sin** el 5 % de la condición de venta, y **commits locales sin push**. La propuesta que vio incluía marcar la línea para revisar si ese cálculo no da la columna Neto. Sin OK para push ni PR. Sobre los centavos del redondeo no se decidió nada (queda como está). Paso 2 cerrado.
+- Paso 3, rojo: `fcbdb30`, `LecturaPdfTests` + `ProveedorYSucursalEnPdfTests`: `Con error:    22, Superado:    81, Total:   103`; las 22 nuevas, porque ningún lector reconocía el layout (15 «El layout no se reconoció», 5 «El sistema no reconoce el formato…», 2 referencias nulas sobre el lector ausente).
+- Paso 3, verde: `680da80` (`LeerFazioFacturaA`); las mismas dos clases: `Correctas! - Con error:     0, Superado:   103, Total:   103`. Filtro `FullyQualifiedName~FacturasCompra&Base!=PostgreSQL`: `Correctas! - Con error:     0, Superado:   251, Total:   251`.
+- PDF real por `LectorTextoPdf` y `LayoutsPdf`, fuera del repo (sin base ni caso de uso): tipo A, número y fecha leídos, 3 líneas con tres descuentos, IIBB 0,00, un solo CUIT, sucursal sugerida, nada para revisar.
+- Sin correr: suite completa (no hay PR), pruebas PostgreSQL (el cambio no toca persistencia), `verificador-tdd`, `auditor-persistencia` y el recorrido en `lacentral_demo`. `ESTADO.md` actualizado.
+
+**BLOQUEADO EN:** Javi · OK para push y PR.
