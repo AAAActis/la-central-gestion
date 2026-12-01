@@ -107,4 +107,19 @@ public class VincularFilaCatalogoUseCaseTests
         Assert.Equal(TipoError.Conflicto, resultado.Tipo);
         Assert.Contains("BOM-008", resultado.Error);
     }
+    // PS-02 (Santi, 29/11/2026): un código retirado no se vuelve a vincular, ni a otro artículo ni al mismo.
+    [Theory]
+    [InlineData(5)]
+    [InlineData(8)]
+    public async Task CodigoRetirado_EsConflicto_YNoVincula(int articuloDelRetiro)
+    {
+        _catalogo.Setup(c => c.VinculadoAAsync(3, "GN-100", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ArticuloVinculadoDto(articuloDelRetiro, "ART-X", "Bomba", Retirado: true));
+
+        var resultado = await Vincular();
+
+        Assert.Equal(TipoError.Conflicto, resultado.Tipo);
+        Assert.Contains("retirado", resultado.Error);
+        NoVincula();
+    }
 }

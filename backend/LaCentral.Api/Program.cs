@@ -86,6 +86,7 @@ builder.Services.AddScoped<BuscarCandidatosUseCase>();
 builder.Services.AddScoped<ICatalogoVinculacionRepositorio, CatalogoVinculacionRepositorio>();
 builder.Services.AddScoped<VincularFilaCatalogoUseCase>();
 builder.Services.AddScoped<CrearYVincularArticuloUseCase>();
+builder.Services.AddScoped<DesvincularCodigoUseCase>();
 
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

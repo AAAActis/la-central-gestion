@@ -149,4 +149,58 @@ describe('Vinculacion · HU-CMP-06 (053)', () => {
 
     expect(raiz().querySelector('tr[data-id="1"] .vinculada')?.textContent).toContain('LC-000031');
   });
+
+  const botonDesvincular = (id: number) => raiz().querySelector<HTMLButtonElement>(`tr[data-id="${id}"] button.desvincular`);
+  const vinculadaA8 = { id: 8, codigoInterno: 'ART-008', nombre: 'Otra' };
+
+  it('054b CA7: Desvincular manda proveedor y código a la API y, si se borró, la fila queda sin vincular', () => {
+    buscar('bomba', sinMensaje([fila(1, null, vinculadaA8)]));
+
+    botonDesvincular(1)!.click();
+    const pedido = servidor.expectOne(r => r.url === '/api/catalogo/vinculaciones');
+    expect(pedido.request.method).toBe('DELETE');
+    expect(pedido.request.params.get('proveedorId')).toBe('7');
+    expect(pedido.request.params.get('codigo')).toBe('C-1');
+    expect(botonDesvincular(1)!.disabled).toBeFalse();
+    fixture.detectChanges();
+    expect(botonDesvincular(1)!.disabled).toBeTrue();
+    pedido.flush({ articuloId: 8, proveedorId: 7, codigo: 'C-1', retirado: false });
+    fixture.detectChanges();
+
+    expect(raiz().querySelector('tr[data-id="1"] .vinculada')).toBeNull();
+    expect(botonVincular(1)).not.toBeNull();
+  });
+
+  it('054b CA8: si el código figura en facturas, la fila dice que quedó retirado y no ofrece vincularlo', () => {
+    buscar('bomba', sinMensaje([fila(1, null, vinculadaA8)]));
+
+    botonDesvincular(1)!.click();
+    servidor.expectOne(r => r.url === '/api/catalogo/vinculaciones')
+      .flush({ articuloId: 8, proveedorId: 7, codigo: 'C-1', retirado: true });
+    fixture.detectChanges();
+
+    expect(raiz().querySelector('tr[data-id="1"] .retirado')).not.toBeNull();
+    expect(botonVincular(1)).toBeNull();
+    expect(botonDesvincular(1)).toBeNull();
+  });
+
+  it('054b PS-02: una fila con el código ya retirado lo dice y no ofrece vincular ni desvincular', () => {
+    buscar('bomba', sinMensaje([fila(1, null, { ...vinculadaA8, retirado: true })]));
+
+    expect(raiz().querySelector('tr[data-id="1"] .retirado')).not.toBeNull();
+    expect(botonVincular(1)).toBeNull();
+    expect(botonDesvincular(1)).toBeNull();
+  });
+
+  it('054b: si la API rechaza desvincular, muestra lo que dice y la fila sigue vinculada', () => {
+    buscar('bomba', sinMensaje([fila(1, null, vinculadaA8)]));
+
+    botonDesvincular(1)!.click();
+    servidor.expectOne(r => r.url === '/api/catalogo/vinculaciones').flush(
+      { detail: 'El código C-1 de este proveedor ya no está vinculado: otro lo desvinculó.' }, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+
+    expect(raiz().querySelector('[role="alert"]')?.textContent).toContain('otro lo desvinculó');
+    expect(raiz().querySelector('tr[data-id="1"] .vinculada')).not.toBeNull();
+  });
 });

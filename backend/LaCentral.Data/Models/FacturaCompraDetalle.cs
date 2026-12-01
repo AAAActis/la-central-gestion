@@ -45,6 +45,11 @@ public partial class FacturaCompraDetalle
     /// </summary>
     public bool CostoPrevioGuardado { get; set; }
 
+    /// <summary>
+    /// Código del proveedor con que se compró la línea, normalizado como en articulo_codigo_alternativo (054 CA7/CA8, 29/11/2026). NULL en las líneas de antes del 17 y en las cargadas sin código.
+    /// </summary>
+    public string? CodigoProveedor { get; set; }
+
     public virtual Articulo Articulo { get; set; } = null!;
 
     public virtual FacturaCompra FacturaCompra { get; set; } = null!;
