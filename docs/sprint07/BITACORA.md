@@ -911,3 +911,25 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 
 - 01/12 12:16 · Commits `98c09b1` y `c4c85e8`; sobre `c4c85e8` la suite de frontend dio `TOTAL: 443 SUCCESS`; push y PR #219 en borrador contra `develop`.
 - Quedó abierto: `verificador-tdd`, review y merge, Firefox y Safari, favicon, `fondo-hex.jpg`. Este commit solo toca la bitácora.
+
+## 01/12/2026 12:41 · correr los verificadores del #219 y del #220
+
+**Instrucción recibida (verbatim):**
+> coordiná con la otra sesión y corré los verificadores
+
+**Plan:**
+1. Leer las reglas de aislamiento y coordinar con la sesión de la factura A de Fazio.
+2. Quitar los worktrees sin perder nada (R1), anotando cómo restaurarlos.
+3. `verificador-tdd` sobre el #219; `verificador-tdd` y `auditor-persistencia` sobre el #220, de a uno.
+4. Restaurar los worktrees y anotar los resultados.
+
+**Estado:** en curso
+- 01/12 12:44 · Datos para restaurar: `.claude/worktrees/frontend-f0e8b2` en `feature/rediseño-frontend` (0cfbcf0); `.claude/worktrees/vigilant-mayer-93b622` en `fix/fco-factura-a-fazio` (7e003a0). Copiados fuera del repo los dos `settings.local.json`. Se pierden y se regeneran: `node_modules`, `bin`, `obj`, `graphify-out`.
+- Pedidos a la sesión de Fazio los datos del #220 y que no use su worktree. No se quitó nada.
+- **BLOQUEADO EN:** Javi cierra `ng serve` (4200) y la API (5181), que corren desde este worktree, y autoriza pasar esta sesión a la carpeta principal; y la respuesta de la sesión de Fazio.
+- 01/12 12:45 · La sesión de Fazio contesta: #220 en `7e003a0`, limpio y subido; no corre verificadores ni escribe en su worktree. Suite del backend sobre `50eb81b`: «Con error! - Con error:     2, Superado:   918, Omitido:     0, Total:   920, Duración: 20 m 49 s - LaCentral.Tests.dll (net10.0)» (las 2 son las que corrige el #217). Después de `50eb81b` solo hay documentación: se verificará `7d908f2..50eb81b` y se declara el commit excluido.
+- **BLOQUEADO EN:** Javi cierra los dos servidores y autoriza mover la sesión y quitar los worktrees.
+- 01/12 12:47 · Javi autoriza («Sí, te autorizo») mover esta sesión y quitar los worktrees. `git worktree remove` sobre el de Fazio dio «Permission denied» al borrar la carpeta (la otra sesión la tiene como directorio): quedó desregistrado y vacío. Se restauró en la misma ruta en `7e003a0`, limpio, con su `settings.local.json`. No se tocó este worktree ni la carpeta principal; no se corrió ningún verificador.
+- **BLOQUEADO EN:** OK de Javi para archivar la sesión de Fazio, que libera su worktree.
+- 01/12 12:50 · Javi autoriza archivar la sesión de Fazio («Sí, archivala»). Archivada; su worktree seguía registrado y, ya liberado, `git worktree remove` sin `--force` lo quitó (exit 0). Rama `fix/fco-factura-a-fazio` en `7e003a0`, subida.
+- Sigue: mover esta sesión a la carpeta principal, quitar este worktree sin `--force` y correr de a uno: `verificador-tdd` del #219 (`7d908f2..c4c85e8`, 443/443 sobre `c4c85e8`; los commits posteriores son solo bitácora), `verificador-tdd` y `auditor-persistencia` del #220 (`7d908f2..50eb81b`, 918/920 sobre `50eb81b`). Antes de las del backend, comprobar que el rol de `LACENTRAL_TEST_PG` sea `lacentral_tests` o `lacentral_javi`. Después: restaurar con `git worktree add` y `npm ci`.
