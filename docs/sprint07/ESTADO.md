@@ -389,6 +389,10 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 - **#211 APTO** (ronda 2 + auditor, 01/12), suite 941/941 sobre `fde4dcf`: listo cuando el #210 esté en develop.
 - **#212 APTO** (ronda 2 + auditor, 01/12), suite 971/971 sobre `323e32f`: listo cuando #210 y #211 estén en develop.
 - **Deuda C7-08 (auditor #212, 01/12):** carrera en desvincular (consulta y DELETE en dos sentencias; ya declarado shortcut); la ficha del artículo muestra los códigos retirados sin marca; `RetirarCodigoAsync` (HU-ART-03) puede borrar físicamente una fila retirada. Lo decide el equipo.
+- **Merges de Santi, 01/12/2026 (merge commit):** #209, #210 y #213 en develop (`97b7ed8`). El #213 tuvo un conflicto en `Program.cs`, que se resolvió en GitHub.
+  - **Ojo:** el #211 y el #212 se mergearon en sus bases apiladas, no en develop. El #211 entró en `feature/126-candidatos-vinculacion` (`2a6d82a`) y el #212 en `feature/127-vincular` (`3ca2e53`). Para llevarlos a develop hace falta un PR `feature/127-vincular → develop`.
+  - El 17 va a la real recién cuando ese PR esté en develop.
+- **#214:** retargeteado a develop, frontend 437/437 sobre `6a233f6`. Listo para mergear.
 - **Deuda C7-07 (auditor #209, 01/12):** el costo previo se lee sin `FOR UPDATE` (`FacturaCompraRepositorio.cs:46-49`): dos facturas simultáneas del mismo artículo guardan el mismo costo previo, y anular la segunda pierde el costo de la primera. La anulación lee y escribe el costo en dos sentencias. Sin prueba de concurrencia. Lo decide el equipo.
 - **Limpieza pendiente:** 3 esquemas `pr110_test_*` huérfanos en `lacentral_test` (sin conexiones), de corridas viejas.
 
