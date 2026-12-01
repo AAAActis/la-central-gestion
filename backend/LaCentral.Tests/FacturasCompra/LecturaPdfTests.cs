@@ -418,8 +418,36 @@ public class LecturaPdfTests
     }
 
     [Fact]
-    public void FazioA_UnCentavoDeRedondeoEnElSubtotal_NoSeRevisa()
-        => Assert.Empty(Leer(PdfSintetico.FacturaAFazio(subtotal: "9.555,99", total: "11.663,25")).ParaRevisar);
+    public void FazioA_SinElCodigoDeComprobante_NoAdivinaElTipo_YLoMarcaParaRevisar()
+    {
+        var renglones = Renglones(PdfSintetico.FacturaAFazio()).Where(r => !r.StartsWith("Codigo no")).ToList();
+
+        var leido = LayoutsPdf.Leer(renglones)!;
+
+        Assert.Null(leido.TipoComprobante);
+        Assert.Equal(["tipoComprobante"], leido.ParaRevisar);
+    }
+
+    // Con tres líneas, el redondeo admite hasta 0,02 (medio centavo por línea y el del propio Subtotal).
+    [Theory]
+    [InlineData("9.556,00", "11.663,26", false)]
+    [InlineData("9.556,01", "11.663,27", true)]
+    public void FazioA_ElRedondeoDelSubtotal_SeAdmiteHastaMedioCentavoPorLineaMasUno(string subtotal, string total, bool seRevisa)
+        => Assert.Equal(seRevisa ? 3 : 0, Leer(PdfSintetico.FacturaAFazio(subtotal: subtotal, total: total)).ParaRevisar.Count);
+
+    [Fact]
+    public void FazioA_ElNetoSeRedondeaAlejandoseDeCero_ComoElCostoDelSistema()
+    {
+        // 200,05 × 0,90 = 180,045: la columna Neto dice 180,05.
+        var renglones = Renglones(PdfSintetico.FacturaAFazio())
+            .Select(r => r.Replace("200,00 10 180,00 360,00", "200,05 10 180,05 360,09")
+                .Replace("9.555,98 2.006,76 100,50 $ 11.663,24", "9.556,07 2.006,76 100,50 $ 11.663,33")).ToList();
+
+        var leido = LayoutsPdf.Leer(renglones)!;
+
+        Assert.Equal(200.05m, leido.Lineas[2].PrecioUnitario);
+        Assert.Empty(leido.ParaRevisar);
+    }
 
     [Fact]
     public void FazioA_UnaPercepcionDeIibbEnCero_SeLeeComoCero()
