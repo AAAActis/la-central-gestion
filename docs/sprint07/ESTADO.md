@@ -385,6 +385,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 - **#209 APTO** (verificador ronda 2 + auditor, 01/12), suite 907/907 sobre `63046ce`: listo para mergear.
 - **#213 APTO** (verificador ronda 2 + auditor, 01/12), suite 910/910 sobre `4f225a7`: listo para mergear. #214 (solo frontend) detrás.
 - **#215 APTO** (verificador + auditor, 01/12), suite 897/897 y frontend 416/416 sobre `7e6baa2`: listo cuando el #209 esté en develop.
+- **#210:** NO APTO ronda 1 (5 mutaciones), arreglo `3da9e89`, suite 919/919 sobre ese HEAD, ronda 2 en curso.
 - **Deuda C7-07 (auditor #209, 01/12):** el costo previo se lee sin `FOR UPDATE` (`FacturaCompraRepositorio.cs:46-49`): dos facturas simultáneas del mismo artículo guardan el mismo costo previo, y anular la segunda pierde el costo de la primera. La anulación lee y escribe el costo en dos sentencias. Sin prueba de concurrencia. Lo decide el equipo.
 - **Limpieza pendiente:** 3 esquemas `pr110_test_*` huérfanos en `lacentral_test` (sin conexiones), de corridas viejas.
 
