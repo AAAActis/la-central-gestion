@@ -796,3 +796,115 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 5. Push y PR en borrador.
 
 **Estado:** en curso
+
+## 01/12/2026 09:44 · rama para el rediseño del frontend
+
+**Instrucción recibida (verbatim):**
+> git status
+> git checkout develop
+> git pull
+> git checkout -b feature/rediseño-frontend
+
+**Plan:**
+1. Correr los cuatro comandos desde el worktree `frontend-f0e8b2`.
+
+**Estado:** terminada
+
+- Árbol limpio; `develop` por fast-forward a `7d908f2`; rama `feature/rediseño-frontend` creada desde ahí, sin push.
+- Esta bitácora se escribió después de los comandos, para que quedara en la rama nueva y no ensuciara el checkout.
+- Quedó abierto: el alcance del rediseño no está definido.
+
+## 01/12/2026 09:46 · rediseño «Mostrador» del frontend, claro y oscuro
+
+**Instrucción recibida (verbatim):**
+> Implementá el rediseño «Mostrador» siguiendo:
+> docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md
+>
+> Usá las imágenes adjuntas y el frontend actual como referencia visual.
+> Revisá las instrucciones del repositorio antes de editar.
+>
+> Completá el rediseño de todas las pantallas existentes,
+> conservando sus funciones y reglas. No modifiques el backend.
+> No hagas commit, push ni despliegue.
+>
+> Que tenga version clara y oscura.
+
+Adjunto: una sola imagen (logo «Repuestos La Central» sobre panal). Los mockups que menciona la spec no llegaron.
+El spec está sin versionar en el checkout principal (no en esta rama).
+
+**Plan:**
+1. Reconocimiento: graphify, inventario de pantallas y línea base de pruebas y build.
+2. Tokens (claro y oscuro), marco con menú lateral y panel móvil, logo, selector de tema.
+3. Componentes compartidos.
+4. Pantallas: artículos, terceros, facturas, notas de crédito, listados, acceso.
+5. Pruebas, build, recorrido visual en los anchos de la spec, graphify update.
+6. SISTEMA-VISUAL.md y ESTADO.md. Sin commit ni push.
+
+**Estado:** terminada
+
+- Línea base sobre `7d908f2` (01/12): `ng test` ChromeHeadless `TOTAL: 420 SUCCESS`; `ng build` completa, inicial 494.68 kB.
+- Decisiones: un solo `<nav>` dentro de un `<dialog>` nativo (menú fijo desde 1200 px, panel modal debajo); tema por atributo `data-tema`, con el del sistema como valor inicial; logo provisorio (la imagen adjunta es la pieza compuesta que la spec prohíbe usar como logo); foco al `h1` después de navegar desde el panel.
+
+## 01/12/2026 10:17 · rediseño «Mostrador»: resultado
+
+- Implementado en el árbol de trabajo sobre `7d908f2`, sin commit ni push: tokens claro y oscuro, menú lateral y panel móvil, `diseno/tema.ts`, listado, formularios y las siete pantallas más el acceso. Backend sin cambios.
+- `ng test` ChromeHeadless: `TOTAL: 441 SUCCESS` (base 420). Pruebas reescritas por cambio pedido: la marca del módulo activo (antes raya inferior) y la ubicación de «Nuevo artículo».
+- `ng build` completa con advertencia: inicial 508 kB, presupuesto 500 kB.
+- Recorrido en Chrome headless contra una API inventada en memoria (sin base): 112 combinaciones sin desborde, sin botones cortados y con un solo h1; sin excepciones.
+- Inventario de plantillas contra HEAD (413 elementos: campos, acciones, condiciones, enlaces, botones): ninguno quitado.
+- Documentación: SISTEMA-VISUAL.md, ESTADO.md, README de `app/`; spec copiado a `docs/diseno/`. `graphify update .` hecho.
+- Quedó abierto: recorrido contra `lacentral_demo`, Firefox y Safari, logo definitivo, `public/fondo-hex.jpg` (no está en el repo), mockups que la spec menciona y no llegaron.
+- 01/12 10:27 · «Dar de baja» (artículos y terceros) pasa a `peligro-borde` (SISTEMA-VISUAL §7). Sobre el árbol final: `TOTAL: 441 SUCCESS`, build 508.20 kB con la misma advertencia, recorrido 112 sin problemas. Javi preguntó qué reglas se puso el asistente solo: se responde en la entrega.
+- **BLOQUEADO EN:** aprobación de Javi de las normas agregadas a SISTEMA-VISUAL.md y recorrido DoD 10 contra `lacentral_demo`.
+- 01/12 10:37 · Javi aprueba las seis normas agregadas a SISTEMA-VISUAL.md («Sí, las apruebo»); queda anotado en el documento.
+- **BLOQUEADO EN:** recorrido DoD 10 del rediseño contra `lacentral_demo` (depende de Javi).
+
+## 01/12/2026 10:45 · recorrido DoD 10 del rediseño contra lacentral_demo
+
+**Instrucción recibida (verbatim):**
+> Sí, pude ingresar
+
+**Plan:**
+1. Javi recorre las pantallas solo con consultas (frontend y API levantados desde el worktree) y reporta.
+2. Anotar el resultado y corregir lo que sea del rediseño.
+
+**Estado:** terminada
+
+- Ingreso correcto (reportado por Javi; el asistente no vio la pantalla).
+- **BLOQUEADO EN:** el resultado del recorrido (depende de Javi).
+- 01/12 11:00 · Factura de compra, carga de PDF, tema oscuro (captura de Javi): «El sistema no reconoce el formato de este comprobante». El mensaje sale del backend (`InterpretarFacturaPdfUseCase.cs:34`) cuando ningún lector reconoce el texto (ETMAN, Fazio presupuesto, Expoyer). El rediseño no toca backend ni `api.ts`. El aviso se ve bien. Falta saber qué PDF era.
+- **BLOQUEADO EN:** qué PDF era y el resto del recorrido (depende de Javi).
+- 01/12 11:01 · Javi adjunta el PDF: factura A de Fazio. Su encabezado de columnas («Código Cant Remito Detalle IVA P.Lista Dto. Neto Total») no es el del presupuesto que reconoce `LeerFazio`, así que el aviso es el esperado (hallazgo ya declarado). No es del rediseño. El PDF no se copia al repo.
+- **BLOQUEADO EN:** el resto del recorrido (depende de Javi).
+- 01/12 11:02 · Javi, a «¿Te dio ese total y funcionaron las demás pantallas?»: «Sí, todo bien». Reportado por Javi; el asistente no vio la pantalla (solo la captura del aviso del PDF). Contra `lacentral_demo`, frontend de esta rama sin commit.
+- Quedó abierto: commit y PR (sin pedir todavía), Firefox y Safari, logo definitivo, `fondo-hex.jpg`, lector de la factura A de Fazio (sesión aparte).
+
+## 01/12/2026 11:03 · logo original en lugar de la marca provisoria
+
+**Instrucción recibida (verbatim):**
+> para el frontend tambien me gustaria que cambiemos el logo hoy aparce asi en todos lados, pero el original es la segunda imagen, que tiene el panla de fonod
+
+(Dos adjuntos: la marca provisoria y la pieza original con panal.)
+
+**Plan:**
+1. Recortar el logo de la pieza original (píxeles del original, sin redibujar).
+2. `diseno/marca.ts` pasa a usar esa imagen.
+3. Pruebas, capturas, SISTEMA-VISUAL.md.
+
+**Estado:** terminada
+- 01/12 11:10 · Logo original puesto en `diseno/marca.ts` (`public/logo-la-central.png`, recorte de la pieza con panal; se quita la fuente itálica que solo usaba la marca anterior). Sobre el árbol final: `TOTAL: 443 SUCCESS`, build 507.42 kB con la advertencia de siempre, recorrido 112 sin problemas.
+- Quedó abierto: commit (sin respuesta), favicon (sigue el anterior), `fondo-hex.jpg`, Firefox y Safari.
+- 01/12 12:13 · Javi pregunta qué le falta al rediseño (autorizó push y PR solo a la rama de Fazio).
+- **BLOQUEADO EN:** OK de Javi para commit, push y PR del rediseño.
+
+## 01/12/2026 12:15 · commit, push y PR del rediseño
+
+**Instrucción recibida (verbatim):**
+> sí, hacé commit, push y PR
+
+**Plan:**
+1. Traer `develop` y revisar que no entren datos sensibles.
+2. ESTADO, commits y suite de frontend sobre el último commit.
+3. Push y PR en borrador contra `develop`.
+
+**Estado:** en curso
