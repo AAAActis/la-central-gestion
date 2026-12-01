@@ -954,3 +954,4 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - **#211 arreglo ronda 1:** `fde4dcf` (solo tests): carrera CA6 contra la base en el repositorio, D2 (mismo código en otro proveedor) y CA9 (proveedor de baja) por HTTP. Cada mutación da rojo por aserción; sin ellas 10/10. Suite completa sobre `fde4dcf`: `Correctas! - Con error: 0, Superado: 941, Omitido: 0, Total: 941, Duración: 8 m 17 s`. Ronda 2 lanzada, alcance `fde4dcf`.
 - **#211 ronda 2 (alcance `fde4dcf`): verificador-tdd APTO.** Las 3 mueren por aserción (:234, :198 y :214). `auditor-persistencia` del #211 lanzado.
 - **#211 auditor-persistencia: APTO.** Listo cuando el #210 esté en develop. Sigue el #212: merge del #211 y suites.
+- **#212:** merge del #211 (`fde4dcf`) → `d046d11`, pusheado. Suites sobre `d046d11`: backend `Correctas! - Con error: 0, Superado: 970, Omitido: 0, Total: 970, Duración: 8 m 45 s`; frontend `TOTAL: 435 SUCCESS`. `verificador-tdd` del #212 lanzado.
