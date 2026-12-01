@@ -6,6 +6,7 @@ using LaCentral.UseCases;
 using LaCentral.UseCases.Articulos;
 using LaCentral.UseCases.Catalogo;
 using LaCentral.UseCases.Clientes;
+using LaCentral.UseCases.Comparador;
 using LaCentral.UseCases.FacturasCompra;
 using LaCentral.UseCases.NotasCreditoCompra;
 using LaCentral.UseCases.Proveedores;
@@ -78,6 +79,8 @@ builder.Services.AddScoped<ConsultarNotasCreditoCompraUseCase>();
 builder.Services.AddScoped<InterpretarFacturaPdfUseCase>();
 builder.Services.AddScoped<InterpretarNotaCreditoPdfUseCase>();
 builder.Services.AddScoped<ILectorTextoPdf, LaCentral.Api.Pdf.LectorTextoPdf>();
+builder.Services.AddScoped<IComparadorRepositorio, ComparadorRepositorio>();
+builder.Services.AddScoped<ObtenerComparadorUseCase>();
 // 053 · D-S7-11: el umbral de parecido es configurable (Catalogo:UmbralParecido); 0,3 por defecto.
 builder.Services.AddSingleton(sp => new OpcionesCandidatos(
     sp.GetRequiredService<IConfiguration>().GetValue("Catalogo:UmbralParecido", 0.3)));
