@@ -849,3 +849,25 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - `caf28c4`: sale el anclaje `(?m)^` de la fecha de emisión, que no protegía nada. Filtro de `FacturasCompra`, `NotasCreditoCompra` y `NotaCreditoPdf` sin PostgreSQL: `Correctas! - Con error:     0, Superado:   329, Total:   329`. Las pruebas PostgreSQL que usan `PdfSintetico` quedan para la suite completa.
 - Regla del costo registrada como **D-S7-32** en el `ESTADO`, bajo «PRÓXIMA SESIÓN» (el último número en las ramas era D-S7-31).
 - Para el PR: los verificadores abortan (R1) si hay worktrees además del principal; hoy hay dos (este y el del rediseño del frontend). Lo ordena Javi.
+
+## 01/12/2026 12:13 · push y PR del lector de la factura A de Fazio
+
+**Instrucción recibida (verbatim):**
+> Sí, preparar el PR
+
+Responde a «¿Autorizás el push y el PR?» sobre la rama `fix/fco-factura-a-fazio`.
+
+**Plan:**
+1. `fetch` y comparación con `origin/develop`.
+2. Suite completa sobre el último commit con código.
+3. Verificadores, o declararlos pendientes.
+4. `ESTADO` y bitácora, push, PR contra `develop`.
+
+**Estado:** en curso
+
+- Paso 1: `origin/develop` sin commits nuevos (`7d908f2`). `LACENTRAL_TEST_PG` usa el rol `lacentral_javi`, contra `lacentral_test`.
+- Paso 3: los dos verificadores abortan (R1) si existe un worktree además del principal. Hay dos: el de esta sesión y el del rediseño del frontend, que está en uso; no se saca ninguno. **No se corren**: quedan pendientes y declarados en el PR.
+- Paso 2: suite completa del backend sobre `50eb81b` (12:13–12:35): build `--no-incremental` 0 advertencias, 0 errores; `Con error! - Con error:     2, Superado:   918, Omitido:     0, Total:   920, Duración: 20 m 49 s`. Fallan `CrearArticuloPostgreSqlTests.CodigoDeOtroArticulo_ConflictoInformandoCual` y `ArticulosApiPostgreSqlTests.Post_CodigoDeOtroArticulo_409InformandoCual`: rojas en `develop` desde el #208, las corrige el #217 (abierto). Filtradas: `Con error:     2, Total:     2`. No se arreglan acá.
+- Paso 4: `ESTADO` actualizado; push y PR en borrador contra `develop`, a continuación.
+
+**BLOQUEADO EN:** Javi · sacar los worktrees para correr los verificadores, y el recorrido en `lacentral_demo`.
