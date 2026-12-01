@@ -16,15 +16,12 @@ namespace LaCentral.Tests.FacturasCompra;
 /// <summary>
 /// 028 CA-002 (v1.2) y 016 CA-004 (v1.1) · D-S7-03 contra PostgreSQL real: el registro guarda el costo
 /// previo en la línea y la anulación lo devuelve, con el caso de uso y los repositorios de producción.
-/// La regla en sí está en CostoAlAnularTests. FALTA CORRER: necesitan el 13 aplicado en public de
-/// lacentral_test (columnas costo_previo y costo_previo_guardado) y el cableado del repositorio, que va
-/// con el re-scaffold del 13. Hasta entonces fallan con 42703 (columna inexistente).
+/// La regla en sí está en CostoAlAnularTests.
 /// </summary>
 [Trait("Proveedor", "PostgreSQL")]
 [Trait("Base", "PostgreSQL")]
 public class CostoPrevioPostgreSqlTests
 {
-    private const string ClaveJefa = "clave-de-la-jefa";
     private readonly ITestOutputHelper _salida;
     public CostoPrevioPostgreSqlTests(ITestOutputHelper salida) => _salida = salida;
 
@@ -40,7 +37,7 @@ public class CostoPrevioPostgreSqlTests
             s1 = await contexto.Sucursal.OrderBy(s => s.Id).Select(s => s.Id).FirstAsync();
             var jefa = new Usuario
             {
-                NombreUsuario = "jefa.d-s7-03", HashContrasena = new ServicioHash().HashearClave(ClaveJefa),
+                NombreUsuario = "jefa.d-s7-03", HashContrasena = new ServicioHash().HashearClave("clave"),
                 RolId = await contexto.Rol.Where(r => r.Nombre == "ADMINISTRADOR").Select(r => r.Id).SingleAsync(),
                 SucursalId = s1, Activo = true
             };
@@ -68,7 +65,7 @@ public class CostoPrevioPostgreSqlTests
         return sesion;
     }
 
-    private static async Task AnularAsync(Escenario e)
+    private static async Task AnularAsync(Escenario e, int? factura = null)
     {
         await using var c = e.Fixture.CrearContexto();
         // D-S7-04 (#195): anula un ADMINISTRADOR solo; la sesión es la de la jefa.
@@ -77,7 +74,7 @@ public class CostoPrevioPostgreSqlTests
         sesion.SetupGet(s => s.EsAdministrador).Returns(true);
         var resultado = await new AnularFacturaCompraUseCase(new FacturaCompraRepositorio(c), new UnidadDeTrabajo(c), sesion.Object,
                 new CalcularPreciosArticuloUseCase(new ArticuloRepositorio(c)), new NotaCreditoCompraRepositorio(c))
-            .EjecutarAsync(e.F1, new AnularFacturaCompraRequest("Cargada dos veces"));
+            .EjecutarAsync(factura ?? e.F1, new AnularFacturaCompraRequest("Cargada dos veces"));
         Assert.True(resultado.IsSuccess, resultado.Error);
     }
 
@@ -123,6 +120,41 @@ public class CostoPrevioPostgreSqlTests
         await AnularAsync(e);
 
         Assert.Equal(130m, await CostoAsync(e));
+    }
+
+    [PostgreSqlFact]
+    public async Task CA002_Anular_SiDespuesSeCambioAMano_ConservaElCostoYVuelveAlProveedorAnterior()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+        int p2;
+        await using (var c = fixture.CrearContexto())
+        {
+            var proveedor = new Proveedor { Codigo = "PRV-CP2", RazonSocial = "Segundo proveedor costo previo", Activo = true };
+            c.Add(proveedor);
+            await c.SaveChangesAsync();
+            p2 = proveedor.Id;
+        }
+        int f2;
+        await using (var c = fixture.CrearContexto())
+        {
+            var registro = await new RegistrarFacturaCompraUseCase(new FacturaCompraRepositorio(c), new ProveedorRepositorio(c),
+                    new ArticuloRepositorio(c), new UnidadDeTrabajo(c), Sesion(e).Object, new CalcularPreciosArticuloUseCase(new ArticuloRepositorio(c)))
+                .EjecutarAsync(new RegistrarFacturaCompraRequest(p2, "A-0001-00000078", new DateOnly(2026, 10, 2), null, 0m, 0m, 0m, 0m,
+                    [new LineaFacturaCompraRequest(e.X, e.S1, 1m, 120m, 0m)], TipoComprobante: "A"));
+            Assert.True(registro.IsSuccess, registro.Error);
+            f2 = registro.Value.Id;
+        }
+        await using (var c = fixture.CrearContexto())
+            await c.Articulo.Where(a => a.Id == e.X).ExecuteUpdateAsync(s => s.SetProperty(a => a.PrecioCosto, 130m));
+
+        await AnularAsync(e, f2);
+
+        await using var lectura = fixture.CrearContexto();
+        var articulo = await lectura.Articulo.AsNoTracking().Where(a => a.Id == e.X)
+            .Select(a => new { a.PrecioCosto, a.UltimoProveedorId }).SingleAsync();
+        Assert.Equal(130m, articulo.PrecioCosto);
+        Assert.Equal(e.P1, articulo.UltimoProveedorId);
     }
 
     private sealed record LineaCostoPrevio(decimal? CostoPrevio, bool Guardado);

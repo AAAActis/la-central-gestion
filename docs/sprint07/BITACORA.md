@@ -662,6 +662,17 @@ Sin merge.
 **Estado:** en curso
 - 2) Factura de venta: HU-FVE-01 (021, #28), en el Sprint 8 según `docs/PLAN-SPRINTS-6-7-8.md` y `docs/historias/INDICE.md`. Pedido de compra: no figura en ninguna proforma, ni en el índice, ni en el plan (grep de «pedido» en `docs/`). Se le avisa a Santi; la mitad del CA4 de la 054 queda NO verificada hasta que exista su HU.
 
+## 27/11/2026 · Comparador desde develop (030 API y 050 pantalla)
+
+La instrucción verbatim está en el bloque «27/11/2026 18:40 · Retomar el Sprint 7…» de la bitácora de `feature/127-vincular`. Este es el rastro del punto 5 de esa cola.
+
+**Estado:** en curso
+- D-S7-20: el comparador sale de la pila del 16. `feature/030-comparador-api` desde `origin/develop` (`80ede7a`) con `02b91f3` → `80923b7` (rojo) y `2613307` → `441b4a4` (producción), por cherry-pick sin conflictos. Build 0 errores, 0 advertencias; `Comparador&Base!=PostgreSQL`: `Correctas! - Con error: 0, Superado: 8, Total: 8`.
+- `feature/050-comparador-pantalla` sobre la anterior, con `cc1a4b6`, `430a603` y `6b3d522` (`173a979`, `a9f83d6`, `83a1644`). Frontend completo: `TOTAL: 427 SUCCESS` (solo Chromium).
+- **Falta:** `ComparadorApiPostgreSqlTests` (3), en rojo sobre el commit de prueba y en verde; suite completa; PR y verificadores. Nada contra la base de 21:00 a 24:00 (franja de Javi).
+- `ComparadorApiPostgreSqlTests` (3), rojo sobre `80923b7` (20:29): `Con error! - Con error:     3, Superado:     0, Omitido:     0, Total:     3`, por aserción (`Collections differ`, filas esperadas y `Actual: []`; mensaje esperado y `Actual: null`). Verde sobre `9a39ec9` (20:32): `Correctas! - Con error:     0, Superado:     3, Omitido:     0, Total:     3, Duración: 1 m 13 s`.
+- **Falta:** suite completa (unos 28 min; no entra antes de las 21:00, franja de Javi hasta las 24:00), push, PR y verificadores. Borrador del cuerpo del PR en el scratchpad de la sesión del 27/11.
+- 27/11/2026 noche: lo de esta rama está registrado en el bloque «27/11/2026 20:40 · Franja de Javi» de `feature/127-vincular`, y lo que falta correr, en el ESTADO («27/11/2026 noche»).
 ## 27/11/2026 · #202: merge de develop, suite y auditor
 
 La instrucción verbatim está en el bloque «27/11/2026 18:40 · Retomar el Sprint 7…» de la bitácora de `feature/127-vincular`. Este es el rastro del punto 1 de esa cola en `feature/s7-script-13`.
