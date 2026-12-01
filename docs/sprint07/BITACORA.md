@@ -907,4 +907,7 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 2. ESTADO, commits y suite de frontend sobre el último commit.
 3. Push y PR en borrador contra `develop`.
 
-**Estado:** en curso
+**Estado:** terminada
+
+- 01/12 12:16 · Commits `98c09b1` y `c4c85e8`; sobre `c4c85e8` la suite de frontend dio `TOTAL: 443 SUCCESS`; push y PR #219 en borrador contra `develop`.
+- Quedó abierto: `verificador-tdd`, review y merge, Firefox y Safari, favicon, `fondo-hex.jpg`. Este commit solo toca la bitácora.
