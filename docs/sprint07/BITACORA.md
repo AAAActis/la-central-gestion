@@ -936,3 +936,4 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 
 **Estado:** en curso
 - Por ahora ninguno listo: #213 tiene `verificador-tdd` APTO pero le falta el `auditor-persistencia` (toca backend).
+- **verificador-tdd #209: NO APTO, ronda 1.** Sobrevive M14: `FacturaCompraRepositorio.cs:220` (rama `else` de `CambiaCosto`) escribiendo `UltimoProveedorId = null`. Caso alcanzable: costo cambiado a mano después de la factura y registro anterior válido de otro proveedor. Suite completa sobre `c96bcaa`: 901/906, 5 fallos por timeout de base saturada (fuera del diff, pasan filtrados 6/6); no cuenta como verde. Arreglo: test PostgreSQL F1 de P1, F2 de P2, costo a mano, anular F2 → `UltimoProveedorId == P1`.
