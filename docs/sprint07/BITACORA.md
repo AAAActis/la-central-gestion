@@ -944,3 +944,4 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - **#213 auditor-persistencia: APTO.** No bloqueantes: desempate por Id en la última corrida y `btrim` solo de espacios en el JOIN. **#213 avisado como listo para mergear.** #214 es solo frontend (auditor no aplica); queda listo cuando el #213 esté en develop.
 - **#215 verificador-tdd: APTO** (alcance d25cb96, 88801e2, df6c8d7, bfbaa36). 14 mutaciones, todas muertas. Suite backend 897/897 sobre `7e6baa2`; frontend «TOTAL: 416 SUCCESS» sobre `7e6baa2`. `auditor-persistencia` del #215 lanzado.
 - **#215 auditor-persistencia: APTO.** Queda listo cuando el #209 esté en develop. Sigue la pila A: suite sobre la punta del #210 (`89782a3`), que no tiene una propia.
+- **#210:** suite completa sobre `89782a3`: `Correctas! - Con error: 0, Superado: 915, Omitido: 0, Total: 915, Duración: 7 m 57 s`. `verificador-tdd` del #210 lanzado.
