@@ -351,6 +351,16 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+### 01/12/2026 · lector de la factura A de Fazio, en local (D-S7-32): falta OK para push y PR
+
+- **Hecho en local** (rama `fix/fco-factura-a-fazio`, desde `7d908f2`): `fcbdb30` (pruebas en rojo) y `680da80` (`LeerFazioFacturaA` en `LayoutsPdf.cs`), `db43853` (más pruebas) y `caf28c4` (limpieza). Cierra el hallazgo «no hay layout para la factura A de Fazio» del 27/11. Sin cambios de esquema, de caso de uso ni de pantalla. **Sin push ni PR** (Javi autorizó solo commits locales).
+- **D-S7-32 · 01/12/2026 (Javi):** en la factura A de Fazio el costo sale del **P.Lista con los tres descuentos**, no de la columna Neto, y el descuento por plazo de la condición de venta **no se carga**. D-S6-17 («P. Final») sigue valiendo solo para el presupuesto.
+- **Qué lee:** tipo (código `1` → A, `6` → B), número, fecha de emisión, líneas, percepción de IIBB, sucursal sugerida y **solo el CUIT del emisor**. Sin vencimiento (el del texto es el del CAE).
+- **Qué queda «Revisar»:** la línea cuyo cálculo no da la columna Neto, con IVA distinto de 21,00 o con más de tres descuentos; las dos percepciones si Subtotal + 21 % + IIBB no da el total o el pie no se reconoce; todas las líneas si su suma no da el Subtotal (una línea que no se leyó).
+- **Conocido, sin decidir:** el sistema redondea el costo unitario antes de multiplicar (`CostoUnitario`) y Fazio no: en el PDF real, el total del sistema queda 2 centavos arriba del impreso.
+- **Límite:** de la descripción se toma el primer renglón, como en los otros lectores. Hay un solo PDF real de este layout (una hoja, sin percepción de IIBB).
+- **Pruebas:** lectura de PDF, `FacturasCompra` y notas de crédito sin PostgreSQL, 329/329, sobre `caf28c4`. PDF real por el lector, fuera del repo: 3 líneas, nada para revisar. **Falta antes del PR:** suite completa, `verificador-tdd` (el `auditor-persistencia` según `CLAUDE.md` §5: el diff toca `backend/`, sin persistencia) y el recorrido en `lacentral_demo`.
+
 **27/11/2026 · #206 (base_completa con el CHECK de la D10) listo.** Los dos verificadores dieron APTO y la suite sobre `737e4d4` dio 865/865. Deuda C7-06 sin cambios.
 
 **26/11/2026 · `base_completa.sql` con el CHECK de baja de la D10.**
@@ -508,15 +518,3 @@ La 032 y la 033 siguen esperando la compuerta C1 (L2 todavía no existe en el es
 - **Confirmado por Javi (26/11/2026):** un comprobante de tipo no reconocido (`null`) se asigna; la regla es «no es A». Reemplaza el «A confirmar» de más arriba.
 - **Riesgo (va en el cuerpo del PR):** un código de ARCA que el lector no traduce, en una factura A real de un proveedor cuyo CUIT no está cargado, caería a la cuenta en negro, con «Revisar».
 - **Tipos que traduce el lector de facturas de compra:** ETMAN `01` → A, `06` → B; Expoyer `1` → A, `6` → B; Fazio, siempre B (presupuesto, no lee código). Cualquier otro código, o un código que no se encuentra, da `null`.
-
----
-
-## Lector de la factura A de Fazio · 01/12/2026
-
-- **Hecho en local** (rama `fix/fco-factura-a-fazio`, desde `7d908f2`): `fcbdb30` (pruebas en rojo) y `680da80` (`LeerFazioFacturaA` en `LayoutsPdf.cs`). Cierra el hallazgo «no hay layout para la factura A de Fazio» del 27/11. Sin cambios de esquema, de caso de uso ni de pantalla. **Sin push ni PR** (Javi autorizó solo commits locales).
-- **Decisión de Javi (01/12/2026):** en la factura A de Fazio el costo sale del **P.Lista con los tres descuentos**, no de la columna Neto, y el descuento por plazo de la condición de venta **no se carga**. D-S6-17 («P. Final») sigue valiendo solo para el presupuesto.
-- **Qué lee:** tipo (código `1` → A, `6` → B), número, fecha de emisión, líneas, percepción de IIBB, sucursal sugerida y **solo el CUIT del emisor**. Sin vencimiento (el del texto es el del CAE).
-- **Qué queda «Revisar»:** la línea cuyo cálculo no da la columna Neto, con IVA distinto de 21,00 o con más de tres descuentos; las dos percepciones si Subtotal + 21 % + IIBB no da el total o el pie no se reconoce; todas las líneas si su suma no da el Subtotal (una línea que no se leyó).
-- **Conocido, sin decidir:** el sistema redondea el costo unitario antes de multiplicar (`CostoUnitario`) y Fazio no: en el PDF real, el total del sistema queda 2 centavos arriba del impreso.
-- **Límite:** de la descripción se toma el primer renglón, como en los otros lectores. Hay un solo PDF real de este layout (una hoja, sin percepción de IIBB).
-- **Pruebas:** `LecturaPdfTests` y `ProveedorYSucursalEnPdfTests`, 103/103; `FacturasCompra` sin PostgreSQL, 251/251, sobre `680da80`. PDF real por el lector, fuera del repo: 3 líneas, nada para revisar. **Falta antes del PR:** suite completa, `verificador-tdd` (el `auditor-persistencia` según `CLAUDE.md` §5: el diff toca `backend/`, sin persistencia) y el recorrido en `lacentral_demo`.

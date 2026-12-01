@@ -845,3 +845,7 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - Sin correr: suite completa (no hay PR), pruebas PostgreSQL (el cambio no toca persistencia), `verificador-tdd`, `auditor-persistencia` y el recorrido en `lacentral_demo`. `ESTADO.md` actualizado.
 
 **BLOQUEADO EN:** Javi · OK para push y PR.
+- 01/12/2026 · antes del PR: `db43853` agrega tres pruebas (sin código de comprobante, límite del redondeo del Subtotal, redondeo del neto). Cada mutación en el lector (tipo A por defecto, tolerancia sin el centavo del Subtotal, neto al par) dio `Con error:     1, Superado:   105, Total:   106`; sin mutación, 106/106. Queda sin matar la tolerancia con `Count + 2`, que con tres líneas y centavos no se distingue.
+- `caf28c4`: sale el anclaje `(?m)^` de la fecha de emisión, que no protegía nada. Filtro de `FacturasCompra`, `NotasCreditoCompra` y `NotaCreditoPdf` sin PostgreSQL: `Correctas! - Con error:     0, Superado:   329, Total:   329`. Las pruebas PostgreSQL que usan `PdfSintetico` quedan para la suite completa.
+- Regla del costo registrada como **D-S7-32** en el `ESTADO`, bajo «PRÓXIMA SESIÓN» (el último número en las ramas era D-S7-31).
+- Para el PR: los verificadores abortan (R1) si hay worktrees además del principal; hoy hay dos (este y el del rediseño del frontend). Lo ordena Javi.
