@@ -892,3 +892,37 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
     - el `auditor-persistencia` del #213;
     - #216: sus pruebas HTTP contra PostgreSQL y su suite;
     - el mensaje final con el guion para Sergio.
+
+## 01/12/2026 · retomar tras el corte por límite de uso · cola del 30/11
+
+**Instrucción recibida (verbatim):**
+> Se cortó por límite de tokens. Retomá sin rehacer nada de lo que ya figura hecho:
+> 1. Leé el último bloque «en curso» de docs/sprint07/BITACORA.md y la PRÓXIMA SESIÓN del ESTADO. Ahí está dónde quedaste.
+> 2. git fetch --all --prune y la comparación con origin/develop. Si entró algo, mergealo en las ramas que lo necesiten, sin rebase.
+> 3. git worktree list: sacá los que hayan quedado (git worktree remove, sin --force) y git worktree prune.
+> 4. Si una suite o un verificador quedó cortado sin su resumen final, ese no cuenta: se corre de nuevo, una sola vez.
+>
+> Lo que ya está y no cambia:
+> - El 13 y el 16 están en las tres bases. El 15 y el 17, en lacentral_test y lacentral_demo.
+> - D-S7-29 aprobada (alícuotas en configuración).
+> - P7-02 respondida: la 058 es tuya.
+> - Repuesto del guion: LC-000017, la correa 6PK1200, con Expoyer F000KR9838, Autocor 448V483, Fazio DEXPV06PK1200 y ETMAN 6PK1200.
+> - Suites ya válidas: pila C sobre 45141b2 (909/909) y pila B sobre 7e6baa2 (897/897), si sus puntas no cambiaron.
+>
+> Seguí la cola del 30/11 desde donde quedó: #214 (3 mutaciones) → verificadores de #213, #209, #215 y #208 → #212 (054b) completo → #216 (027) → 058 sobre el 15. Cada NO APTO lo arreglás vos y re-verificás solo el arreglo, hasta 3 rondas. Nunca dos suites ni dos verificadores a la vez.
+>
+> Para que no se vuelva a cortar: graphify antes de abrir archivos, salidas largas filtradas (grep/tail), y no vuelvas a leer lo que ya está en la bitácora.
+>
+> Primero pasame en 5 líneas en qué estado encontraste todo, y seguí sin esperarme. Al final, un solo mensaje con la lista de merges en orden (cada PR con su APTO y su suite) y el guion para Sergio. Bitácora y ESTADO antes de cada push. No mergees nada.
+
+**Plan:**
+1. Verificador del #209 (el del 30/11 quedó cortado, no cuenta), después #215.
+2. `auditor-persistencia` del #213.
+3. `fix/comparador-retirados`: rojo, filtro, verde, PR.
+4. #212: verificadores de #210, #211 y #212.
+5. #216: HTTP contra PostgreSQL, suite y verificadores.
+6. 058: suite de la 058c, PR de 058a/b/c y verificadores.
+7. Mensaje final.
+
+**Estado:** en curso
+- Retomado. `develop` en `7d908f2`, ninguna rama de la cola le debe commits. #207 y #208 ya mergeados (el verificador del #208 no aplica). Sin worktrees extra.
