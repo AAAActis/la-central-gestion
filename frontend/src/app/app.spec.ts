@@ -85,8 +85,8 @@ describe('App · marco común y navegación (HU-UI-01)', () => {
       entrarComo('OPERADOR');
       await ir(fixture, '/articulos');
       const enlaces = enlacesDelMenu(fixture);
-      expect(enlaces.map(a => a.textContent?.trim())).toEqual(['Artículos', 'Clientes', 'Proveedores', 'Factura de compra', 'Compras registradas', 'Nota de crédito de proveedor', 'Notas de crédito registradas', 'Comparador de precios']);
-      expect(enlaces.map(a => a.getAttribute('href'))).toEqual(['/articulos', '/clientes', '/proveedores', '/factura-compra', '/compras-registradas', '/nota-credito-compra', '/notas-credito-registradas', '/comparador']);
+      expect(enlaces.map(a => a.textContent?.trim())).toEqual(['Artículos', 'Clientes', 'Proveedores', 'Factura de compra', 'Compras registradas', 'Nota de crédito de proveedor', 'Notas de crédito registradas', 'Vincular catálogo', 'Comparador de precios']);
+      expect(enlaces.map(a => a.getAttribute('href'))).toEqual(['/articulos', '/clientes', '/proveedores', '/factura-compra', '/compras-registradas', '/nota-credito-compra', '/notas-credito-registradas', '/vinculacion', '/comparador']);
     });
 
     it('CA1 · marca el módulo en el que está el usuario', async () => {
@@ -320,7 +320,7 @@ describe('appConfig · el cableado real de la aplicación', () => {
     entrarComo('OPERADOR');
     await ir(fixture, '/factura-compra');
 
-    expect(enlacesDelMenu(fixture).map(a => a.getAttribute('href'))).toEqual(['/articulos', '/clientes', '/proveedores', '/factura-compra', '/compras-registradas', '/nota-credito-compra', '/notas-credito-registradas', '/comparador']);
+    expect(enlacesDelMenu(fixture).map(a => a.getAttribute('href'))).toEqual(['/articulos', '/clientes', '/proveedores', '/factura-compra', '/compras-registradas', '/nota-credito-compra', '/notas-credito-registradas', '/vinculacion', '/comparador']);
     expect(pantalla(fixture, 'app-factura-compra')).not.toBeNull();
   });
 });
