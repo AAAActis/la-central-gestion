@@ -925,3 +925,10 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
 - Los bloques del 27/11 y 30/11 de arriba se escribieron fuera del repo, para no ensuciar la rama de prueba, y se copian ahora. La parte 2 está en `docs/sprint06/BITACORA.md`.
 
 **Estado:** en curso
+
+- Commits locales en `docs/recorrido-dod10-204-205`, sin push: `d61d48b` (#204: preparación, script y parte 1) y `77b40b3` (#205: parte 2). Búsqueda de CUIT y del nombre del titular en lo agregado antes de cada uno: 0 coincidencias.
+- Cuerpos de #204 y #205 editados con `gh pr edit` y releídos: iguales a lo enviado. Los dos figuran `MERGED` (27/11), `APPROVED`; la mergeabilidad ya no aplica (`UNKNOWN`).
+- Sin comentarios en los PR: el commit que nombrarían no está en GitHub.
+- Apareció sin versionar `docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md` (01/12 09:28). No es de esta tarea: no se tocó.
+
+**BLOQUEADO EN:** OK de Javi para pushear la rama de docs, abrir el PR contra `develop` y comentar en #204 y #205.
