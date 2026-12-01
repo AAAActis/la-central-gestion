@@ -924,7 +924,7 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
 - **Base probada:** `fab2773` es el código de #204 (`767fe2d`) y #205 (`950916b`) sobre `develop` `bda2692`. No se repitió sobre el `develop` actual, y la demo ya tenía scripts posteriores a esa base (13 y 16, `b339557`; 17, `62ff2a1`).
 - Los bloques del 27/11 y 30/11 de arriba se escribieron fuera del repo, para no ensuciar la rama de prueba, y se copian ahora. La parte 2 está en `docs/sprint06/BITACORA.md`.
 
-**Estado:** en curso
+**Estado:** terminada
 
 - Commits locales en `docs/recorrido-dod10-204-205`, sin push: `d61d48b` (#204: preparación, script y parte 1) y `77b40b3` (#205: parte 2). Búsqueda de CUIT y del nombre del titular en lo agregado antes de cada uno: 0 coincidencias.
 - Cuerpos de #204 y #205 editados con `gh pr edit` y releídos: iguales a lo enviado. Los dos figuran `MERGED` (27/11), `APPROVED`; la mergeabilidad ya no aplica (`UNKNOWN`).
@@ -932,3 +932,14 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
 - Apareció sin versionar `docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md` (01/12 09:28). No es de esta tarea: no se tocó.
 
 **BLOQUEADO EN:** OK de Javi para pushear la rama de docs, abrir el PR contra `develop` y comentar en #204 y #205.
+
+**Instrucción recibida (verbatim), 01/12/2026 09:40:**
+> Autorizado: (1) en docs/recorrido-dod10-204-205, antes del push, marcá la bitácora de esta tarea como "Estado: terminada" (reescribiendo solo esa línea) y dejá qué queda abierto: script de demo aparte (ETMAN y Fazio blanco), issue de la factura A de Fazio sin abrir, esquemas huérfanos de lacentral_santi, y la fecha del recorrido (30/11, a confirmar por Javi); (2) git fetch --all --prune y git log --oneline HEAD..origin/develop; si develop trae commits, aplicá la sección 3 del CLAUDE.md; (3) push de la rama y PR contra develop, solo documentación (sin verificadores ni suite; declaralo en el cuerpo), citando #204 y #205 mergeados; cierra con la línea de atribución. NO comentes en #204 ni #205. NO agregues docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md: no es de esta tarea. Antes de pushear: git diff --stat origin/develop...HEAD debe mostrar solo docs/sprint07/ y docs/sprint06/ si corresponde; si ves otra cosa, parás. Sin CUIT ni nombres de personas. Pegame el link del PR y el git status final. No borres la rama de prueba.
+
+- Llegó el OK: push y PR de documentación; sin comentarios en #204 ni en #205.
+- `git fetch --all --prune`: `develop` no trae commits que la rama no tenga.
+- **Queda abierto:**
+  - El script de demo aparte (ETMAN y Fazio blanco): sin hacer.
+  - El issue de la factura A de Fazio: sin abrir.
+  - Los esquemas huérfanos de `lacentral_santi` en `lacentral_test` (`demo_ensayo_c3` y tres `pr110_test_*`), según los registros anteriores; no se volvió a consultar la base.
+  - La fecha del recorrido: 30/11, a confirmar por Javi.
