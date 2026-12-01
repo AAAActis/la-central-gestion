@@ -226,6 +226,50 @@ public class CandidatosApiPostgreSqlTests : IClassFixture<WebApplicationFactory<
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/catalogo/candidatos?articuloId=999999")).StatusCode);
     }
 
+    [PostgreSqlFact]
+    public async Task CA2_ElAcentoDelCatalogoYElCodigoDeBarras_DanExacta_YElNumeroOriginalDaAproximada()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        int conAcento, conBarras, porOriginal;
+        await using (var contexto = fixture.CrearContexto())
+        {
+            var corrida = await contexto.ScrapeCorrida.Where(c => c.ProveedorId == s.Norte).Select(c => c.Id).SingleAsync();
+            ProveedorArticulo Fila(string codigo, string nombre) => new()
+            {
+                ProveedorId = s.Norte, Codigo = codigo, Nombre = nombre, UltimaLectura = DateTime.UtcNow, Activo = true, UltimaCorridaId = corrida,
+            };
+            var acento = Fila("VE-1", "Válvula de escape");
+            var barras = Fila("CB-1", "Rotula de suspension");
+            barras.CodigoBarras = "7791234567890";
+            // El nombre no se parece a lo buscado: solo el número original la puede traer.
+            var original = Fila("NO-1", "Pieza 4471");
+            original.NumeroOriginal = "kit distribucion gates";
+            contexto.AddRange(acento, barras, original);
+            await contexto.SaveChangesAsync();
+            (conAcento, conBarras, porOriginal) = (acento.Id, barras.Id, original.Id);
+        }
+        using var http = Cliente(fixture, "OPERADOR");
+
+        var porNombre = await OkAsync(await http.GetAsync("/api/catalogo/candidatos?texto=" + Uri.EscapeDataString("VALVULA DE ESCAPE")));
+        var porBarras = await OkAsync(await http.GetAsync("/api/catalogo/candidatos?texto=7791234567890"));
+        var aproximada = await OkAsync(await http.GetAsync("/api/catalogo/candidatos?texto=" + Uri.EscapeDataString("kit de distribucion gates")));
+
+        Assert.Equal([conAcento], Ids(porNombre, "exactas"));
+        Assert.Equal([conBarras], Ids(porBarras, "exactas"));
+        Assert.Contains(porOriginal, Ids(aproximada, "aproximadas"));
+    }
+
+    [PostgreSqlFact]
+    public async Task SinSesion_Es401()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        using var http = Cliente(fixture, "OPERADOR");
+        http.DefaultRequestHeaders.Authorization = null;
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("/api/catalogo/candidatos?texto=bomba")).StatusCode);
+    }
+
     private HttpClient Cliente(PostgreSqlPruebas fixture, string rol, string? umbral = null)
     {
         var configuracion = new Dictionary<string, string?>

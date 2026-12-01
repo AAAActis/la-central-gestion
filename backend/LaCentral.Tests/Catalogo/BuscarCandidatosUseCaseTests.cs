@@ -86,6 +86,23 @@ public class BuscarCandidatosUseCaseTests
         Assert.Equal("No hay candidatos para «xyz 999».", resultado.Value.Mensaje);
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task CA1_ConSoloExactasOSoloAproximadas_NoHayMensajeDeSinCandidatos(bool hayExacta, bool hayAproximada)
+    {
+        var catalogo = new Mock<ICatalogoCandidatosRepositorio>();
+        catalogo.Setup(c => c.BuscarExactasAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(hayExacta ? [Fila(1)] : []);
+        catalogo.Setup(c => c.BuscarAproximadasAsync(It.IsAny<IReadOnlyList<string>>(), It.IsAny<double>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(hayAproximada ? [Fila(2, 0.5)] : []);
+
+        var resultado = await new BuscarCandidatosUseCase(catalogo.Object, new()).EjecutarAsync("bomba", null);
+
+        Assert.True(resultado.IsSuccess);
+        Assert.Null(resultado.Value.Mensaje);
+    }
+
     [Fact]
     public async Task ElUmbralYElMaximoSonLosDeLasOpciones()
     {
