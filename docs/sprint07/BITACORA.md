@@ -955,3 +955,4 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - **#211 ronda 2 (alcance `fde4dcf`): verificador-tdd APTO.** Las 3 mueren por aserción (:234, :198 y :214). `auditor-persistencia` del #211 lanzado.
 - **#211 auditor-persistencia: APTO.** Listo cuando el #210 esté en develop. Sigue el #212: merge del #211 y suites.
 - **#212:** merge del #211 (`fde4dcf`) → `d046d11`, pusheado. Suites sobre `d046d11`: backend `Correctas! - Con error: 0, Superado: 970, Omitido: 0, Total: 970, Duración: 8 m 45 s`; frontend `TOTAL: 435 SUCCESS`. `verificador-tdd` del #212 lanzado.
+- **#212 verificador-tdd: NO APTO, ronda 1.** Sobrevive M9: `CatalogoVinculacionRepositorio.cs:56` `f.proveedor_id = @proveedor` → `true` (una factura de otro proveedor con el mismo código haría retirar en vez de borrar, D2). Rojo de `10fa515` por stub (no declarado). Arreglo: test PostgreSQL con factura de otro proveedor.
