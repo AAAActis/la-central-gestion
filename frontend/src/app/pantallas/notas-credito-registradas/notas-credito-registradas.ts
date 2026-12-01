@@ -28,14 +28,14 @@ const CLASES: Record<NotaCreditoCompraResumen['clase'], string> = { BONIFICACION
   imports: [FormsModule, DecimalPipe, Modal, Formulario],
   template: `
     <section class="tarjeta">
-      <h2>Notas de crédito registradas</h2>
+      <h2>Buscar notas de crédito</h2>
       <form class="filtros" (ngSubmit)="buscar()">
         @if (proveedor(); as p) {
           <p>Proveedor: <strong>{{ p.razonSocial }}</strong> <span class="tenue mono">({{ p.codigo }})</span>
             <button type="button" class="secundario" (click)="proveedor.set(null)">Quitar</button></p>
         } @else {
-          <div class="fila">
-            <label>Proveedor (código o nombre)
+          <div class="fila de-campos">
+            <label class="ancho">Proveedor (código o nombre)
               <input name="textoProveedor" [(ngModel)]="textoProveedor" (keydown.enter)="$event.preventDefault(); enterProveedor()" autocomplete="off" />
             </label>
             <button type="button" class="secundario" (click)="buscarProveedor()">Buscar proveedor</button>
@@ -45,23 +45,23 @@ const CLASES: Record<NotaCreditoCompraResumen['clase'], string> = { BONIFICACION
           }
         }
         <div class="campos">
-          <label>Emisión desde <input type="date" name="emisionDesde" [(ngModel)]="emisionDesde" /></label>
-          <label>Emisión hasta <input type="date" name="emisionHasta" [(ngModel)]="emisionHasta" /></label>
+          <label>Emisión desde <input type="date" name="emisionDesde" [(ngModel)]="emisionDesde" [class.con-valor]="emisionDesde" /></label>
+          <label>Emisión hasta <input type="date" name="emisionHasta" [(ngModel)]="emisionHasta" [class.con-valor]="emisionHasta" /></label>
         </div>
         <button type="submit" class="primario">Buscar</button>
       </form>
     </section>
 
-    @if (aviso()) { <p class="aviso" role="status">{{ aviso() }}</p> }
+    @if (aviso()) { <p class="aviso ok" role="status">{{ aviso() }}</p> }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     } @else if (resultado(); as r) {
       @if (r.items.length === 0) {
-        <div class="estado-vacio vacio" role="status"><h2>Sin resultados</h2><p>Probá con otro proveedor o rango de fechas.</p></div>
+        <div class="tarjeta estado-vacio vacio" role="status"><h2>Sin resultados</h2><p>Probá con otro proveedor o rango de fechas.</p></div>
       } @else {
         <section class="tarjeta">
           <div class="tabla-caja">
-            <table>
+            <table class="sin-seleccion registros">
               <thead><tr><th>Emisión</th><th>Proveedor</th><th>Número</th><th>Clase</th><th>Importe neto</th><th>Estado</th><th>Acción</th></tr></thead>
               <tbody>
                 @for (n of r.items; track n.id) {
@@ -71,17 +71,19 @@ const CLASES: Record<NotaCreditoCompraResumen['clase'], string> = { BONIFICACION
                     <td class="mono">{{ n.numero }}</td>
                     <td>{{ clase(n) }}</td>
                     <td>$ {{ n.importeNeto | number: '1.2-2' }}</td>
-                    <td>{{ n.anulada ? 'Anulada' : 'Vigente' }}</td>
-                    <td>@if (!n.anulada) { <button type="button" class="peligro" (click)="abrirAnulacion(n)">Anular</button> }</td>
+                    <td><span class="etiqueta" [class.activa]="!n.anulada">{{ n.anulada ? 'Anulada' : 'Vigente' }}</span></td>
+                    <td>@if (!n.anulada) { <button type="button" class="peligro-borde chico" (click)="abrirAnulacion(n)">Anular</button> }</td>
                   </tr>
                 }
               </tbody>
             </table>
           </div>
-          <p class="tenue">Mostrando {{ (r.pagina - 1) * r.tamanoPagina + 1 }}–{{ (r.pagina - 1) * r.tamanoPagina + r.items.length }} de {{ r.total }}</p>
-          <div class="fila">
-            <button type="button" class="secundario" [disabled]="r.pagina <= 1" (click)="irA(r.pagina - 1)">Anterior</button>
-            <button type="button" class="secundario" [disabled]="r.pagina * r.tamanoPagina >= r.total" (click)="irA(r.pagina + 1)">Siguiente</button>
+          <div class="listado-pie">
+            <p class="tenue">Mostrando {{ (r.pagina - 1) * r.tamanoPagina + 1 }}–{{ (r.pagina - 1) * r.tamanoPagina + r.items.length }} de {{ r.total }}</p>
+            <div class="listado-paginas">
+              <button type="button" class="secundario" [disabled]="r.pagina <= 1" (click)="irA(r.pagina - 1)">Anterior</button>
+              <button type="button" class="secundario" [disabled]="r.pagina * r.tamanoPagina >= r.total" (click)="irA(r.pagina + 1)">Siguiente</button>
+            </div>
           </div>
         </section>
       }

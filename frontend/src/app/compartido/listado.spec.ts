@@ -202,3 +202,33 @@ describe('Listado (HU-UI-04)', () => {
     expect(filas().map(f => f.querySelector('td')?.textContent)).toEqual(['Nueva']);
   });
 });
+
+describe('Listado · estado inicial y de carga', () => {
+  @Component({
+    imports: [Listado],
+    template: `<app-listado [consultar]="consultar" [columnas]="['Nombre']" nombrePlural="ítems" inicial="Buscá un ítem."><ng-template #fila let-i><td>{{ i.nombre }}</td></ng-template></app-listado>`,
+  })
+  class ConInicial {
+    readonly respuesta = new Subject<Pagina<Item>>();
+    readonly consultar = () => this.respuesta;
+  }
+
+  it('antes de buscar muestra la invitación, en carga lo dice y «sin resultados» recién con la respuesta', async () => {
+    const f = TestBed.createComponent(ConInicial);
+    f.autoDetectChanges();
+    await f.whenStable();
+    const texto = () => (f.nativeElement as HTMLElement).textContent!;
+    expect(texto()).toContain('Buscá un ítem.');
+    expect(texto()).not.toContain('Sin resultados');
+
+    (f.nativeElement as HTMLElement).querySelector('form')!.dispatchEvent(new Event('submit'));
+    f.detectChanges();
+    expect(texto()).toContain('Buscando ítems…');
+    expect(texto()).not.toContain('Buscá un ítem.');
+
+    f.componentInstance.respuesta.next(pagina([]));
+    f.detectChanges();
+    expect(texto()).toContain('Sin resultados');
+    expect(texto()).not.toContain('Buscando ítems…');
+  });
+});
