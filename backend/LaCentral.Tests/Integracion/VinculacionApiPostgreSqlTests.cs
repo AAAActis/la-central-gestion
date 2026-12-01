@@ -279,7 +279,7 @@ public class VinculacionApiPostgreSqlTests : IClassFixture<WebApplicationFactory
         => http.DeleteAsync($"/api/catalogo/vinculaciones?proveedorId={proveedor}&codigo={Uri.EscapeDataString(codigo)}");
 
     /// <summary>Una factura del proveedor con una línea del artículo; <paramref name="codigo"/> null = línea de antes del 17.</summary>
-    private static async Task FacturarAsync(PostgreSqlPruebas fixture, Sembrado s, int articulo, string? codigo, string numero)
+    private static async Task FacturarAsync(PostgreSqlPruebas fixture, Sembrado s, int articulo, string? codigo, string numero, int? proveedor = null)
     {
         await using var conexion = new NpgsqlConnection(fixture.ConexionAislada);
         await conexion.OpenAsync();
@@ -290,7 +290,7 @@ public class VinculacionApiPostgreSqlTests : IClassFixture<WebApplicationFactory
             INSERT INTO factura_compra_detalle (factura_compra_id, articulo_id, sucursal_id, cantidad, precio_unitario, codigo_proveedor)
             SELECT f.id, @articulo, (SELECT min(id) FROM sucursal), 1, 10, @codigo FROM f
             """, conexion);
-        comando.Parameters.AddWithValue("proveedor", s.Proveedor);
+        comando.Parameters.AddWithValue("proveedor", proveedor ?? s.Proveedor);
         comando.Parameters.AddWithValue("numero", numero);
         comando.Parameters.AddWithValue("usuario", s.Usuario);
         comando.Parameters.AddWithValue("articulo", articulo);
@@ -366,6 +366,25 @@ public class VinculacionApiPostgreSqlTests : IClassFixture<WebApplicationFactory
     }
 
     // Líneas de antes del 17, sin código: respaldo aproximado (una línea de ese artículo y ese proveedor).
+    // D2: el mismo código puede ser de otro proveedor. Sus facturas, con o sin código, no cuentan para este.
+    [PostgreSqlFact]
+    public async Task CA7_D2_UnaFacturaDeOtroProveedorConElMismoCodigoYArticulo_NoCuenta_YLaFilaSeBorra()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var http = Cliente(fixture, "OPERADOR", s.Usuario);
+        Assert.Equal(HttpStatusCode.OK, (await VincularAsync(http, s.Filas["marca a"], s.Articulo)).StatusCode);
+        var norte = await OtroProveedorConBa7Async(fixture, activo: true);
+        await FacturarAsync(fixture, s, s.Articulo, "BA-7", "A-0054-00000020", norte.Proveedor);
+        await FacturarAsync(fixture, s, s.Articulo, null, "A-0054-00000021", norte.Proveedor);
+
+        var respuesta = await DesvincularAsync(http, s.Proveedor, "BA-7");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.False((await respuesta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("retirado").GetBoolean());
+        Assert.Null(await RetiroAsync(fixture, s.Proveedor, "BA-7"));
+    }
+
     [PostgreSqlFact]
     public async Task CA8_UnaLineaViejaSinCodigoDelMismoArticulo_UsaLaReglaAproximada_YQuedaRetirado()
     {
