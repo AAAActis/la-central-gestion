@@ -960,3 +960,33 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - **#212 ronda 2 (alcance `323e32f`): verificador-tdd APTO.** M9 muere por aserción (`:384`). Nit sin arreglar, para no relanzar la suite: el comentario de CA8 quedó encima del test de D2. `auditor-persistencia` del #212 lanzado.
 - **#212 auditor-persistencia: APTO.** Cuerpo actualizado y PR fuera de borrador. Listo cuando #210 y #211 estén en develop. Deuda C7-08: carrera en desvincular, ficha que muestra retirados, RetirarCodigoAsync que puede borrar un retirado.
 - **`fix/comparador-retirados` → PR #221.** Merge del #212 (`323e32f`) → `c17d008`. Rojo de `b97a330` observado por aserción (aparece `BS-RET`, 1/15). Fix `15a6ed5` (`c.FechaRetiro == null`): 15/15. Suites sobre `15a6ed5`: backend `Correctas! - Con error: 0, Superado: 986, Omitido: 0, Total: 986, Duración: 9 m 13 s`; frontend `TOTAL: 447 SUCCESS`. `verificador-tdd` del #221 lanzado.
+
+## 01/12/2026 · merges de Santi (#209–#213), verificación de develop, #215, #214, #221, 027, 058 y el 17 en la real
+
+**Instrucción recibida (verbatim):**
+> Mergeé en develop, con merge commit: #209, #210, #211, #212 y #213. No mergeé el #214 ni el #215.
+>
+> - En el #213 hubo conflicto en Program.cs (registros del comparador contra los de candidatos de la 053). Lo resolví en GitHub conservando los dos bloques, sin compilar.
+> - El #215 tiene conflicto en CostoPrevioPostgreSqlTests, en el EjecutarAsync de la anulación: el #209 trae `factura ?? e.F1` con usuario y clave de la jefa, y el #215 solo el motivo (D-S7-04). No lo resolví.
+>
+> Ahora:
+> 1. Compilá develop y corré filtrado lo del comparador, candidatos, vinculación y desvinculación (053, 054a, 054b, 030), para confirmar que el merge de Program.cs y los demás quedaron bien. Si algo falla, el arreglo va en un PR desde develop.
+> 2. #215: merge de origin/develop en feature/195-anulacion-un-admin (sin rebase). Dejá `factura ?? e.F1` con el request solo con el motivo, anulando con la sesión del ADMINISTRADOR, y sacá lo que quede sin usar. Compilá, corré filtrado CostoPrevioPostgreSqlTests y AnularFacturaCompraPostgreSqlTests, pusheá y retargeteá el #215 a develop si todavía apunta a feature/028-costo-previo. Avisame «#215 listo para mergear».
+> 3. #214: traé develop, terminá la re-verificación del arreglo de su NO APTO y avisame «#214 listo para mergear».
+> 4. fix/comparador-retirados: traé develop (ya tiene el #212 y el #213) y abrí su PR cuando estén sus suites.
+> 5. Seguí con la 027 (#216) y la 058.
+> 6. El #212 ya está en develop: pasame el bloque fish para aplicar el 17 en lacentral (la real), con backup antes.
+>
+> Registrá los merges en el ESTADO y la bitácora. No mergees nada.
+
+**Plan:**
+1. Esperar el verificador del #221 (no correr la base en paralelo). Compilar `origin/develop`, filtrado Comparador|Candidatos|Vinculacion.
+2. #215: merge de develop, resolver CostoPrevioPostgreSqlTests a sesión de ADMINISTRADOR + motivo, filtrado, push, retarget.
+3. #214: merge de develop; su re-verificación ya dio APTO (ronda 2, `3ba3279`), solo falta confirmar que nada cambió.
+4. #221 (ya abierto): merge de develop, suites si cambia el código.
+5. #216 y 058.
+6. Bloque fish del 17 en la real.
+
+**Estado:** en curso
+- Merges de Santi en develop (01/12): #209, #210, #211, #212 y #213. El #213 con conflicto en `Program.cs` resuelto en GitHub sin compilar. #214 y #215 sin mergear. El #221 ya estaba abierto (antes de esta instrucción), con suites 986/986 y 447/447 sobre `15a6ed5`.
+- **HALLAZGO:** #211 y #212 figuran MERGED, pero en sus bases apiladas (`feature/126-candidatos-vinculacion` ← #211, `2a6d82a`; `feature/127-vincular` ← #212, `3ca2e53`), no en develop. `fde4dcf` y `323e32f` no son ancestros de `origin/develop` (`97b7ed8`). Develop no tiene la 054a, la 054b ni el re-scaffold del 17. Avisado a Santi. Plan: merge de develop en `feature/127-vincular` y PR `feature/127-vincular → develop`. El bloque del 17 en la real espera a ese merge.
