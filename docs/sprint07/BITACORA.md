@@ -926,3 +926,13 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 
 **Estado:** en curso
 - Retomado. `develop` en `7d908f2`, ninguna rama de la cola le debe commits. #207 y #208 ya mergeados (el verificador del #208 no aplica). Sin worktrees extra.
+
+## 01/12/2026 · aviso por PR listo, en vez de lista al final
+
+**Instrucción recibida (verbatim):**
+> No esperes al final para la lista de merges: cada vez que un PR quede en APTO y el de abajo de su pila ya esté en develop, avisame en una línea «#NNN listo para mergear» y seguí trabajando. Yo lo mergeo en el momento. Cuando yo mergee, traé develop a las ramas que siguen (merge, sin rebase); si eso cambia la punta de una pila, no relances la suite por eso: la suite final de cada PR es la del último commit antes del merge.
+
+**Plan:** 1. Al quedar un PR con sus verificadores APTO y su base en develop, aviso «#NNN listo para mergear». 2. Tras cada merge de Santi: `git merge origin/develop` en las ramas que siguen, sin relanzar suites. 3. Sigue la cola del bloque anterior.
+
+**Estado:** en curso
+- Por ahora ninguno listo: #213 tiene `verificador-tdd` APTO pero le falta el `auditor-persistencia` (toca backend).
