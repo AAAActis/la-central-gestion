@@ -152,8 +152,7 @@ public static class LayoutsPdf
         var codigo = Regex.Match(texto, @"C.digo n\S* (\d{1,2})\b");
         var tipo = codigo.Success ? codigo.Groups[1].Value switch { "1" => "A", "6" => "B", _ => null } : null;
         var numero = Regex.Match(texto, @"Factura N\S*: (\d{4}-\d{8})") is { Success: true } n ? n.Groups[1].Value : null;
-        // Anclada al principio del renglón: «Fecha Impresion» y el vencimiento del CAE son otras fechas.
-        var emision = Regex.Match(texto, @"(?m)^Fecha: (\d{2}/\d{2}/\d{4})") is { Success: true } f ? AFecha(f.Groups[1].Value) : null;
+        var emision = Regex.Match(texto, @"Fecha: (\d{2}/\d{2}/\d{4})") is { Success: true } f ? AFecha(f.Groups[1].Value) : null;
         Revisar(revisar, ("tipoComprobante", tipo), ("numero", numero), ("fechaEmision", emision));
 
         var lineas = new List<LineaLeida>();
