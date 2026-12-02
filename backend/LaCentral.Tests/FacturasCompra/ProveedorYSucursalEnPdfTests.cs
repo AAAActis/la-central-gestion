@@ -143,12 +143,14 @@ public class ProveedorYSucursalEnPdfTests
     [InlineData("etman")]
     [InlineData("fazio")]
     [InlineData("expoyer")]
+    [InlineData("fazioA")]
     public async Task CadaLayoutAportaSuRazonSocial(string layout)
     {
         var (pdf, termino) = layout switch
         {
             "etman" => (PdfSintetico.FacturaEtman(codigoAfip: "06"), "ETMAN"),
             "fazio" => (PdfSintetico.PresupuestoFazio(), "Fazio"),
+            "fazioA" => (PdfSintetico.FacturaAFazio(codigoAfip: "6"), "Fazio"),
             _ => (PdfSintetico.FacturaExpoyer(codigoAfip: "6"), "Expoyer"),
         };
         // Un solo proveedor, y solo para el término correcto: cualquier otro no encuentra nada.
@@ -163,11 +165,15 @@ public class ProveedorYSucursalEnPdfTests
     [Theory]
     [InlineData("etman")]
     [InlineData("expoyer")]
+    [InlineData("fazioA")]
     public async Task UnaFacturaA_SinCuitConocido_NoSeAsignaPorRazonSocial(string layout)
     {
-        var (pdf, termino) = layout == "etman"
-            ? (PdfSintetico.FacturaEtman(codigoAfip: "01"), "ETMAN")
-            : (PdfSintetico.FacturaExpoyer(codigoAfip: "1"), "Expoyer");
+        var (pdf, termino) = layout switch
+        {
+            "etman" => (PdfSintetico.FacturaEtman(codigoAfip: "01"), "ETMAN"),
+            "fazioA" => (PdfSintetico.FacturaAFazio(), "Fazio"),
+            _ => (PdfSintetico.FacturaExpoyer(codigoAfip: "1"), "Expoyer"),
+        };
         LaRazonSocialDa(termino, new Proveedor { Id = 9, Activo = true });
 
         var f = await Interpretar(pdf);
@@ -189,7 +195,40 @@ public class ProveedorYSucursalEnPdfTests
         Assert.Equal(9, f.ProveedorId);
     }
 
+    [Fact]
+    public async Task FazioA_SeAsignaPorElCuitDelEmisor()
+    {
+        _proveedores.Setup(p => p.ObtenerPorCuitAsync(PdfSintetico.CuitProveedor, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Proveedor { Id = 7, Activo = true });
+
+        var f = await Interpretar(PdfSintetico.FacturaAFazio());
+
+        Assert.Equal(7, f.ProveedorId);
+        Assert.DoesNotContain("proveedorId", f.ParaRevisar);
+    }
+
+    [Fact]
+    public async Task FazioA_ElCuitDeCuentaYOrden_AunqueEsteCargado_NoAsignaProveedor()
+    {
+        _proveedores.Setup(p => p.ObtenerPorCuitAsync(PdfSintetico.CuitCuentaYOrden, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Proveedor { Id = 8, Activo = true });
+
+        var f = await Interpretar(PdfSintetico.FacturaAFazio());
+
+        Assert.Null(f.ProveedorId);
+        Assert.Contains("proveedorId", f.ParaRevisar);
+    }
+
     // --- Sucursal ----------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task FazioA_SugiereLaSucursalDelDomicilioDelCliente()
+    {
+        var f = await Interpretar(PdfSintetico.FacturaAFazio(domicilio: "SAN JERONIMO 100"));
+
+        Assert.Equal((short?)2, f.SucursalSugeridaId);
+        Assert.Contains("sucursalSugeridaId", f.ParaRevisar);
+    }
 
     [Fact]
     public async Task Etman_MandaLaDireccionDeEntrega_NoElDomicilioDelCliente()
