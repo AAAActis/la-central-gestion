@@ -393,6 +393,19 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
   - **Ojo:** el #211 y el #212 se mergearon en sus bases apiladas, no en develop. El #211 entró en `feature/126-candidatos-vinculacion` (`2a6d82a`) y el #212 en `feature/127-vincular` (`3ca2e53`). Para llevarlos a develop hace falta un PR `feature/127-vincular → develop`.
   - El 17 va a la real recién cuando ese PR esté en develop.
 - **#214:** retargeteado a develop, frontend 437/437 sobre `6a233f6`. Listo para mergear.
+- **#215 listo para mergear** (01/12): merge de develop `1846538`, filtrado 16/16, retargeteado a develop.
+- **#222 (`feature/127-vincular → develop`) listo para mergear:** lleva la 054a y la 054b a develop. Suites sobre `6b8886f`: 996/996 y 435/435.
+- **#221** (comparador sin retirados): `verificador-tdd` APTO; suites sobre `4d158e9`: 997/997 y 447/447; auditor en curso. Va después del #222 y del #214.
+- **Script 17 en `lacentral` (la real), después de mergear el #222.** Desde la raíz del repo, en fish. Tiene que decir `backup OK` antes de aplicar y terminar con `NOTICE:  17: TODO OK.`. Es una sola transacción: si corta, no deja nada a medias.
+  ```fish
+  git fetch origin
+  mkdir -p ~/dev/TESIS/backups
+  ssh atiz@arch docker exec lacentral_db pg_dump -U lacentral -Fc lacentral > ~/dev/TESIS/backups/lacentral-antes-17.dump
+  and test -s ~/dev/TESIS/backups/lacentral-antes-17.dump
+  and echo "backup OK"
+  and git show origin/develop:backend/db/rescaffold/17_Retiro_Codigo_Y_Copia_Proveedor.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral -v ON_ERROR_STOP=1
+  ```
+  Si corta con «17: falta el script 16», el 16 no está en la real: se aplica el 16 antes.
 - **Deuda C7-07 (auditor #209, 01/12):** el costo previo se lee sin `FOR UPDATE` (`FacturaCompraRepositorio.cs:46-49`): dos facturas simultáneas del mismo artículo guardan el mismo costo previo, y anular la segunda pierde el costo de la primera. La anulación lee y escribe el costo en dos sentencias. Sin prueba de concurrencia. Lo decide el equipo.
 - **Limpieza pendiente:** 3 esquemas `pr110_test_*` huérfanos en `lacentral_test` (sin conexiones), de corridas viejas.
 
