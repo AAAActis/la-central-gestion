@@ -47,13 +47,13 @@ public class NotaCreditoCompraRepositorio : INotaCreditoCompraRepositorio
     public async Task<IReadOnlyList<CompradoYDevuelto>> ObtenerCompradoYDevueltoAsync(IReadOnlyCollection<int> facturaIds, CancellationToken ct = default)
     {
         await BloquearFacturasAsync(facturaIds, ct);
-        // 058 CA-005: con la alícuota de la línea (la de la factura más reciente, si son varias) y el
+        // 058 CA-005 (D-S7-33): con la alícuota de la línea (la de la factura de emisión más reciente, si son varias) y el
         // costo unitario neto promedio, para repartir el neto de la nota entre las alícuotas.
         var lineas = await _context.FacturaCompraDetalle.AsNoTracking()
             .Where(d => facturaIds.Contains(d.FacturaCompraId))
             .Select(d => new
             {
-                d.ArticuloId, d.FacturaCompraId, d.AlicuotaIva,
+                d.ArticuloId, d.FacturaCompraId, d.FacturaCompra.FechaEmision, d.AlicuotaIva,
                 Linea = new LaCentral.UseCases.Entidades.FacturaCompraDetalle
                 {
                     Cantidad = d.Cantidad, PrecioUnitario = d.PrecioUnitario, DescuentoPorcentaje = d.DescuentoPorcentaje,
@@ -67,7 +67,7 @@ public class NotaCreditoCompraRepositorio : INotaCreditoCompraRepositorio
             ArticuloId = g.Key,
             Cantidad = g.Sum(l => l.Linea.Cantidad),
             // D-S7-29: sin dato, 21 %.
-            Alicuota = g.OrderByDescending(l => l.FacturaCompraId).First().AlicuotaIva ?? 21m,
+            Alicuota = g.OrderByDescending(l => l.FechaEmision).ThenByDescending(l => l.FacturaCompraId).First().AlicuotaIva ?? 21m,
             Costo = g.Sum(l => l.Linea.Cantidad * l.Linea.CostoUnitario) / g.Sum(l => l.Linea.Cantidad),
         }).ToList();
         var devuelto = await _context.NotaCreditoCompraDetalle.AsNoTracking()

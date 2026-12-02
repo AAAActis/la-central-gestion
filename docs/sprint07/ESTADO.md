@@ -374,6 +374,10 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
     - 058a: artículo, factura y totales.
     - 058b: nota de crédito y PDF.
     - 058c: pantallas.
+- **D-S7-33 · decisión de negocio (02/12/2026, Sergio vía Santi), 058:**
+  - **La devolución toma el IVA que la línea tenía en la factura** («el mismo IVA que tenía en la factura»).
+  - **Si el artículo está en varias facturas de la nota, manda la de fecha de emisión más reciente.** Si dos tienen la misma fecha, manda la última cargada.
+  - **Nota sin factura:** no hay. CA-001 exige al menos una factura (`SinFacturas_Invalido`), así que no se programa ese caso.
 
 ### 30/11/2026 · script 15 y D-S7-29
 
