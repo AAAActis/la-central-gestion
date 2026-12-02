@@ -1270,3 +1270,11 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
   - Retargeteé el #224 a develop.
   - Abrí en borrador: #226 (punto 1, base 058b), #227 (punto 3, base 058b + #220) y #228 (punto 2, base 058c + 027).
   - Verificador del #216 lanzado sobre `690df7b`..`2844044`, con la suite de `2844044`.
+- 02/12 · **#216:**
+  - Ronda 1 del verificador: NO APTO, sobrevivía U5: el destino sin código hacía de comodín.
+  - Test `f4180f0`: InlineData("C-1", null). Con U5 aplicada da rojo; sin ella, CorregirDestino 48/48.
+  - Develop con el arreglo del #229 (`82c61ca`, docs unidos).
+  - Nit de Javi: summary de CorregirDestino sobre su acción.
+  - Filtrado CorregirDestino|AlicuotasIva|RegistrarFacturaCompra 173/173.
+  - Suite completa: la corrida sobre `f4180f0` se cortó, porque iba a quedar vieja; se corre sobre el HEAD.
+- 02/12 · #224 con develop (`5eaf2d1`) y #225 con el #224 (`7fee3ce`). Compilan backend y `tsc`.

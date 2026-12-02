@@ -354,6 +354,13 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **02/12 · Scripts en la real (`lacentral`):** el 13, el 16, el 17 y el 15 están aplicados (Santi, 02/12/2026, con backup antes). Ya no quedan scripts del Sprint 7 por aplicar en la real.
+- **02/12 · Review de Javi:**
+  - #221 y #216, aprobados.
+  - #229 (develop roto tras el #223), prioridad.
+  - #224 retargeteado a develop y con develop adentro (`5eaf2d1`). #225 sigue sobre el #224 (`7fee3ce`).
+  - Nit del #216: el summary de CorregirDestino, acomodado.
+
 - **02/12 · develop no compila desde el merge del #223** (`b0a570b`, entró `8a4b17f` sin el arreglo `7f85f80`). El arreglo es el **#229**: mergearlo antes que cualquier otro.
 - **02/12 · Cierre en código del Sprint 7 (en curso):**
   - #216 con 054b: no junta líneas con distinto código del proveedor. Suite sobre `2844044`: backend 1039/1039, FE 450/450.
