@@ -112,6 +112,39 @@ public class NotaCreditoAlicuotasApiPostgreSqlTests : IClassFixture<WebApplicati
         Assert.Equal((10.5m, 21m), (alicuotas.GetValueOrDefault(s.Reducido), alicuotas.GetValueOrDefault(s.General)));
     }
 
+    // Sobre dos facturas, el artículo toma la alícuota de la más reciente; una línea sin dato (D-S7-29) va al 21 %.
+    [PostgreSqlFact]
+    public async Task CA005_ConDosFacturas_TomaLaDeLaMasReciente_YUnaLineaSinAlicuotaVaAl21()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var (s, http) = await SembrarAsync(fixture);
+        using var _ = http;
+        var segunda = await http.PostAsJsonAsync("/api/facturas-compra", new
+        {
+            proveedorId = s.Proveedor, numero = "A-0058-00000102", fechaEmision = "2026-12-01", tipoComprobante = "A",
+            lineas = new[] { new { articuloId = s.Reducido, sucursalId = s.Sucursal, cantidad = 1m, precioUnitario = 100m, descuentoPorcentaje = 0m, alicuotaIva = 21m } },
+        });
+        Assert.Equal(HttpStatusCode.Created, segunda.StatusCode);
+        var factura2 = (await segunda.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        await using (var c = fixture.CrearContexto())
+            Assert.Equal(1, await c.FacturaCompraDetalle.Where(d => d.FacturaCompraId == s.Factura && d.ArticuloId == s.General)
+                .ExecuteUpdateAsync(u => u.SetProperty(d => d.AlicuotaIva, (decimal?)null)));
+
+        var respuesta = await http.PostAsJsonAsync("/api/notas-credito-compra", new
+        {
+            proveedorId = s.Proveedor, numero = "0010-00000103", fechaEmision = "2026-12-01", clase = "DEVOLUCION", importeNeto = 400m,
+            facturaIds = new[] { s.Factura, factura2 },
+            lineas = new[] { new { articuloId = s.Reducido, sucursalId = s.Sucursal, cantidad = 1m }, new { articuloId = s.General, sucursalId = s.Sucursal, cantidad = 1m } },
+        });
+
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        var id = (await respuesta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        await using var relectura = fixture.CrearContexto();
+        var alicuotas = await relectura.NotaCreditoCompraDetalle.AsNoTracking().Where(d => d.NotaCreditoCompraId == id)
+            .ToDictionaryAsync(d => d.ArticuloId, d => d.AlicuotaIva);
+        Assert.Equal((21m, 21m), (alicuotas.GetValueOrDefault(s.Reducido), alicuotas.GetValueOrDefault(s.General)));
+    }
+
     [PostgreSqlFact]
     public async Task CA005_CA006_ElCalculo_DevolucionPorAlicuotaDeLaFactura_BonificacionAl21()
     {

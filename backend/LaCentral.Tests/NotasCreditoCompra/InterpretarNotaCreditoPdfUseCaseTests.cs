@@ -4,6 +4,7 @@ using LaCentral.UseCases.Comun;
 using LaCentral.UseCases.Entidades;
 using LaCentral.UseCases.FacturasCompra.Dtos;
 using LaCentral.UseCases.NotasCreditoCompra;
+using LaCentral.UseCases.Iva;
 using LaCentral.UseCases.Puertos;
 using Moq;
 
@@ -141,5 +142,19 @@ public class InterpretarNotaCreditoPdfUseCaseTests
         Assert.Equal((false, TipoError.Invalido), (resultado.IsSuccess, resultado.Tipo));
         Assert.Contains(motivo, resultado.Error);
         Assert.Contains("vía manual", resultado.Error);
+    }
+
+    // 058 CA-007: el control del neto usa las alícuotas de la configuración, no solo las de fábrica.
+    [Fact]
+    public async Task Alicuotas_CA007_UnaDevolucionConUnaAlicuotaDeLaConfiguracion_ElImporteCierra()
+    {
+        ElPdfDice(PdfSintetico.NotaCreditoExpoyer(clase: "Devoluc", subtotal: "1,000.00", total: "1,270.00"));
+
+        var conLaDeFabrica = (await Caso().EjecutarAsync([1])).Value;
+        var conUnaNueva = (await new InterpretarNotaCreditoPdfUseCase(_lector.Object, _proveedores.Object, _facturas.Object,
+            new AlicuotasIva([21m, 10.5m, 27m])).EjecutarAsync([1])).Value;
+
+        Assert.Contains("importeNeto", conLaDeFabrica.ParaRevisar);
+        Assert.DoesNotContain("importeNeto", conUnaNueva.ParaRevisar);
     }
 }
