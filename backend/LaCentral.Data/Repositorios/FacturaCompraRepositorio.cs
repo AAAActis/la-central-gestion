@@ -191,21 +191,23 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
     {
         foreach (var m in movimientos)
         {
-            var lineas = m.Junta
-                ? await _context.Database.ExecuteSqlInterpolatedAsync($"""
+            // La factura está bloqueada (D-S6-22) desde antes de leer sus líneas: nadie las cambia en medio.
+            if (m.Junta)
+            {
+                await _context.Database.ExecuteSqlInterpolatedAsync($"""
                     UPDATE factura_compra_detalle SET cantidad = cantidad + {m.Cantidad}
                     WHERE factura_compra_id = {facturaId} AND articulo_id = {m.ArticuloId} AND sucursal_id = {m.Hacia}
-                    """, ct)
-                  + await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                    """, ct);
+                await _context.Database.ExecuteSqlInterpolatedAsync($"""
                     DELETE FROM factura_compra_detalle
                     WHERE factura_compra_id = {facturaId} AND articulo_id = {m.ArticuloId} AND sucursal_id = {m.Desde}
-                    """, ct)
-                : 2 * await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                    """, ct);
+            }
+            else
+                await _context.Database.ExecuteSqlInterpolatedAsync($"""
                     UPDATE factura_compra_detalle SET sucursal_id = {m.Hacia}
                     WHERE factura_compra_id = {facturaId} AND articulo_id = {m.ArticuloId} AND sucursal_id = {m.Desde}
                     """, ct);
-            if (lineas != 2)
-                return Result.Failure(TipoError.Conflicto, $"La línea del artículo {m.ArticuloId} con destino {m.Desde} cambió mientras se corregía.");
 
             // CA-006: resta aunque quede negativo, como la anulación (028 CA-003).
             var resta = await _context.Database.ExecuteSqlInterpolatedAsync($"""
