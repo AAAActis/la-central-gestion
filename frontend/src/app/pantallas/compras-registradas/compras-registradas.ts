@@ -26,14 +26,14 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
   imports: [FormsModule, Modal, Formulario, DecimalPipe],
   template: `
     <section class="tarjeta">
-      <h2>Compras registradas</h2>
+      <h2>Buscar facturas</h2>
       <form class="filtros" (ngSubmit)="buscar()">
         @if (proveedor(); as p) {
           <p>Proveedor: <strong>{{ p.razonSocial }}</strong> <span class="tenue mono">({{ p.codigo }})</span>
             <button type="button" class="secundario" (click)="proveedor.set(null)">Quitar</button></p>
         } @else {
-          <div class="fila">
-            <label>Proveedor (código o nombre)
+          <div class="fila de-campos">
+            <label class="ancho">Proveedor (código o nombre)
               <input name="textoProveedor" [(ngModel)]="textoProveedor" (keydown.enter)="$event.preventDefault(); enterProveedor()" autocomplete="off" />
             </label>
             <button type="button" class="secundario" (click)="buscarProveedor()">Buscar proveedor</button>
@@ -43,26 +43,26 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
           }
         }
         <div class="campos">
-          <label>Número <input name="numero" [(ngModel)]="numero" maxlength="30" class="mono" /></label>
-          <label>Emisión desde <input type="date" name="emisionDesde" [(ngModel)]="emisionDesde" /></label>
-          <label>Emisión hasta <input type="date" name="emisionHasta" [(ngModel)]="emisionHasta" /></label>
-          <label>Vencimiento desde <input type="date" name="vencimientoDesde" [(ngModel)]="vencimientoDesde" /></label>
-          <label>Vencimiento hasta <input type="date" name="vencimientoHasta" [(ngModel)]="vencimientoHasta" /></label>
+          <label>Número <input name="numero" [(ngModel)]="numero" maxlength="30" class="mono" [class.con-valor]="numero" /></label>
+          <label>Emisión desde <input type="date" name="emisionDesde" [(ngModel)]="emisionDesde" [class.con-valor]="emisionDesde" /></label>
+          <label>Emisión hasta <input type="date" name="emisionHasta" [(ngModel)]="emisionHasta" [class.con-valor]="emisionHasta" /></label>
+          <label>Vencimiento desde <input type="date" name="vencimientoDesde" [(ngModel)]="vencimientoDesde" [class.con-valor]="vencimientoDesde" /></label>
+          <label>Vencimiento hasta <input type="date" name="vencimientoHasta" [(ngModel)]="vencimientoHasta" [class.con-valor]="vencimientoHasta" /></label>
         </div>
         <button type="submit" class="primario">Buscar</button>
       </form>
     </section>
 
-    @if (aviso()) { <p class="aviso" role="status">{{ aviso() }}</p> }
+    @if (aviso()) { <p class="aviso ok" role="status">{{ aviso() }}</p> }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     } @else if (resultado(); as r) {
       @if (r.items.length === 0) {
-        <div class="estado-vacio vacio" role="status"><h2>Sin resultados</h2><p>Probá con otro proveedor, número o rango de fechas.</p></div>
+        <div class="tarjeta estado-vacio vacio" role="status"><h2>Sin resultados</h2><p>Probá con otro proveedor, número o rango de fechas.</p></div>
       } @else {
         <section class="tarjeta">
           <div class="tabla-caja">
-            <table>
+            <table class="sin-seleccion registros">
               <thead><tr><th>Emisión</th><th>Proveedor</th><th>Número</th><th>Tipo</th><th>Vencimiento</th><th>Estado</th><th>Acción</th></tr></thead>
               <tbody>
                 @for (f of r.items; track f.id) {
@@ -72,10 +72,10 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
                     <td class="mono">{{ f.numero }}</td>
                     <td>{{ f.tipoComprobante }}</td>
                     <td>{{ f.fechaVencimiento ?? '—' }}</td>
-                    <td>{{ f.anulada ? 'Anulada' : 'Activa' }}</td>
-                    <td class="fila">
-                      <button type="button" class="secundario" (click)="verTotales(f)">Totales</button>
-                      @if (!f.anulada) { <button type="button" class="peligro" (click)="abrirAnulacion(f)">Anular</button> }
+                    <td><span class="etiqueta" [class.activa]="!f.anulada">{{ f.anulada ? 'Anulada' : 'Activa' }}</span></td>
+                    <td class="acciones">
+                      <button type="button" class="secundario chico" (click)="verTotales(f)">Totales</button>
+                      @if (!f.anulada) { <button type="button" class="peligro-borde chico" (click)="abrirAnulacion(f)">Anular</button> }
                     </td>
                   </tr>
                 }
@@ -98,10 +98,12 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
               </tbody>
             </table>
           }
-          <p class="tenue">Mostrando {{ (r.pagina - 1) * r.tamanoPagina + 1 }}–{{ (r.pagina - 1) * r.tamanoPagina + r.items.length }} de {{ r.total }}</p>
-          <div class="fila">
-            <button type="button" class="secundario" [disabled]="r.pagina <= 1" (click)="irA(r.pagina - 1)">Anterior</button>
-            <button type="button" class="secundario" [disabled]="r.pagina * r.tamanoPagina >= r.total" (click)="irA(r.pagina + 1)">Siguiente</button>
+          <div class="listado-pie">
+            <p class="tenue">Mostrando {{ (r.pagina - 1) * r.tamanoPagina + 1 }}–{{ (r.pagina - 1) * r.tamanoPagina + r.items.length }} de {{ r.total }}</p>
+            <div class="listado-paginas">
+              <button type="button" class="secundario" [disabled]="r.pagina <= 1" (click)="irA(r.pagina - 1)">Anterior</button>
+              <button type="button" class="secundario" [disabled]="r.pagina * r.tamanoPagina >= r.total" (click)="irA(r.pagina + 1)">Siguiente</button>
+            </div>
           </div>
         </section>
       }

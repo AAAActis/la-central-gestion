@@ -8,6 +8,8 @@ export interface Modulo {
   titulo: string;
   /** La línea bajo el título de la pantalla, copiada de docs/diseno/referencias. Sin referencia, no hay. */
   bajada?: string;
+  /** El trazo del ícono del menú, en un viewBox de 24. Acompaña al título, no lo reemplaza. */
+  icono?: string;
   roles: readonly string[];
   componente: Type<unknown>;
 }
