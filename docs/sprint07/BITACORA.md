@@ -786,6 +786,7 @@ La instrucción verbatim está en el bloque «27/11/2026 18:40 · Retomar el Spr
 - Suite completa sobre `7fd6f8a` (19:27–19:54): `Correctas! - Con error:     0, Superado:   879, Omitido:     0, Total:   879, Duración: 27 m 27 s - LaCentral.Tests.dll (net10.0)`. Reemplaza a la de `a05158a`. Auditor, ronda 2, acotada a `7fd6f8a`.
 - `auditor-persistencia` ronda 2 (solo `7fd6f8a`, sin corridas propias): **APTO**. Sin hallazgos nuevos; ningún otro seed siembra una ANULADA sin quién anuló.
 - ESTADO: PRÓXIMA SESIÓN con el #202 listo y el orden de aplicación (13 antes que 16). Review pedida a Javi en el #202.
+- 27/11/2026 noche: lo de esta rama está registrado en el bloque «27/11/2026 20:40 · Franja de Javi» de `feature/127-vincular`, y lo que falta correr, en el ESTADO («27/11/2026 noche»).
 - 1) ESTADO y `CLAUDE.md` en `b339557` (esta rama): respuestas del 29/11, PS-01/02/04/05 cerradas, PS-03 abierta (pedido de compra sin HU), C1 cerrada por la D-S7-23, el 13 y el 16 aplicados en test y demo.
 - Esquema `public` de `lacentral_test` contra `lacentral_demo` (solo lectura): 270 columnas, 357 restricciones y 78 índices, sin diferencias.
 - 3) `chore/rescaffold-13` desde `develop` (`dd02015`): scaffold en `61f805f`. Solo lo del 13 (+25 −3 en 4 archivos: `CostoPrevio`, `CostoPrevioGuardado` y comentarios de `usuario_autorizacion_id`); lo del 16 se dejó afuera. Build 0/0. Suite completa en curso.
