@@ -908,3 +908,150 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 5. Push y PR en borrador.
 
 **Estado:** en curso
+
+## 27/11/2026 · rama descartable para el recorrido de DoD 10 (#204 y #205)
+
+**Instrucción recibida (verbatim):**
+> Lo del #205 está bien, y E2 vio algo que yo había pasado por alto. El no bloqueante de las respuestas en orden inverso sí lo introduce este PR, porque en `develop` el Enter del proveedor solo listaba. El cuerpo lo declara sin decir que no lo introduce, que es lo correcto. Es raro en la práctica (dos búsquedas que respondan al revés) y está declarado, así que lo acepto.
+> Una precisión sobre la última línea del reporte, que dice que si aparece un conflicto lo resuelve y pushea sin preguntar. Eso está bien para el conflicto previsto en `docs/sprint07/ESTADO.md`, conservando ambos bloques. Si el conflicto es en cualquier otro archivo, o si el resultado no es obvio, E2 tiene que parar y preguntar. Con #204 y #205 abiertos al mismo tiempo, el más probable de ese conflicto es ESTADO.md y nada más.
+> Siguiente bloque, tuyo: la rama descartable para el recorrido. Es lo que cierra el punto 10 de la Definición de Terminado para los dos PRs. Hay que correr el código de ambos a la vez, y para eso se arma una rama local que nunca se pushea. Desde la carpeta principal, con el árbol limpio (solo `.codex/` y `AGENTS.md` sin versionar):
+>
+> ```bash
+> git fetch --all --prune
+> git checkout -b prueba/recorrido-204-205 origin/develop
+> git merge origin/fix/proveedor-razon-social-exacta
+> git merge origin/fix/enter-codigo-exacto
+> ```
+>
+> El segundo merge va a chocar en `docs/sprint07/ESTADO.md`. En esta rama no importa cuál versión quede, porque es descartable:
+>
+> ```bash
+> git checkout --ours docs/sprint07/ESTADO.md
+> git add docs/sprint07/ESTADO.md
+> git commit --no-edit
+> git status
+> git log --oneline -3
+> ```
+>
+> Si hay conflicto en cualquier otro archivo, parás y me lo pegás. Esa señal importa, porque nada más debería chocar.
+> Pegame el `git status` y el `git log --oneline -3`. El paso siguiente es levantar el backend contra `lacentral_demo` y el frontend desde esa rama, y aplicar el script de demo. Ese script va por DBeaver, conectado a `lacentral_demo` y no a otra base, y lo hacemos juntos.
+
+**Pendiente:** pasar este bloque a la bitácora en una rama real (no se escribió en el repo para dejar el árbol limpio; la rama de prueba es descartable).
+
+## 30/11/2026 10:49 · quitar el upstream, compilar las dos ramas juntas y preparar el entorno
+
+**Instrucción recibida (verbatim):**
+> La rama quedó bien armada: `backend/` es el del #204, `frontend/` es el del #205, solo chocó el ESTADO.md, y no hay nada pusheado ni marcadores de conflicto. Lo del `--amend`, la bitácora fuera del repo y la regla de Auto-fix me parecen razonables para una rama descartable. Que la instrucción quede verbatim en el archivo temporal y pase a una rama real al terminar cubre lo que pide el CLAUDE.md.
+> Un paso corto para cerrar la puerta que E2 mencionó: la rama sigue a `origin/develop` y no debería.
+>
+> ```bash
+> git branch --unset-upstream
+> ```
+>
+> Siguiente bloque: compilar las dos ramas juntas y levantar el entorno. Esa combinación todavía no se compiló nunca. Desde `backend/`:
+>
+> ```bash
+> dotnet build
+> ```
+>
+> Esperá 0 errores. Si aparece alguno, pegámelo: sería un choque entre #204 y #205 que ninguna rama vio sola, aunque no debería haber ninguno, porque tocan carpetas distintas.
+> Después levantás backend y frontend como lo venías haciendo para la demo, pero desde esta rama. Antes de arrancar el backend, confirmá que su cadena de conexión apunta a `lacentral_demo`. El script de demo se protege solo, pero la aplicación no, y en el recorrido vas a escribir filas.
+> Si no recordás el comando exacto de la demo (backend en el puerto 5181 contra `lacentral_demo`, y el frontend), pedíselo a E2 sin que lo ejecute:
+>
+> ```text
+> Pasame, sin ejecutarlos, los comandos exactos para levantar desde esta carpeta (rama prueba/recorrido-204-205): el backend contra lacentral_demo en el puerto 5181, y el frontend. Decime también de dónde sale la cadena de conexión y cómo comprobar, antes de arrancar, que apunta a lacentral_demo y no a lacentral.
+> ```
+>
+> Cuando el build dé 0/0 y tengas la demo arriba, pasame la confirmación. El paso siguiente es aplicar el script de Fazio con DBeaver y empezar el recorrido con los PDFs.
+
+- `git branch --unset-upstream` hecho; sin upstream. `dotnet build --no-incremental` sobre `fab2773`: 0 advertencias, 0 errores. `ng build`: exit 0, sin avisos.
+- Conexión: `appsettings.json` trae `ConnectionStrings:Postgres` y `Jwt:Key` vacías; sin user-secrets ni `ConnectionStrings__Postgres`. Se pasaron los comandos sin ejecutarlos; no se levantó nada ni se consultó ninguna base.
+
+## 30/11/2026 12:03 · arranque del entorno
+
+**Instrucción recibida (verbatim):**
+> Levantalos vos
+
+**Plan:** backend en el 5181 contra `lacentral_demo` (cadena derivada de `LACENTRAL_TEST_PG`, con guarda), frontend en el 4200, comprobar sin escribir filas.
+- Arriba: backend `backend-demo` en el 5181 («Backend contra: Database=lacentral_demo») y frontend `frontend-demo` en el 4200. `/` 200; `/api/proveedores` sin sesión 401, directo y por el proxy. No se inició sesión ni se escribió nada. Se creó `.claude/launch.json` (sin versionar, sin claves): borrarlo al bajar el entorno.
+
+## 30/11/2026 12:21 · script de Fazio con DBeaver
+
+**Instrucción recibida (verbatim):**
+> Sí, vamos
+
+**Plan:** guiar a Javi: comprobar la base, foto previa, ejecutar el script entero y foto posterior. Lo ejecuta Javi; este asistente no escribe en la base.
+
+- El primer editor estaba en `lacentral_test` (solo `select current_database()`). Javi creó en DBeaver la conexión `lacentral_demo`: primero quedó mal el usuario y después el campo Database.
+- Foto previa (pegada por Javi): 00035, 00037, DEMO-06 y DEMO-07 activos, ninguno con `cuit_simulado`; solo 00037 con CUIT. Coincide con la lectura del 26/11.
+- Javi ejecutó `marcar_en_negro_demo.sql` desde DBeaver. Foto posterior: solo DEMO-07 pasó a `cuit_simulado = true`. El mensaje «TODO OK» no se pegó.
+
+## 30/11/2026 22:26 · volver a levantar la demo
+
+**Instrucción recibida (verbatim):**
+> Sí, levantala
+
+**Plan:** 1. levantar backend-demo y frontend-demo; 2. comprobar sin escribir filas; 3. preparar los pasos del recorrido.
+
+- 30/11 22:27: backend-demo (Backend contra: Database=lacentral_demo) y frontend-demo arriba; /api/proveedores 401 directo y por el proxy, / 200. Los tres PDF del 27/11 siguen en Descargas. Preparados los pasos de la parte 1 (PDF, sin confirmar ninguna factura).
+
+**BLOQUEADO EN:** que Javi inicie sesión y cargue los tres PDF.
+
+## 30/11/2026 22:38 · resultado de la parte 1 (PDF)
+
+**Instrucción recibida (verbatim):**
+> anda bien
+
+- Reporte de Javi, sin detalle por PDF. Falta que confirme que los tres salieron como se esperaba (incluido «Es este») antes de darlo por registrado.
+- Plan: pasarle los pasos de la parte 2 (Enter, #205).
+
+## 30/11/2026 22:39 · parte 1 confirmada (#204)
+
+**Instrucción recibida (verbatim):**
+> Sí, los tres
+
+Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en la tabla, contra lacentral_demo, sobre prueba/recorrido-204-205 (fab2773). Se pidió no confirmar ninguna factura.
+1. Presupuesto_49108.pdf: Fazio (demo) DEMO-07 con Revisar; Es este lo quita; tipo B, 2 líneas, número para revisar.
+2. 10713-VT-FA0137-26150.pdf: tipo A, sin proveedor, 1 línea, descuento 4 para revisar.
+3. Factura_A000100099753.pdf: error, formato no reconocido.
+
+**BLOQUEADO EN:** resultados de la parte 2 (Enter, #205), de Javi.
+
+## 01/12/2026 09:28 · registro y cierre del recorrido de DoD 10 (#204 y #205)
+
+**Instrucción recibida (verbatim):**
+> OK de Javi para cerrar el recorrido, todo en este pedido. Javi se va a las 10:30 y no vuelve a contestar antes, así que no preguntes salvo por lo que se indica abajo.
+>
+> 1. Salí de prueba/recorrido-204-205 y cambiá de rama en la carpeta principal. NO borres la rama de prueba.
+> 2. En cada rama (fix/proveedor-razon-social-exacta y fix/enter-codigo-exacto): git fetch --all --prune y git log --oneline HEAD..origin/develop. Si develop trae commits: cruzalos con lo que toca la rama; si no se solapan, git merge origin/develop; si solo chocan en docs/sprint07/ESTADO.md, conservá ambos bloques y seguí; ante cualquier otro conflicto, parás en esa rama y me lo pegás.
+> 3. Commits de docs (bitácora y ESTADO): preparación, script aplicado y parte 1 del recorrido en #204; parte 2 en #205. Qué dice cada uno: lo que Javi reportó (vos no viste la pantalla): #204 con los tres PDF: presupuesto de Fazio asignado a DEMO-07 con «Revisar»; ETMAN sin proveedor (esperado: no hay proveedor con su CUIT en la demo, va en el script de demo aparte); factura A de Fazio sin formato reconocido (el hallazgo ya declarado). Script aplicado en lacentral_demo: solo DEMO-07 queda en negro; la demo es compartida y ahora tiene ese cambio. #205: nota de crédito, compras registradas y notas registradas, todo bien. Lo que Javi no entregó (código de artículo de A6 a A8; si Expoyer mostró facturas o el aviso en A1) va como "no registrado", no lo inventes. Sin CUIT ni nombres de personas. Antes de cada commit, grep de eso.
+> 4. Push de esos commits (solo documentación: sin verificadores ni suite) y edición de los dos cuerpos de PR con gh pr edit: el punto 10 de la Definición de Terminado pasa a "recorrido hecho por Javi el 1/12/2026 contra lacentral_demo, reportado, sin captura"; en #204 el script pasa de "sin aplicar" a "aplicado en lacentral_demo"; en "Sin verificar" dejá lo que sigue sin verificar (Firefox y Safari en #205, datos de lacentral y importes contra los PDF en #204, el script de demo aparte con ETMAN y Fazio blanco, que no se hizo). Un comentario en cada PR que nombre el commit nuevo.
+> 5. Dejá el árbol limpio y pegame un resumen corto: rama actual, hashes pusheados, git status, y los dos PR con su mergeabilidad.
+
+**Plan:** los pasos 1 a 5 de la instrucción, con el cambio de abajo.
+
+- **Lo que entró y cambia el plan:** #204 y #205 están mergeados en `develop` desde el 27/11 (`1176af0` y `80ede7a`, aprobados). Un commit en esas ramas ya no llega a `develop`. En su lugar: dos commits en `docs/recorrido-dod10-204-205`, local, desde `origin/develop` (`7d908f2`). Sin push, sin PR nuevo y sin comentarios hasta el OK. Los cuerpos de los dos PR sí se editan.
+- **Fecha del recorrido:** la instrucción dice 1/12; los registros de arriba lo ubican el 30/11 a la noche (hora local). Se escribe 30/11.
+- **ETMAN:** que no haya proveedor con su CUIT en la demo no se consultó; `DEMO-06` no tiene CUIT (foto previa) y la app no asignó ninguno.
+- **Base probada:** `fab2773` es el código de #204 (`767fe2d`) y #205 (`950916b`) sobre `develop` `bda2692`. No se repitió sobre el `develop` actual, y la demo ya tenía scripts posteriores a esa base (13 y 16, `b339557`; 17, `62ff2a1`).
+- Los bloques del 27/11 y 30/11 de arriba se escribieron fuera del repo, para no ensuciar la rama de prueba, y se copian ahora. La parte 2 está en `docs/sprint06/BITACORA.md`.
+
+**Estado:** terminada
+
+- Commits locales en `docs/recorrido-dod10-204-205`, sin push: `d61d48b` (#204: preparación, script y parte 1) y `77b40b3` (#205: parte 2). Búsqueda de CUIT y del nombre del titular en lo agregado antes de cada uno: 0 coincidencias.
+- Cuerpos de #204 y #205 editados con `gh pr edit` y releídos: iguales a lo enviado. Los dos figuran `MERGED` (27/11), `APPROVED`; la mergeabilidad ya no aplica (`UNKNOWN`).
+- Sin comentarios en los PR: el commit que nombrarían no está en GitHub.
+- Apareció sin versionar `docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md` (01/12 09:28). No es de esta tarea: no se tocó.
+
+**BLOQUEADO EN:** OK de Javi para pushear la rama de docs, abrir el PR contra `develop` y comentar en #204 y #205.
+
+**Instrucción recibida (verbatim), 01/12/2026 09:40:**
+> Autorizado: (1) en docs/recorrido-dod10-204-205, antes del push, marcá la bitácora de esta tarea como "Estado: terminada" (reescribiendo solo esa línea) y dejá qué queda abierto: script de demo aparte (ETMAN y Fazio blanco), issue de la factura A de Fazio sin abrir, esquemas huérfanos de lacentral_santi, y la fecha del recorrido (30/11, a confirmar por Javi); (2) git fetch --all --prune y git log --oneline HEAD..origin/develop; si develop trae commits, aplicá la sección 3 del CLAUDE.md; (3) push de la rama y PR contra develop, solo documentación (sin verificadores ni suite; declaralo en el cuerpo), citando #204 y #205 mergeados; cierra con la línea de atribución. NO comentes en #204 ni #205. NO agregues docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md: no es de esta tarea. Antes de pushear: git diff --stat origin/develop...HEAD debe mostrar solo docs/sprint07/ y docs/sprint06/ si corresponde; si ves otra cosa, parás. Sin CUIT ni nombres de personas. Pegame el link del PR y el git status final. No borres la rama de prueba.
+
+- Llegó el OK: push y PR de documentación; sin comentarios en #204 ni en #205.
+- `git fetch --all --prune`: `develop` no trae commits que la rama no tenga.
+- **Queda abierto:**
+  - El script de demo aparte (ETMAN y Fazio blanco): sin hacer.
+  - El issue de la factura A de Fazio: sin abrir.
+  - Los esquemas huérfanos de `lacentral_santi` en `lacentral_test` (`demo_ensayo_c3` y tres `pr110_test_*`), según los registros anteriores; no se volvió a consultar la base.
+  - La fecha del recorrido: 30/11, a confirmar por Javi.

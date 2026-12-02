@@ -354,6 +354,14 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+**01/12/2026 · recorrido de DoD 10 de #204 y #205 (hecho por Javi el 30/11; reportado, sin captura; el asistente no vio la pantalla).**
+- Es posterior al merge: #204 (`1176af0`) y #205 (`80ede7a`) entraron el 27/11.
+- Sobre `fab2773` (rama local, sin push): `767fe2d` y `950916b` sobre `develop` `bda2692`. **No se repitió sobre el `develop` actual**, y la demo ya tenía aplicados scripts posteriores a esa base (13 y 16, `b339557`; 17, `62ff2a1`).
+- **Demo, que es compartida:** `marcar_en_negro_demo.sql` aplicado por Javi por DBeaver el 30/11. Solo `DEMO-07` queda en negro. Por lectura, volver a correrlo no cambia filas.
+- **#204, tres PDF:** presupuesto de Fazio → `DEMO-07` con «Revisar»; ETMAN → sin proveedor (esperado: `DEMO-06` no tiene CUIT en la demo; va en el script de demo aparte); factura A de Fazio → formato no reconocido (hallazgo ya declarado).
+- **#205, nota de crédito de proveedor, compras registradas y notas de crédito registradas:** todo bien. **No registrado:** el código de artículo usado en la nota de crédito, y si Expoyer mostró facturas o el aviso de que no tiene. **Sin verificar:** Firefox y Safari.
+- **Sin verificar:** los importes contra los PDF; los datos de `lacentral`. **Sin hacer:** el script de demo aparte (ETMAN y Fazio blanco).
+
 **27/11/2026 · #206 (base_completa con el CHECK de la D10) listo.** Los dos verificadores dieron APTO y la suite sobre `737e4d4` dio 865/865. Deuda C7-06 sin cambios.
 
 **26/11/2026 · `base_completa.sql` con el CHECK de baja de la D10.**
@@ -427,7 +435,7 @@ La 032 y la 033 siguen esperando la compuerta C1 (L2 todavía no existe en el es
 - **#201 (re-scaffold del 14) sigue abierto:** no se toca `Proveedor` hasta que entre. Fix E2 y Fix F.3–F.5 son de Javi; los workflows de n8n y el scrape, de Santi (fuera del repo).
 - **Script 13** en `feature/s7-script-13`: ensayado, con pruebas, en PR (ver la fila E13). Espera que Santi lo aplique en las tres bases; después, re-scaffold en PR aparte, y recién ahí la 028 y la 016 (D-S7-03) y el #195 (D-S7-04) en código.
 - **Sigue:** la 053 y la 054 (vinculación automática por código, después candidatos por pg_trgm). La 054 tiene el CA3 contra la D2 sin decidir: se pregunta antes de construirla.
-**27/11/2026 · Fix «Enter sobre un código exacto lo elige» (Javi): PR #205 abierto contra `develop`, esperando revisión de Santi. Tarea terminada de este lado.**
+**27/11/2026 · Fix «Enter sobre un código exacto lo elige» (Javi): PR #205 abierto contra `develop`, esperando revisión de Santi. Tarea terminada de este lado.** *(Mergeado el 27/11, `80ede7a`; ver el bloque del 01/12.)*
 - Rama `fix/enter-codigo-exacto` (merges de `develop`: `de068fd` y `5be5732`; al día con `bda2692`). Solo frontend, sin backend ni esquema. Bitácora: `docs/sprint06/BITACORA.md`, bloque del 25/11.
 - Commits: `cca1741` (la regla pasa a `compartido/`, sin cambio de comportamiento; su spec es de caracterización), `591a4d4` (specs en rojo) y `0676f4f` (Enter elige en la NCA, compras registradas y notas registradas); `7708097` (rojo) y `59f21ba` (la NCA no agrega dos veces un artículo sin origen).
 - Sobre `59f21ba` (26/11): suite de frontend `TOTAL: 408 SUCCESS`, solo Chromium; `ng build` sin advertencias; las dos pruebas de backend del orden «exacto primero», contra `lacentral_test`: 2/2 (no es la suite de backend).
@@ -437,14 +445,14 @@ La 032 y la 033 siguen esperando la compuerta C1 (L2 todavía no existe en el es
 - **Anterior a este fix:** la NCA no tiene botón para reintentar las facturas (se reintenta con «Cambiar»); en la factura de compra un segundo Enter vuelve a proponer el comprobante habitual.
 - **Para el cuerpo del PR, comportamiento que cambia aparte del Enter** (confirmado por Javi, 26/11): en la NCA el clic tampoco agrega dos veces un artículo mientras la primera línea no tiene origen.
 - **A confirmar (sin implementar):** normalizar los códigos de proveedor a 5 dígitos; control de repetido al **cambiar el origen** de una línea en la NCA.
-- **Sin verificar:** el recorrido en el navegador (no figura en la bitácora).
-- **Abierto:** revisión de Santi del #205, sin merge de este lado (`auditor-persistencia` no aplica); el recorrido de DoD 10 en el navegador contra `lacentral_demo`; el conflicto en este archivo entre #204 y #205, que se resuelve mergeando `develop` en la rama que entre segunda y conservando los dos bloques.
-**27/11/2026 · Fix E2: PR #204 abierto, esperando revisión de Santi. Cerrado de nuestro lado.**
+- **Sin verificar:** el recorrido en el navegador (no figura en la bitácora). **Hecho el 30/11.**
+- **Abierto:** revisión de Santi del #205, sin merge de este lado (`auditor-persistencia` no aplica); el recorrido de DoD 10 en el navegador contra `lacentral_demo`; el conflicto en este archivo entre #204 y #205, que se resuelve mergeando `develop` en la rama que entre segunda y conservando los dos bloques. *(Cerrado: #204 y #205 mergeados el 27/11; recorrido hecho el 30/11.)*
+**27/11/2026 · Fix E2: PR #204 abierto, esperando revisión de Santi. Cerrado de nuestro lado.** *(Mergeado el 27/11, `1176af0`; ver el bloque del 01/12.)*
 - **PR #204** (`fix/proveedor-razon-social-exacta` → `develop`), abierto el 27/11, sin merge. Código en `2d008a0`, script de demo en `782a871` y después solo documentación. Verificadores dados por válidos por Javi (detalle en «Fix E2 · implementado según la D-S7-12»).
 - **Suite completa sobre `ec3d0ee`** (27/11, 10:35–10:53, pedida por Javi): `Correctas! - Con error:     0, Superado:   864, Omitido:     0, Total:   864, Duración: 17 m 38 s`. Build limpio 0/0; 0 conexiones de otros roles en las muestras de antes y durante.
 - **Deuda:**
-  - `marcar_en_negro_demo.sql` sin aplicar (lo aplica Javi o Santi).
-  - Recorrido de DoD 10 con PDF reales contra `lacentral_demo`, pendiente.
+  - `marcar_en_negro_demo.sql` sin aplicar (lo aplica Javi o Santi). **Aplicado el 30/11.**
+  - Recorrido de DoD 10 con PDF reales contra `lacentral_demo`, pendiente. **Hecho el 30/11.**
   - Issue de la factura A de Fazio sin abrir (lo decide Javi).
   - Alta en negro: la app no puede dar de alta ni marcar un proveedor en negro.
 - El nombre del titular de «cuenta y orden» y los CUIT no entran al repo.
@@ -492,9 +500,9 @@ La 032 y la 033 siguen esperando la compuerta C1 (L2 todavía no existe en el es
 - **Regla vigente** (`fix/proveedor-razon-social-exacta`, commits `ea6b734`, `8632734` y `00710c0`): elegido a mano > CUIT de un proveedor cargado (un CUIT de proveedor de baja no se reemplaza) > si ningún CUIT del texto pertenece a un proveedor cargado **y el comprobante leído no es A**, el único proveedor ACTIVO con `cuit_simulado = true` cuya razón social contiene el término del layout, siempre «Revisar»; con 0 o 2 o más, nada. Sin cambios de esquema ni de frontend.
 - **«No es A» incluye el tipo no reconocido** (código de ARCA que el lector no traduce): hoy se asigna. A confirmar.
 - **Datos:** los pares blanco/negro de `cuit_simulado` se verificaron **solo en `lacentral_test`** (25/11, solo lectura). **`lacentral` (la real) está sin verificar.**
-- **Demo:** `backend/db/demo/marcar_en_negro_demo.sql` marca **solo a Fazio** (`DEMO-07`) desde `782a871` (cambio de Javi, 26/11/2026: salen Expoyer y ETMAN, este se decide aparte); **sin aplicar** (lo aplica Javi o Santi). Un PDF de ETMAN no asigna proveedor por razón social.
+- **Demo:** `backend/db/demo/marcar_en_negro_demo.sql` marca **solo a Fazio** (`DEMO-07`) desde `782a871` (cambio de Javi, 26/11/2026: salen Expoyer y ETMAN, este se decide aparte); **sin aplicar** (lo aplica Javi o Santi). Un PDF de ETMAN no asigna proveedor por razón social. *(Aplicado el 30/11; ver el bloque del 01/12.)*
 - **Deuda (va también en el cuerpo del PR):** un proveedor en negro no se puede dar de alta ni marcar desde la app: la app no escribe `cuit_simulado` y queda en `false`; hoy se corrige por SQL.
-- **PR #204** abierto el 27/11, esperando revisión de Santi; sin merge. Verificadores corridos: ver abajo.
+- **PR #204** abierto el 27/11, esperando revisión de Santi; sin merge. Verificadores corridos: ver abajo. *(Mergeado el 27/11.)*
 - **Ronda posterior al APTO (26/11/2026):** `f71533e` (prueba de caracterización: `ActualizarAsync` no toca `cuit_simulado`) y `2d008a0` (salen dos cláusulas inalcanzables que ya estaban en `develop`). Suite completa sobre `2d008a0`: `Con error! - Con error:    95, Superado:   769, Omitido:     0, Total:   864, Duración: 1 h 17 m` (89 de Npgsql y 6 «transient failure», #190); reintento de los 95: `Correctas! - Con error:     0, Superado:    95, Omitido:     0, Total:    95`.
 - **Verificadores:** ronda 1, `verificador-tdd` y `auditor-persistencia` APTO. Ronda 2, `verificador-tdd` APTO sobre `f71533e` y `2d008a0`; `auditor-persistencia` sin bloqueantes sobre `782a871`.
 - **Deuda:** el tipo `string` no impide una razón social vacía en un layout nuevo; hay que sumarlo a `CadaLayoutAportaSuRazonSocial`.
@@ -504,7 +512,7 @@ La 032 y la 033 siguen esperando la compuerta C1 (L2 todavía no existe en el es
 - **27/11/2026 · reintento repetido** de los 95, sobre los binarios de `2d008a0` y sin conexiones de otros roles antes ni después: `Correctas! - Con error:     0, Superado:    95, Omitido:     0, Total:    95, Duración: 7 m 42 s`.
 - **27/11/2026 · tres PDF reales por el lector** (`LectorTextoPdf` y `LayoutsPdf`, sin base ni caso de uso completo): presupuesto de Fazio → «Fazio» (texto fijo del layout), tipo B, toma el CUIT del cliente (BOSAC); en `lacentral_demo` ningún proveedor lo tiene (0 de 10, solo lectura). Factura de ETMAN → «ETMAN», tipo A, `descuento4` para revisar. **Factura A de Fazio → ningún layout la reconoce.**
 - **Hallazgo fuera de alcance (no se arregla en este PR):** no hay layout para la factura A de Fazio, solo el del presupuesto. El texto sí se extrae; al escribirlo, el CUIT del proveedor es el primero y el de «cuenta y orden», el último. Issue propuesto, sin abrir: lo decide Javi.
-- **Sin verificar:** si algún proveedor de `lacentral` tiene el CUIT del cliente (BOSAC no tiene que estar cargado como proveedor); si alguna base tiene los CUIT de esos emisores; importes y percepciones contra los PDF; el recorrido de DoD 10 en `lacentral_demo`.
+- **Sin verificar:** si algún proveedor de `lacentral` tiene el CUIT del cliente (BOSAC no tiene que estar cargado como proveedor); si alguna base tiene los CUIT de esos emisores; importes y percepciones contra los PDF; el recorrido de DoD 10 en `lacentral_demo`. *(El recorrido en `lacentral_demo` se hizo el 30/11.)*
 - **Verificación sobre `187ba6a` (26/11/2026):** suite completa `Con error! - Con error:    42, Superado:   821, Omitido:     0, Total:   863, Duración: 1 h 36 m` (los 42, de conexión a la base, #190); reintento filtrado de los 42: 34 superados y 8 fallos; segundo reintento de esos 8: `Correctas! - Con error: 0, Superado: 8, Total: 8`. `dotnet build --no-incremental` en una carpeta de salida limpia: 0 advertencias, 0 errores.
 - **Script de demo (`bb87162`, reemplazado por `782a871`: solo Fazio):** aprobado por Javi; **fuera de la corrida de la suite** (commit posterior, ninguna prueba lo ejecuta) y **sin ejecutar**: lo aplica Javi o Santi. Va así declarado en el cuerpo del PR.
 - **Deuda (script de demo aparte, no va en este PR):** sembrar los gemelos en blanco con CUIT real (Fazio y Expoyer) y ETMAN, según los PDFs de Javi.
