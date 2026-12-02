@@ -80,12 +80,6 @@ public class FacturasCompraController : ControllerBase
     public async Task<IActionResult> Anular(int id, [FromBody] DtosNucleo.AnularFacturaCompraRequest request, CancellationToken ct)
         => this.AResultadoHttp(await _anular.EjecutarAsync(id, request, ct));
 
-    /// <summary>
-    /// HU-FCO-03 (027) v1.1 · corrige la sucursal de destino, de toda la factura o por línea, y
-    /// mueve el stock (puede quedar negativo). Solo ADMINISTRADOR (D-S7-26). 204; 400 si el cuerpo
-    /// trae algo que no es el destino, o una sucursal o línea que no existe; 403 para un OPERADOR;
-    /// 404 si la factura no existe; 409 si está anulada, tiene notas vigentes o dos líneas no se pueden juntar.
-    /// </summary>
     /// <summary>HU-FCO-03 (027): las líneas con su destino y las sucursales que pueden serlo. Solo ADMINISTRADOR.</summary>
     [HttpGet("{id}/destino")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -95,6 +89,12 @@ public class FacturasCompraController : ControllerBase
     public async Task<IActionResult> ConsultarDestino(int id, CancellationToken ct)
         => this.AResultadoHttp(await _consultarDestino.EjecutarAsync(id, ct));
 
+    /// <summary>
+    /// HU-FCO-03 (027) v1.1 · corrige la sucursal de destino, de toda la factura o por línea, y
+    /// mueve el stock (puede quedar negativo). Solo ADMINISTRADOR (D-S7-26). 204; 400 si el cuerpo
+    /// trae algo que no es el destino, o una sucursal o línea que no existe; 403 para un OPERADOR;
+    /// 404 si la factura no existe; 409 si está anulada, tiene notas vigentes o dos líneas no se pueden juntar.
+    /// </summary>
     [HttpPut("{id}/destino")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -125,9 +125,17 @@ public class FacturasCompraController : ControllerBase
         return this.ACreadoHttp(resultado, registrada => $"/api/facturas-compra/{registrada.Id}");
     }
 
+    /// <summary>058 CA-004: los totales de una factura registrada, con el IVA discriminado por alícuota.</summary>
+    [HttpGet("{id:int}/totales")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Totales(int id, [FromServices] ConsultarTotalesFacturaCompraUseCase useCase, CancellationToken ct)
+        => this.AResultadoHttp(await useCase.EjecutarAsync(id, ct));
+
     /// <summary>
-    /// HU-FCO-06 CA-014 y CA-015: neto, IVA (21 % si el comprobante es A), percepciones y total
-    /// de la factura, sin guardar nada. Mismas validaciones de datos que el registro.
+    /// HU-FCO-06 CA-014 y CA-015: neto, IVA (por alícuota si el comprobante es A, 058 CA-004), percepciones
+    /// y total de la factura, sin guardar nada. Mismas validaciones de datos que el registro.
     /// </summary>
     [HttpPost("calculo")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -148,7 +156,7 @@ public class FacturasCompraController : ControllerBase
         request.PercepcionGanancias,
         request.Lineas?.Select(l => new DtosNucleo.LineaFacturaCompraRequest(
             l.ArticuloId, l.SucursalId, l.Cantidad, l.PrecioUnitario, l.DescuentoPorcentaje,
-            l.Descuento2Porcentaje, l.Descuento3Porcentaje, l.Descuento4Porcentaje, l.CodigoProveedor)).ToList(),
+            l.Descuento2Porcentaje, l.Descuento3Porcentaje, l.Descuento4Porcentaje, l.AlicuotaIva, l.CodigoProveedor)).ToList(),
         request.TipoComprobante,
         request.FechaImputacion,
         request.DesdePdf);

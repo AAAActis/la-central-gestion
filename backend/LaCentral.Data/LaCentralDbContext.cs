@@ -106,6 +106,10 @@ public partial class LaCentralDbContext : DbContext
             entity.Property(e => e.Activo)
                 .HasDefaultValue(true)
                 .HasColumnName("activo");
+            entity.Property(e => e.AlicuotaIva)
+                .HasPrecision(5, 2)
+                .HasComment("Alícuota de IVA por defecto del artículo, en porcentaje (21.00, 10.50, …). Se propone en cada línea de compra (058 CA-002/CA-003, D-S7-02). NULL = sin dato, se lee como 21 %. 0 = exento.")
+                .HasColumnName("alicuota_iva");
             entity.Property(e => e.CodigoBarras)
                 .HasMaxLength(20)
                 .HasComment("EAN/UPC del fabricante. Identificador común de equivalencia entre proveedores: dos proveedores que venden la misma pieza traen el mismo código de barras, así que la equivalencia se deduce sin declararla. No reemplaza a articulo_codigo_alternativo (hay repuestos sin EAN, y marcas distintas tienen EAN distinto). VARCHAR y no numérico: los ceros a la izquierda cuentan. Pedido de la Dirección, 02/11/2026. Alimenta el reporte R-10.")
@@ -575,6 +579,10 @@ public partial class LaCentralDbContext : DbContext
             entity.Property(e => e.SucursalId)
                 .HasComment("Destino de la mercadería de ESTA línea. Una factura puede repartirse entre Fragueiro y San Vicente, y el sistema anterior lo carga por línea (APS-005, columna «Dep.»). El stock se incrementa contra esta sucursal, no contra una del comprobante.")
                 .HasColumnName("sucursal_id");
+            entity.Property(e => e.AlicuotaIva)
+                .HasPrecision(5, 2)
+                .HasComment("Alícuota de IVA de la línea, la elegida al registrar (058 CA-003). No cambia si después cambia la del artículo (CA-008). NULL = línea sin dato, se lee como 21 %.")
+                .HasColumnName("alicuota_iva");
             entity.Property(e => e.Cantidad)
                 .HasPrecision(12, 3)
                 .HasColumnName("cantidad");
@@ -809,6 +817,10 @@ public partial class LaCentralDbContext : DbContext
             entity.Property(e => e.SucursalId)
                 .HasComment("Origen de la mercadería de ESTA línea: la sucursal que la devuelve o el depósito Reclamos, elegido por línea como el destino de la factura (D9). El stock baja contra esta ubicación.")
                 .HasColumnName("sucursal_id");
+            entity.Property(e => e.AlicuotaIva)
+                .HasPrecision(5, 2)
+                .HasComment("En una devolución, la alícuota de la línea de la factura de ese artículo (058 CA-005, D-S7-27, Sergio 30/11/2026). NULL = sin dato, se lee como 21 %.")
+                .HasColumnName("alicuota_iva");
             entity.Property(e => e.Cantidad)
                 .HasPrecision(12, 3)
                 .HasColumnName("cantidad");

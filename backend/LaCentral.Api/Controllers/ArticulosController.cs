@@ -140,6 +140,17 @@ public class ArticulosController : ControllerBase
         return this.AResultadoHttp(resultado);
     }
 
+    /// <summary>058 CA-002: la alícuota de IVA por defecto del artículo. Dato común: ADMINISTRADOR y OPERADOR.</summary>
+    [HttpPut("{id:int}/alicuota-iva")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CambiarAlicuotaIva(
+        int id, [FromBody] CambiarAlicuotaIvaRequest request,
+        [FromServices] CambiarAlicuotaIvaArticuloUseCase useCase, CancellationToken cancellationToken)
+        => this.AResultadoHttp(await useCase.EjecutarAsync(id, request.AlicuotaIva, cancellationToken));
+
     /// <summary>Retiro explícito del código de un proveedor. HU-ART-03. Solo ADMINISTRADOR.</summary>
     [HttpDelete("{id:int}/codigos/{proveedorId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

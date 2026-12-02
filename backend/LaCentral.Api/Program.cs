@@ -1,3 +1,4 @@
+using LaCentral.UseCases.Iva;
 using Microsoft.EntityFrameworkCore;
 using LaCentral.Data;
 using LaCentral.Data.Models;
@@ -67,10 +68,17 @@ builder.Services.AddScoped<IHistorialComprasRepositorio, ArticuloRepositorio>();
 builder.Services.AddScoped<ModificarArticuloUseCase>();
 builder.Services.AddScoped<AsignarUbicacionArticuloUseCase>();
 builder.Services.AddScoped<RetirarCodigoProveedorUseCase>();
+builder.Services.AddScoped<CambiarAlicuotaIvaArticuloUseCase>();
+// 058 CA-001 (D-S7-29): las alícuotas de IVA salen de la configuración.
+builder.Services.AddSingleton(sp =>
+    sp.GetRequiredService<IConfiguration>().GetSection("Iva:Alicuotas").Get<decimal[]>() is { Length: > 0 } alicuotas
+        ? new AlicuotasIva(alicuotas)
+        : AlicuotasIva.PorDefecto);
 builder.Services.AddScoped<DarDeBajaArticuloUseCase>();
 builder.Services.AddScoped<ReactivarArticuloUseCase>();
 builder.Services.AddScoped<CalcularPreciosArticuloUseCase>();
 builder.Services.AddScoped<RegistrarFacturaCompraUseCase>();
+builder.Services.AddScoped<ConsultarTotalesFacturaCompraUseCase>();
 builder.Services.AddScoped<ConsultarFacturasCompraUseCase>();
 builder.Services.AddScoped<AnularFacturaCompraUseCase>();
 builder.Services.AddScoped<CorregirDestinoFacturaCompraUseCase>();
@@ -81,8 +89,6 @@ builder.Services.AddScoped<ConsultarNotasCreditoCompraUseCase>();
 builder.Services.AddScoped<InterpretarFacturaPdfUseCase>();
 builder.Services.AddScoped<InterpretarNotaCreditoPdfUseCase>();
 builder.Services.AddScoped<ILectorTextoPdf, LaCentral.Api.Pdf.LectorTextoPdf>();
-builder.Services.AddScoped<IComparadorRepositorio, ComparadorRepositorio>();
-builder.Services.AddScoped<ObtenerComparadorUseCase>();
 // 053 · D-S7-11: el umbral de parecido es configurable (Catalogo:UmbralParecido); 0,3 por defecto.
 builder.Services.AddSingleton(sp => new OpcionesCandidatos(
     sp.GetRequiredService<IConfiguration>().GetValue("Catalogo:UmbralParecido", 0.3)));
@@ -92,6 +98,8 @@ builder.Services.AddScoped<ICatalogoVinculacionRepositorio, CatalogoVinculacionR
 builder.Services.AddScoped<VincularFilaCatalogoUseCase>();
 builder.Services.AddScoped<CrearYVincularArticuloUseCase>();
 builder.Services.AddScoped<DesvincularCodigoUseCase>();
+builder.Services.AddScoped<IComparadorRepositorio, ComparadorRepositorio>();
+builder.Services.AddScoped<ObtenerComparadorUseCase>();
 
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
