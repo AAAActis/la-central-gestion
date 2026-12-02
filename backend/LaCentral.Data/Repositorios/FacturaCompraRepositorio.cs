@@ -1,5 +1,6 @@
 using LaCentral.Data.Models;
 using LaCentral.UseCases.Comun;
+using LaCentral.UseCases.FacturasCompra;
 using LaCentral.UseCases.FacturasCompra.Dtos;
 using LaCentral.UseCases.Puertos;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,12 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
     /// </summary>
     public async Task<Result<int>> RegistrarConEfectosAsync(LaCentral.UseCases.Entidades.FacturaCompra factura, CancellationToken ct = default)
     {
+        // Antes de tocar nada: el costo de cada artículo justo antes de esta factura.
+        var articulos = factura.Lineas.Select(l => l.ArticuloId).Distinct().ToList();
+        var costosPrevios = await _context.Articulo.AsNoTracking()
+            .Where(a => articulos.Contains(a.Id))
+            .ToDictionaryAsync(a => a.Id, a => a.PrecioCosto, ct);
+
         var fila = new FacturaCompra
         {
             ProveedorId = factura.ProveedorId,
@@ -59,6 +66,9 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
             FechaRegistro = factura.FechaRegistro,
             FacturaCompraDetalle = factura.Lineas.Select(l => new FacturaCompraDetalle
             {
+                // D-S7-03: el costo que tenía el artículo antes de esta factura (null = sin costo).
+                CostoPrevio = costosPrevios[l.ArticuloId],
+                CostoPrevioGuardado = true,
                 ArticuloId = l.ArticuloId,
                 SucursalId = l.SucursalId,
                 Cantidad = l.Cantidad,
@@ -253,22 +263,35 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
             .Where(h => h.FacturaCompraId == anulacion.FacturaId)
             .ExecuteUpdateAsync(s => s.SetProperty(h => h.Anulado, true), ct);
 
-        // CA-001 y CA-002: cada artículo vuelve a su último registro válido. Sin ninguno, queda
-        // sin último proveedor y conserva el costo que tiene.
+        // CA-001 y 028 CA-002 / 016 CA-004 (D-S7-03): la regla está en CostoAlAnular; acá solo se leen sus datos.
         foreach (var articuloId in lineas.Select(l => l.ArticuloId).Distinct())
         {
             var anterior = await _context.ArticuloHistorialCompra.AsNoTracking()
                 .Where(h => h.ArticuloId == articuloId && !h.Anulado)
                 .OrderByDescending(h => h.Fecha).ThenByDescending(h => h.Id)
-                .Select(h => new { h.PrecioCosto, h.ProveedorId })
+                .Select(h => new RegistroCompraValido(h.PrecioCosto, h.ProveedorId))
                 .FirstOrDefaultAsync(ct);
+            var puesto = await _context.ArticuloHistorialCompra.AsNoTracking()
+                .Where(h => h.ArticuloId == articuloId && h.FacturaCompraId == anulacion.FacturaId)
+                .OrderByDescending(h => h.Id)
+                .Select(h => h.PrecioCosto)
+                .FirstOrDefaultAsync(ct);
+            // Todas las líneas de un artículo guardan el mismo costo previo (el de antes de la factura).
+            var primera = await _context.FacturaCompraDetalle.AsNoTracking()
+                .Where(d => d.FacturaCompraId == anulacion.FacturaId && d.ArticuloId == articuloId)
+                .Select(d => new { d.CostoPrevioGuardado, d.CostoPrevio })
+                .FirstAsync(ct);
             var articulo = _context.Articulo.Where(a => a.Id == articuloId);
-            if (anterior is null)
-                await articulo.ExecuteUpdateAsync(s => s.SetProperty(a => a.UltimoProveedorId, (int?)null), ct);
-            else
+            var actual = await articulo.AsNoTracking().Select(a => a.PrecioCosto).SingleAsync(ct);
+
+            var efecto = CostoAlAnular.Decidir(new CostoDeArticuloAlAnular(
+                actual, puesto, primera.CostoPrevioGuardado, primera.CostoPrevio, anterior));
+            if (efecto.CambiaCosto)
                 await articulo.ExecuteUpdateAsync(s => s
-                    .SetProperty(a => a.PrecioCosto, anterior.PrecioCosto)
-                    .SetProperty(a => a.UltimoProveedorId, anterior.ProveedorId), ct);
+                    .SetProperty(a => a.PrecioCosto, efecto.Costo)
+                    .SetProperty(a => a.UltimoProveedorId, efecto.UltimoProveedorId), ct);
+            else
+                await articulo.ExecuteUpdateAsync(s => s.SetProperty(a => a.UltimoProveedorId, efecto.UltimoProveedorId), ct);
         }
 
         return Result.Success();
