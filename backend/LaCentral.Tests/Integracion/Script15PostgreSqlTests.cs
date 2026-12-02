@@ -137,7 +137,9 @@ public class Script15PostgreSqlTests
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
         var s = await SembrarAsync(fixture);
-        await AplicarAsync(fixture);
+        // El esquema aislado se clona de una base que ya tiene el 15: sin la columna, el CHECK que se prueba es el del script.
+        await EjecutarAsync(fixture, $"ALTER TABLE {tabla} DROP COLUMN alicuota_iva");
+        Assert.Contains($"15: {tabla}.alicuota_iva agregada.", await AplicarAsync(fixture));
 
         var pg = await Assert.ThrowsAsync<PostgresException>(() =>
             EjecutarAsync(fixture, $"UPDATE {tabla} SET alicuota_iva = {valor} WHERE {string.Format(donde, s.Articulo, s.Factura, s.Nota)}"));
