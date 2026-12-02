@@ -65,6 +65,14 @@ describe('FacturaCompra · 058 · alícuotas de IVA', () => {
     expect(desplegable(1).selectedOptions[0].textContent!.trim()).toBe('21 %');
   }));
 
+  it('CA-003: una alícuota que no está entre las configuradas no se pierde: la línea la sigue ofreciendo', fakeAsync(() => {
+    agregar(12, 5);
+    estable();
+
+    expect(Array.from(desplegable(0).options).map(o => o.textContent!.trim())).toEqual(['27 %', '21 %', '10,5 %', '5 %']);
+    expect(desplegable(0).selectedOptions[0].textContent!.trim()).toBe('5 %');
+  }));
+
   it('CA-003: la alícuota elegida en la línea viaja al cálculo y al registro', fakeAsync(() => {
     agregar(10, 10.5);
     estable();

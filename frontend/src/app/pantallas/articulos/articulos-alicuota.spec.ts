@@ -86,12 +86,26 @@ describe('Articulos · 058 · alícuota de IVA', () => {
     boton('Cambiar alícuota')?.click();
     servidor.expectOne('/api/iva/alicuotas').flush([21, 10.5]);
     estable();
+    // El desplegable arranca en la del artículo: guardar sin tocarlo no la cambia a 21 %.
+    expect(desplegable()!.selectedOptions[0].textContent!.trim()).toBe('10,5 %');
     boton('Guardar alícuota')?.click();
 
-    servidor.expectOne('/api/articulos/7/alicuota-iva').flush({ detail: 'Esa alícuota no está habilitada.' }, { status: 400, statusText: 'Bad Request' });
+    const pedido = servidor.expectOne('/api/articulos/7/alicuota-iva');
+    expect(pedido.request.body).toEqual({ alicuotaIva: 10.5 });
+    pedido.flush({ detail: 'Esa alícuota no está habilitada.' }, { status: 400, statusText: 'Bad Request' });
     estable();
 
     expect(raiz().querySelector('[role="alert"]')?.textContent).toContain('Esa alícuota no está habilitada.');
     expect(desplegable()).not.toBeNull();
+  }));
+
+  it('CA-002: si no llega la lista de alícuotas, lo dice', fakeAsync(() => {
+    abrirFicha();
+    boton('Cambiar alícuota')?.click();
+
+    servidor.expectOne('/api/iva/alicuotas').flush({ detail: 'No se pudieron leer las alícuotas.' }, { status: 500, statusText: 'Server Error' });
+    estable();
+
+    expect(raiz().querySelector('[role="alert"]')?.textContent).toContain('No se pudieron leer las alícuotas.');
   }));
 });

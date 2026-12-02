@@ -207,6 +207,8 @@ describe('FacturaCompra · HU-UI-11 · carga desde PDF', () => {
     // Los datos de la línea son los del primer PDF; el destino, el de la cabecera.
     expect(c.lineas.map(l => [l.articulo.id, l.articulo.activo, l.sucursalId, l.cantidad, l.precioUnitario,
       l.descuentoPorcentaje, l.descuento2Porcentaje, l.descuento3Porcentaje, l.revisar])).toEqual([[51, false, 1, 2, 4000, 0, 5, 20, false]]);
+    // 058 CA-007: la alícuota la propone la ficha, no el PDF: queda para revisar.
+    expect(c.lineas.map(l => l.revisarAlicuota)).toEqual([true]);
     expect(c.sinResolver.map(l => l.codigoProveedor)).toEqual(['QQ2']);
     expect(c.revisar('proveedorId')).toBeFalse();
     expect(c.sucursales().map(x => x.id)).toEqual([1, 2]);
