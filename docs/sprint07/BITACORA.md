@@ -1612,3 +1612,4 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
 - 02/12 · #224 con develop (`5eaf2d1`) y #225 con el #224 (`7fee3ce`). Compilan backend y `tsc`.
 - 02/12 · **#216 suite completa sobre `55fee7a`: backend 1074/1074, FE 450/450.** Ronda 2 del verificador sobre `f4180f0` y `ab6bc60`.
 - 02/12 · **#216: verificador APTO (ronda 2) y auditor APTO.** Listo para mergear; trae el arreglo del #229. El auditor marcó, fuera de alcance, que al juntar líneas se pierde la alícuota: es el punto 2, resuelto en el #228.
+- 02/12 · **#228:** primera suite sobre `a11bc99`: 5 fallos de 1092 en clases ajenas (ArticulosApi, ComparadorApi, VinculacionApi, PoolLimpieza, PrecioModalidad), de 30 a 39 s cada uno, en 47 min: lentitud de la base de la netbook. Filtrados, 5/5 en 7 s. **Segunda corrida completa: backend 1092/1092 (9 m 44 s); FE 463/463 (de la primera).** Sigue el verificador.
