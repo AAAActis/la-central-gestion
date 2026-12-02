@@ -83,7 +83,7 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
                 Descuento2Porcentaje = l.Descuento2Porcentaje,
                 Descuento3Porcentaje = l.Descuento3Porcentaje,
                 Descuento4Porcentaje = l.Descuento4Porcentaje,
-                AlicuotaIva = l.AlicuotaIva
+                AlicuotaIva = l.AlicuotaIva,
                 CodigoProveedor = l.CodigoProveedor
             }).ToList()
         };

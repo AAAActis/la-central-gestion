@@ -11,8 +11,7 @@ namespace LaCentral.UseCases.FacturasCompra.Dtos;
 public sealed record LineaFacturaCompraRequest(
     int ArticuloId, short SucursalId, decimal Cantidad, decimal PrecioUnitario, decimal DescuentoPorcentaje,
     decimal Descuento2Porcentaje = 0m, decimal Descuento3Porcentaje = 0m, decimal Descuento4Porcentaje = 0m,
-    decimal? AlicuotaIva = null);
-    string? CodigoProveedor = null);
+    decimal? AlicuotaIva = null, string? CodigoProveedor = null);
 
 /// <summary>
 /// HU-FCO-01. Sin usuario: sale de la sesión. Las percepciones (D8) son datos del
