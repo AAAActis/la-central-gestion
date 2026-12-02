@@ -107,5 +107,11 @@ describe('Articulos · 058 · alícuota de IVA', () => {
     estable();
 
     expect(raiz().querySelector('[role="alert"]')?.textContent).toContain('No se pudieron leer las alícuotas.');
+
+    // Al reintentar, el error viejo se va.
+    boton('Cambiar alícuota')?.click();
+    estable();
+    expect(raiz().querySelector('[role="alert"]')).toBeNull();
+    servidor.expectOne('/api/iva/alicuotas').flush([21, 10.5]);
   }));
 });
