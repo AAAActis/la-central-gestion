@@ -31,6 +31,11 @@ public partial class Articulo
     /// </summary>
     public string? CodigoBarras { get; set; }
 
+    /// <summary>
+    /// Alícuota de IVA por defecto del artículo, en porcentaje (21.00, 10.50, …). Se propone en cada línea de compra (058 CA-002/CA-003, D-S7-02). NULL = sin dato, se lee como 21 %. 0 = exento.
+    /// </summary>
+    public decimal? AlicuotaIva { get; set; }
+
     public virtual ICollection<ArticuloCodigoAlternativo> ArticuloCodigoAlternativo { get; set; } = new List<ArticuloCodigoAlternativo>();
 
     public virtual ArticuloHistorialBaja? ArticuloHistorialBaja { get; set; }

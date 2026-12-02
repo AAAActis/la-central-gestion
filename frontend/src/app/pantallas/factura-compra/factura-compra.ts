@@ -26,6 +26,8 @@ interface LineaEnCarga {
   revisar?: boolean;
   /** 049 CA-002: el cuarto descuento lo propuso el PDF sin traerlo. */
   revisarDescuento4?: boolean;
+  /** 054b: el código del proveedor con que se compró, si la línea vino del PDF. */
+  codigoProveedor?: string;
 }
 
 interface Sucursal { id: number; nombre: string; }
@@ -408,6 +410,7 @@ export class FacturaCompra {
             sucursalId: this.sucursalCabecera, cantidad: l.cantidad, precioUnitario: l.precioUnitario,
             descuentoPorcentaje: l.descuentoPorcentaje, descuento2Porcentaje: l.descuento2Porcentaje,
             descuento3Porcentaje: l.descuento3Porcentaje, descuento4Porcentaje: l.descuento4Porcentaje, revisar, revisarDescuento4,
+            codigoProveedor: l.codigoProveedor,
           });
           return false;
         });
@@ -476,7 +479,7 @@ export class FacturaCompra {
       articulo, sucursalId: this.sucursalCabecera, cantidad: p?.cantidad ?? null, precioUnitario: p?.precioUnitario ?? null,
       descuentoPorcentaje: p?.descuentoPorcentaje ?? 0, descuento2Porcentaje: p?.descuento2Porcentaje ?? 0,
       descuento3Porcentaje: p?.descuento3Porcentaje ?? 0, descuento4Porcentaje: p?.descuento4Porcentaje ?? 0,
-      revisar: p?.revisar, revisarDescuento4: p?.revisarDescuento4,
+      revisar: p?.revisar, revisarDescuento4: p?.revisarDescuento4, codigoProveedor: p?.codigoProveedor,
     };
     linea.articulo = articulo;
     if (reemplazo === null) this.lineas.push(linea);
@@ -595,6 +598,7 @@ export class FacturaCompra {
         descuento2Porcentaje: Number(l.descuento2Porcentaje) || 0,
         descuento3Porcentaje: Number(l.descuento3Porcentaje) || 0,
         descuento4Porcentaje: Number(l.descuento4Porcentaje) || 0,
+        ...(l.codigoProveedor ? { codigoProveedor: l.codigoProveedor } : {}),
       })),
       ...(this.desdePdf ? { desdePdf: true } : {}),
     };
@@ -692,6 +696,7 @@ export class FacturaCompra {
             sucursalId: this.sucursalCabecera, cantidad: l.cantidad, precioUnitario: l.precioUnitario,
             descuentoPorcentaje: l.descuentoPorcentaje, descuento2Porcentaje: l.descuento2Porcentaje,
             descuento3Porcentaje: l.descuento3Porcentaje, descuento4Porcentaje: l.descuento4Porcentaje, revisar, revisarDescuento4,
+            codigoProveedor: l.codigoProveedor,
           });
         });
         this.paraRevisar.set(f.paraRevisar);

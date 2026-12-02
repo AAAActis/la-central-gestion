@@ -94,9 +94,17 @@ public class FacturasCompraController : ControllerBase
         return this.ACreadoHttp(resultado, registrada => $"/api/facturas-compra/{registrada.Id}");
     }
 
+    /// <summary>058 CA-004: los totales de una factura registrada, con el IVA discriminado por alícuota.</summary>
+    [HttpGet("{id:int}/totales")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Totales(int id, [FromServices] ConsultarTotalesFacturaCompraUseCase useCase, CancellationToken ct)
+        => this.AResultadoHttp(await useCase.EjecutarAsync(id, ct));
+
     /// <summary>
-    /// HU-FCO-06 CA-014 y CA-015: neto, IVA (21 % si el comprobante es A), percepciones y total
-    /// de la factura, sin guardar nada. Mismas validaciones de datos que el registro.
+    /// HU-FCO-06 CA-014 y CA-015: neto, IVA (por alícuota si el comprobante es A, 058 CA-004), percepciones
+    /// y total de la factura, sin guardar nada. Mismas validaciones de datos que el registro.
     /// </summary>
     [HttpPost("calculo")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -117,7 +125,8 @@ public class FacturasCompraController : ControllerBase
         request.PercepcionGanancias,
         request.Lineas?.Select(l => new DtosNucleo.LineaFacturaCompraRequest(
             l.ArticuloId, l.SucursalId, l.Cantidad, l.PrecioUnitario, l.DescuentoPorcentaje,
-            l.Descuento2Porcentaje, l.Descuento3Porcentaje, l.Descuento4Porcentaje)).ToList(),
+            l.Descuento2Porcentaje, l.Descuento3Porcentaje, l.Descuento4Porcentaje, l.AlicuotaIva)).ToList(),
+            l.Descuento2Porcentaje, l.Descuento3Porcentaje, l.Descuento4Porcentaje, l.CodigoProveedor)).ToList(),
         request.TipoComprobante,
         request.FechaImputacion,
         request.DesdePdf);

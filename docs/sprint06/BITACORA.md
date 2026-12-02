@@ -2348,3 +2348,46 @@ En n8n, la credencial de Postgres: host del contenedor, base `lacentral_demo`, u
 - #205 abierto contra `develop`, esperando revisión de Santi. Ronda 3 del `verificador-tdd`: NO APTO (mutación M4, la guarda comparando por referencia); arreglo `b1ddce0`, solo pruebas; reverificación APTO.
 - Commit de docs (ESTADO del Sprint 7 y esta bitácora); el push y el comentario en el PR van después. Solo documentación: sin verificadores ni suite.
 - **Tarea terminada. Abierto:** revisión y merge del #205; recorrido de DoD 10; conflicto de `docs/sprint07/ESTADO.md` entre #204 y #205.
+
+## 01/12/2026 · parte 2 del recorrido de DoD 10 (#205)
+
+Tarea del 30/11; la instrucción de cierre del 01/12, verbatim, está en `docs/sprint07/BITACORA.md`.
+
+### 30/11/2026 22:40 · parte 2 confirmada (#205) y cierre del recorrido
+
+**Instrucción recibida (verbatim):**
+> Todo bien
+
+**Plan:** 1. anotar qué se probó; 2. bajar el entorno y borrar `.claude/launch.json`; 3. reportar y preguntar por el registro en el repo.
+
+Reporte de Javi (el asistente no vio la pantalla): todos los pasos salieron como se esperaba, contra lacentral_demo, sobre fab2773 (backend igual al de #204, frontend igual al de #205).
+
+Nota de crédito de proveedor:
+- A1 «35» + Enter: elige Expoyer (00035) sin lista y muestra la sección de facturas.
+- A2 Cambiar, «fazio» + Enter: lista.
+- A3 «35» + Buscar proveedor: lista.
+- A4 «demo-07» + Enter: elige Fazio (demo) sin lista.
+- A5 Cambiar, «35» + dos Enter: elige una vez, sin errores (a mano no se asegura que el segundo llegara antes de la respuesta).
+- A6 Devolución, código interno completo + dos Enter: una línea y el aviso de repetido.
+- A7 mismo código, Buscar artículo y clic: no agrega, cierra la lista y avisa.
+- A8 con «Sale de» elegido, mismo código + Enter: agrega otra línea.
+- A9 parte de un código o nombre + Enter: lista.
+- Código de artículo usado en A6 a A8: no informado.
+
+Compras registradas (B) y Notas de crédito registradas (C), mismos pasos:
+- 1 «35» + Enter: Expoyer (00035) con Quitar, sin lista.
+- 2 Quitar, «fazio» + Enter: lista.
+- 3 «35» + Buscar proveedor: lista.
+- 4 F5 y Enter con el campo vacío: no pasa nada.
+
+Se pidió no registrar ni anular nada; no se comprobó en la base. El aviso «TODO OK» del script no se pegó.
+
+- Entorno bajado: los dos servidores detenidos, `.claude/launch.json` borrado (copia en el scratchpad, `recorrido/launch.json.copia`), 5181 y 4200 sin escuchar. `git status`: solo `.codex/` y `AGENTS.md`; rama prueba/recorrido-204-205 en fab2773, sin push.
+
+**BLOQUEADO EN:** OK de Javi para pasar este registro a las ramas de #204 y #205.
+
+- #205 estaba mergeado desde el 27/11 (`80ede7a`): el recorrido es posterior al merge y se hizo sobre `fab2773`, no sobre el `develop` actual.
+- La respuesta «Todo bien» fue a la tabla de pasos propuesta; no hubo detalle paso por paso.
+- **No registrado:** el código de artículo usado en A6 a A8, y si en A1 Expoyer mostró facturas o el aviso de que no tiene.
+
+**Estado:** terminada

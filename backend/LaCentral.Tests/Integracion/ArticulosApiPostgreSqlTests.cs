@@ -179,7 +179,10 @@ public class ArticulosApiPostgreSqlTests : IClassFixture<WebApplicationFactory<P
         var proveedor = await CrearProveedorAsync(fixture, "PRV-API");
         await using (var setup = fixture.CrearContexto())
         {
-            setup.Articulo.Add(new Articulo { CodigoInterno = "BYC1352", Nombre = "Correa de distribución", Activo = true });
+            // D-S7-06: choca el mismo código del mismo proveedor, no un código interno.
+            var existente = new Articulo { CodigoInterno = "BYC1352", Nombre = "Correa de distribución", Activo = true };
+            existente.ArticuloCodigoAlternativo.Add(new() { Codigo = "CO-77", ProveedorId = proveedor });
+            setup.Articulo.Add(existente);
             await setup.SaveChangesAsync();
         }
         using var cliente = Cliente(fixture, "ADMINISTRADOR");
@@ -187,7 +190,7 @@ public class ArticulosApiPostgreSqlTests : IClassFixture<WebApplicationFactory<P
         var respuesta = await cliente.PostAsJsonAsync("/api/articulos", new
         {
             nombre = "Otro artículo",
-            codigosProveedor = new[] { new { proveedorId = proveedor, codigo = "byc1352" } }
+            codigosProveedor = new[] { new { proveedorId = proveedor, codigo = "co-77" } }
         });
 
         Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
