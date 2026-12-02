@@ -381,6 +381,18 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
   - el alta de artículo deja `alicuota_iva` en NULL, que se lee al 21 %;
   - `lacentral_santi` no tiene SELECT sobre `nota_credito_compra_detalle` en `lacentral_demo` (42501).
 - **#217:** su commit de código `c7a9a99` ya está en develop, así que solo le agrega docs; se puede cerrar o mergear.
+- **02/12 · Estado de la cola:**
+  - En develop: #221 y #229. **develop compila.**
+  - Listo para mergear: **#216**.
+  - Para review de Javi: #224 y #225.
+  - #219 aprobado: los íconos están; develop + #219 da FE 468/468; bundle 523,71 kB contra 500.
+  - #220 aprobado desde antes.
+  - APTO, esperando su base:
+    - #226 (D-S7-33), sobre el #224;
+    - #227 (Fazio A), sobre el #224 + #220;
+    - #228 (alícuota al juntar), sobre el #225 + #216.
+  - Cuando entre el #219: traer develop al #216 o al #225, con la resolución ya hecha en `feature/034-adapta-219` y `feature/194-pantallas-adapta-219`.
+
 - **02/12 · Scripts en la real (`lacentral`):** el 13, el 16, el 17 y el 15 están aplicados (Santi, 02/12/2026, con backup antes). Ya no quedan scripts del Sprint 7 por aplicar en la real.
 - **02/12 · Review de Javi:**
   - #221 y #216, aprobados.
@@ -403,6 +415,52 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
     -- solo si se muestra el comparador en la demo:
     GRANT SELECT ON proveedor_articulo, scrape_corrida TO lacentral_santi;
     ```
+
+### 30/11/2026 · el 17 en test, P7-02 respondida y reparto de la 058
+
+- **El 17 está aplicado en `lacentral_test`** («17: TODO OK.», Santi, 30/11/2026). Ya estaba en demo desde el 29/11. A la real va cuando se mergee el #212.
+- **P7-02 cerrada (D-S7-27, 30/11/2026).** Respuesta de Sergio: «Si la nota de crédito es por una devolución va a tener el mismo IVA y las mismas retenciones que tenía en la factura; si es un descuento o una bonificación, el IVA es del 21 % siempre.» «Retenciones» son las percepciones de la factura (D8).
+  - **Devolución:** cada línea hereda la alícuota de la línea de la factura, y las percepciones son las de la factura.
+  - **Bonificación o descuento:** el IVA es siempre del 21 %.
+  - **La E15 (script 15) queda destrabada.**
+- **D-S7-28 · reparto (Santi, 30/11/2026):** la 058 (#194) y el script 15 pasan de Javi a Santi y su asistente. Santi le avisa a Javi.
+- **Repuesto del guion para Sergio:** la correa Poly-V 6PK1200, LC-000017. Está en los cuatro catálogos de la demo:
+  - Expoyer: F000KR9838 (Bosch)
+  - Autocor: 448V483 (Dayco)
+  - Fazio: DEXPV06PK1200 (DEX)
+  - ETMAN: 6PK1200 (SKF)
+
+### 30/11/2026 · novedades de Santi
+
+- **#207 y #208:** los aprobó y mergeó Javi a propósito (29/11). No se revierte nada.
+  - **#207 es re-scaffold puro: no lleva verificadores**, igual que el #201.
+  - **#208 tiene lógica.** Después de los verificadores de las pilas van `verificador-tdd` y `auditor-persistencia`, acotados a los commits del #208 que no son re-scaffold, con la suite de una pila cuya punta lo contenga. Si da NO APTO, el arreglo va en un PR nuevo desde `develop`.
+- **Base real:** el 13 y el 16 están aplicados en `lacentral`, con backup antes (`~/dev/TESIS/backups/lacentral-antes-13-16.dump`), los dos con «TODO OK.». El 17 va a la real cuando se mergee el #212.
+- **#206:** mergeado en `develop` (`7d908f2`), con «Accept both» en BITACORA y ESTADO. Revisado el 30/11: no quedan marcadores ni encabezados duplicados. Los bloques del 26 y el 27/11 quedaron al final, sin orden cronológico.
+- **#217 (nuevo):** solo pruebas. Desde el #208, `develop` daba rojo en 2 pruebas del alta que esperaban la unicidad global (D-S7-06). Se mergeó en la base de cada pila.
+- **Javi aprobó todos los PR, pero no se mergea nada sin APTO.** El orden:
+  1. suites de las pilas C y B;
+  2. aviso «test libre» a Santi;
+  3. Santi aplica el 17 en `lacentral_test`;
+  4. verificadores, de a uno;
+  5. terminar el #212;
+  6. lista de merges en orden.
+
+### 30/11/2026 · retomo tras el corte
+
+- `develop` trae **#207 y #208 mergeados** (Santi, 29/11, 19:42 y 19:44). El **#206 sigue OPEN**. Las tres pilas tienen `develop` mergeado (sin rebase). #209 y #210 tienen base `develop`.
+- Las suites de las pilas C y B del 29/11 se cortaron sin resumen. Se corren de nuevo sobre las puntas nuevas: C `d7677f7` y B `d429ccc`.
+- **027 (#34):** #216 → develop, **listo para mergear** (02/12). Tiene verificador APTO (ronda 5), auditor APTO (ronda 2), suite 992/992 sobre `0704d92` y FE 432/432. Sin script 18. Cuando se junte con la 058, `MismasCondiciones` tiene que comparar también `alicuota_iva`.
+  - Unitarias 610/610 y frontend 427/427.
+  - `CorregirDestinoFacturaCompraApiPostgreSqlTests` (11) está escrita y **falta correrla**.
+- Después de las suites de C y B: frenar, avisar «test libre» a Santi, esperar el 17 en `lacentral_test` y recién ahí seguir con los verificadores y el #212.
+- **02/12 · 058a #223:** listo para mergear. Deuda que dejó el auditor:
+  - C7-09: `Iva:Alicuotas` no se valida (un valor fuera de 0..100 da 23514, un 500);
+  - el alta de artículo deja `alicuota_iva` en NULL, que se lee al 21 %;
+  - `lacentral_santi` no tiene SELECT sobre `nota_credito_compra_detalle` en `lacentral_demo` (42501).
+- **#217:** su commit de código `c7a9a99` ya está en develop, así que solo le agrega docs; se puede cerrar o mergear.
+
+### 30/11/2026 · cierre del código del Sprint 7 (en curso)
 
 - **D-S7-30 · decisión técnica (30/11/2026, D-S7-13):**
   - El comparador también tiene que excluir los códigos retirados (D-S7-25). Ese filtro va en un PR propio, `fix/comparador-retirados`, sobre el #212 y el #214.
