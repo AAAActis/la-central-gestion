@@ -97,6 +97,17 @@ public class CorregirDestinoFacturaCompraUseCaseTests
     }
 
     [Fact]
+    public async Task CA001_SiLaSumaDaJustoLaCantidadMaximaDeUnaLinea_LasJunta()
+    {
+        _lineas = [Linea(100, Fragueiro, 999_999_998.999m), Linea(100, SanVicente, 1m)];
+
+        var resultado = await Caso().EjecutarAsync(Activa, Toda(SanVicente));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal([new MovimientoDestino(100, Fragueiro, SanVicente, 999_999_998.999m, true)], _movimientos!);
+    }
+
+    [Fact]
     public async Task CA001_TodaLaFactura_ConElMismoArticuloDeDosSucursalesALaTercera_LaSegundaSeJuntaConLaPrimera()
     {
         _lineas = [Linea(100, Fragueiro, 5m), Linea(100, Reclamos, 1m)];
