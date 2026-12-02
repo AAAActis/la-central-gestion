@@ -212,6 +212,23 @@ public class CorregirDestinoFacturaCompraApiPostgreSqlTests : IClassFixture<WebA
         Assert.Null(await StockAsync(e, e.Y, e.B));
     }
 
+    // CA-006 deja quedar en negativo, pero con tope: si en la sucursal de antes no entra la resta, no se mueve nada.
+    [PostgreSqlFact]
+    public async Task SiEnLaSucursalDeAntesLaRestaPasaDelMinimo_400_YNoCambiaNada()
+    {
+        var e = await SembrarAsync();
+        await using var _ = e.Fixture;
+        await using (var c = e.Fixture.CrearContexto())
+            await c.Stock.Where(s => s.ArticuloId == e.X && s.SucursalId == e.A).ExecuteUpdateAsync(s => s.SetProperty(x => x.Cantidad, -999_999_999m));
+
+        var respuesta = await CorregirAsync(e.Admin, e, new { sucursalId = e.B });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Equal([(e.X, e.A, 4m), (e.Y, e.A, 2m)], await LineasAsync(e));
+        Assert.Equal(-999_999_999m, await StockAsync(e, e.X, e.A));
+        Assert.Null(await StockAsync(e, e.X, e.B));
+    }
+
     [PostgreSqlFact]
     public async Task CA001_ConElMismoArticuloEnLasDosSucursales_YElMismoPrecio_LasLineasSeJuntan()
     {
