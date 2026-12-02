@@ -1242,3 +1242,5 @@ Responde a «¿Autorizás el push y el PR?» sobre la rama `fix/fco-factura-a-fa
 - Quedó abierto: recorrido DoD 10 en `lacentral_demo` con la factura A real (Javi); suite sobre el HEAD final, solo documentación; review y merge.
 - 02/12 · **#227:** suite sobre `31a2363`: backend 1062/1062, FE 443/443. Ronda 1 del verificador: NO APTO, sobrevivía M12 (ningún test inyectaba otra configuración de alícuotas). Test `8f7346c`, con [21, 10,5, 27] y un PDF al 27,00: pasa sin mutación y da rojo con M12. Comentarios viejos («el PDF no discrimina») corregidos.
 - 02/12 · **#227: verificador APTO (ronda 2); el auditor no aplica.** Fuera de borrador; espera el #224 y el #220.
+- 02/12 · Review de Javi: #221 y #216 aprobados; #229 es prioridad. **En la real ya están el 13, el 16, el 17 y el 15** (Santi, 02/12, con backup).
+  - **#221:** traje develop con el arreglo del #229 (`origin/feature/194-alicuotas-iva`, porque develop solo no compila). Merge `d33e3ad`, sin conflictos acá: `Program.cs` quedó con lo de los dos lados. Compila; Comparador|Candidatos|Vincula 83/83; `tsc` limpio; FE comparador|vinculacion 25/25.
