@@ -229,6 +229,25 @@ public class CorregirDestinoFacturaCompraApiPostgreSqlTests : IClassFixture<WebA
         Assert.Null(await StockAsync(e, e.X, e.B));
     }
 
+    // Cada línea entra en NUMERIC(12,3), pero juntas no: es un 400 y no se mueve nada, no un 22003.
+    [PostgreSqlFact]
+    public async Task CA001_SiAlJuntarLasLineasLaCantidadNoEntra_400_YNoCambiaNada()
+    {
+        var e = await SembrarAsync((x, _, a, b) => new object[]
+        {
+            new { articuloId = x, sucursalId = a, cantidad = 600_000_000m, precioUnitario = 50m, descuentoPorcentaje = 0m },
+            new { articuloId = x, sucursalId = b, cantidad = 600_000_000m, precioUnitario = 50m, descuentoPorcentaje = 0m },
+        });
+        await using var _ = e.Fixture;
+
+        var respuesta = await CorregirAsync(e.Admin, e, new { sucursalId = e.B });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Equal([(e.X, e.A, 600_000_000m), (e.X, e.B, 600_000_000m)], await LineasAsync(e));
+        Assert.Equal(600_000_001m, await StockAsync(e, e.X, e.A));
+        Assert.Equal(600_000_000m, await StockAsync(e, e.X, e.B));
+    }
+
     [PostgreSqlFact]
     public async Task CA001_ConElMismoArticuloEnLasDosSucursales_YElMismoPrecio_LasLineasSeJuntan()
     {
