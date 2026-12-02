@@ -368,6 +368,17 @@ describe('App · menú desplegable (pantallas angostas)', () => {
     expect(getComputedStyle(document.documentElement).overflowY).not.toBe('hidden');
   });
 
+  it('al destruirse, quita el listener que escucha el cambio de ancho', () => {
+    const quitar = spyOn(ancho, 'removeEventListener').and.callThrough();
+    // El listener que se quita tiene que ser el mismo que se registró (la app ya está creada: se lo mira por el contrato).
+    const registrado = spyOn(ancho, 'addEventListener').and.callThrough();
+    const otra = TestBed.createComponent(App);
+    otra.detectChanges();
+    const escucha = registrado.calls.mostRecent().args[1];
+    otra.destroy();
+    expect(quitar).toHaveBeenCalledWith('change', escucha);
+  });
+
   it('si la sesión termina con el panel abierto, no queda el scroll bloqueado', async () => {
     TestBed.inject(SesionActual).cerrar();
     await fixture.whenStable();
