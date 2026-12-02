@@ -1241,3 +1241,4 @@ Responde a «¿Autorizás el push y el PR?» sobre la rama `fix/fco-factura-a-fa
 **Estado:** terminada
 - Quedó abierto: recorrido DoD 10 en `lacentral_demo` con la factura A real (Javi); suite sobre el HEAD final, solo documentación; review y merge.
 - 02/12 · **#227:** suite sobre `31a2363`: backend 1062/1062, FE 443/443. Ronda 1 del verificador: NO APTO, sobrevivía M12 (ningún test inyectaba otra configuración de alícuotas). Test `8f7346c`, con [21, 10,5, 27] y un PDF al 27,00: pasa sin mutación y da rojo con M12. Comentarios viejos («el PDF no discrimina») corregidos.
+- 02/12 · **#227: verificador APTO (ronda 2); el auditor no aplica.** Fuera de borrador; espera el #224 y el #220.
