@@ -161,6 +161,82 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
     /// Como el registro, varias sentencias que son atómicas solo porque el caso de uso las
     /// ejecuta dentro de IUnidadDeTrabajo.
     /// </summary>
+    public async Task<FacturaCompraParaCorregirDestino?> ObtenerParaCorregirDestinoAsync(int id, CancellationToken ct = default)
+        => await _context.FacturaCompra.AsNoTracking()
+            .Where(f => f.Id == id)
+            .Select(f => new FacturaCompraParaCorregirDestino(f.Id, f.Numero, f.Estado == EstadoActiva,
+                f.FacturaCompraDetalle.OrderBy(d => d.ArticuloId).ThenBy(d => d.SucursalId)
+                    .Select(d => new LineaParaCorregirDestino(d.ArticuloId, d.SucursalId, d.Cantidad, d.PrecioUnitario,
+                        d.DescuentoPorcentaje, d.Descuento2Porcentaje, d.Descuento3Porcentaje, d.Descuento4Porcentaje, d.CodigoProveedor))
+                    .ToList()))
+            .FirstOrDefaultAsync(ct);
+
+    public async Task<DestinoFacturaCompraLeido?> ObtenerDestinoAsync(int id, CancellationToken ct = default)
+    {
+        var factura = await _context.FacturaCompra.AsNoTracking()
+            .Where(f => f.Id == id)
+            .Select(f => new
+            {
+                f.Id, f.Numero, Activa = f.Estado == EstadoActiva,
+                Lineas = f.FacturaCompraDetalle.OrderBy(d => d.Articulo.CodigoInterno).ThenBy(d => d.SucursalId)
+                    .Select(d => new LineaDestinoDto(d.ArticuloId, d.Articulo.CodigoInterno, d.Articulo.Nombre, d.SucursalId, d.Cantidad))
+                    .ToList()
+            })
+            .FirstOrDefaultAsync(ct);
+        if (factura is null)
+            return null;
+        // HU-FCO-07 CA-008: Reclamos no es destino de una compra.
+        var sucursales = await _context.Sucursal.AsNoTracking().Where(s => !s.EsReclamos).OrderBy(s => s.Id)
+            .Select(s => new SucursalDestinoDto(s.Id, s.Nombre)).ToListAsync(ct);
+        return new DestinoFacturaCompraLeido(factura.Activa, new DestinoFacturaCompraDto(factura.Id, factura.Numero, factura.Lineas, sucursales));
+    }
+
+    /// <summary>
+    /// 027: los movimientos vienen planificados en orden por el caso de uso, así que nunca dejan
+    /// dos líneas con la misma clave. Atómicos solo dentro de IUnidadDeTrabajo, como el registro.
+    /// </summary>
+    public async Task<Result> CorregirDestinoAsync(int facturaId, IReadOnlyList<MovimientoDestino> movimientos, CancellationToken ct = default)
+    {
+        foreach (var m in movimientos)
+        {
+            // La factura está bloqueada (D-S6-22) desde antes de leer sus líneas: nadie las cambia en medio.
+            if (m.Junta)
+            {
+                await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                    UPDATE factura_compra_detalle SET cantidad = cantidad + {m.Cantidad}
+                    WHERE factura_compra_id = {facturaId} AND articulo_id = {m.ArticuloId} AND sucursal_id = {m.Hacia}
+                    """, ct);
+                await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                    DELETE FROM factura_compra_detalle
+                    WHERE factura_compra_id = {facturaId} AND articulo_id = {m.ArticuloId} AND sucursal_id = {m.Desde}
+                    """, ct);
+            }
+            else
+                await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                    UPDATE factura_compra_detalle SET sucursal_id = {m.Hacia}
+                    WHERE factura_compra_id = {facturaId} AND articulo_id = {m.ArticuloId} AND sucursal_id = {m.Desde}
+                    """, ct);
+
+            // CA-006: resta aunque quede negativo, como la anulación (028 CA-003).
+            var resta = await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE stock SET cantidad = cantidad - {m.Cantidad}
+                WHERE articulo_id = {m.ArticuloId} AND sucursal_id = {m.Desde}
+                  AND cantidad - {m.Cantidad} > {-LimiteStock}
+                """, ct);
+            var suma = await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO stock (articulo_id, sucursal_id, cantidad)
+                VALUES ({m.ArticuloId}, {m.Hacia}, {m.Cantidad})
+                ON CONFLICT (articulo_id, sucursal_id)
+                DO UPDATE SET cantidad = stock.cantidad + EXCLUDED.cantidad
+                WHERE stock.cantidad + EXCLUDED.cantidad < {LimiteStock}
+                """, ct);
+            if (resta == 0 || suma == 0)
+                return Result.Failure(TipoError.Invalido,
+                    $"El stock del artículo {m.ArticuloId} no se puede mover de la sucursal {m.Desde} a la {m.Hacia}.");
+        }
+        return Result.Success();
+    }
+
     public async Task<Result> AnularConEfectosAsync(AnulacionFacturaCompra anulacion, CancellationToken ct = default)
     {
         // La cabecera primero y solo si sigue ACTIVA: dos anulaciones simultáneas no restan dos veces.
