@@ -1280,3 +1280,5 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
 - 02/12 · #224 con develop (`5eaf2d1`) y #225 con el #224 (`7fee3ce`). Compilan backend y `tsc`.
 - 02/12 · **#216 suite completa sobre `55fee7a`: backend 1074/1074, FE 450/450.** Ronda 2 del verificador sobre `f4180f0` y `ab6bc60`.
 - 02/12 · **#216: verificador APTO (ronda 2) y auditor APTO.** Listo para mergear; trae el arreglo del #229. El auditor marcó, fuera de alcance, que al juntar líneas se pierde la alícuota: es el punto 2, resuelto en el #228.
+- 02/12 · Review de Javi: #221 y #216 aprobados; #229 es prioridad. **En la real ya están el 13, el 16, el 17 y el 15** (Santi, 02/12, con backup).
+  - **#221:** traje develop con el arreglo del #229 (`origin/feature/194-alicuotas-iva`, porque develop solo no compila). Merge `d33e3ad`, sin conflictos acá: `Program.cs` quedó con lo de los dos lados. Compila; Comparador|Candidatos|Vincula 83/83; `tsc` limpio; FE comparador|vinculacion 25/25.
