@@ -1167,3 +1167,12 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
   - El issue de la factura A de Fazio: sin abrir.
   - Los esquemas huérfanos de `lacentral_santi` en `lacentral_test` (`demo_ensayo_c3` y tres `pr110_test_*`), según los registros anteriores; no se volvió a consultar la base.
   - La fecha del recorrido: 30/11, a confirmar por Javi.
+- 02/12 · Avance de «cerrar en código el Sprint 7» (el bloque está en la rama de la 058c; en esta rama van las líneas):
+  - **#216 (027) + 054b:** al corregir el destino, no se juntan líneas con distinto código del proveedor (si se juntaran, se perdería uno). Rojo `690df7b` (3 rojos por aserción), verde `2844044`; CorregirDestinoFacturaCompra 47/47. **Suite sobre `2844044`: backend 1039/1039, FE 450/450.**
+  - **Punto 1 (D-S7-33)**, `feature/194-alicuota-devolucion` sobre la 058b. Rojo `fa298dc`: tomaba la alícuota de la factura cargada última, no la de emisión más reciente. Verde `bb7d7ff`. NotaCreditoAlicuotas|RegistrarNotaCreditoCompra 59/59. Sin código para la «nota sin factura»: CA-001 la rechaza (`SinFacturas_Invalido`).
+  - **Punto 3**, `feature/194-fazio-a-alicuota` sobre la 058b con #220 mergeado (`c024d6b`). Rojo `559f5c8`, verde `3a306ab`; PDF 147/147.
+  - **Punto 2**, `feature/034-058-alicuota-junta` sobre la 058c con 027 mergeado (`e626d54`, conflicto en `compras-registradas.ts` resuelto: Totales + Corregir destino + Anular; FE 30/30). Rojo y verde: `b8f5d0d` y `644bf4e`; CorregirDestino 51/51.
+  - **Punto 4 (preparado contra el #219 `e6484eb`, sin íconos todavía):**
+    - `feature/034-adapta-219` (`d6509db`): 1 conflicto resuelto con `chico`, `peligro-borde` y `sin-seleccion`. FE compras-registradas + app: 63 pasan; 1 falla, el de los íconos del #219.
+    - `feature/194-pantallas-adapta-219` (`8749285`): 5 conflictos resueltos; FE articulos|compras-registradas|factura-compra 150/150.
+  - **Punto 5:** la app se conecta a `lacentral_demo` con `lacentral_santi` (`LACENTRAL_DEMO_PG`). Consulta de solo lectura: el rol no tiene ningún permiso sobre `nota_credito_compra`, `nota_credito_compra_factura` ni `nota_credito_compra_detalle` (dueño `lacentral`, script 11). Tampoco sobre `proveedor_articulo` ni `scrape_corrida` (script 12), que lee el comparador. GRANT mínimo en el ESTADO.

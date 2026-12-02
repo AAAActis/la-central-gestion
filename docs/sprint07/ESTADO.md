@@ -354,6 +354,21 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **02/12 · Cierre en código del Sprint 7 (en curso):**
+  - #216 con 054b: no junta líneas con distinto código del proveedor. Suite sobre `2844044`: backend 1039/1039, FE 450/450.
+  - Ramas nuevas, sin PR todavía:
+    - `feature/194-alicuota-devolucion` (D-S7-33), sobre la 058b.
+    - `feature/194-fazio-a-alicuota`, sobre la 058b + #220.
+    - `feature/034-058-alicuota-junta`, sobre la 058c + 027.
+    - `feature/034-adapta-219` y `feature/194-pantallas-adapta-219`, preparadas contra el #219 actual.
+  - **Permiso de la demo:** la app usa `lacentral_santi`, que no tiene permisos sobre las tablas del script 11 (ni las del 12). GRANT mínimo, como `lacentral`, **solo en `lacentral_demo`**:
+    ```sql
+    GRANT SELECT, INSERT, UPDATE ON nota_credito_compra TO lacentral_santi;
+    GRANT SELECT, INSERT ON nota_credito_compra_factura, nota_credito_compra_detalle TO lacentral_santi;
+    -- solo si se muestra el comparador en la demo:
+    GRANT SELECT ON proveedor_articulo, scrape_corrida TO lacentral_santi;
+    ```
+
 ### 30/11/2026 · el 17 en test, P7-02 respondida y reparto de la 058
 
 - **El 17 está aplicado en `lacentral_test`** («17: TODO OK.», Santi, 30/11/2026). Ya estaba en demo desde el 29/11. A la real va cuando se mergee el #212.
