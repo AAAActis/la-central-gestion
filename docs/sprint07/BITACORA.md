@@ -919,3 +919,4 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - 01/12 · Suite completa sobre `1d428bd`: `Correctas! - Con error: 0, Superado: 991, Omitido: 0, Total: 991, Duración: 8 m 36 s`. Relanzo el verificador acotado a `d062fd2..1d428bd`.
 - 02/12 · Verificador ronda 4 del #216 (`d062fd2..1d428bd`): NO APTO, sobrevivió M3 (tope → `1_000_000_000m`). Test `CA001_SiLaSumaPasaPorUnMilesimoLaCantidadMaximaDeUnaLinea_EsInvalido_YNoEscribe`, rojo contra M3 (1 fallo) y CorregirDestinoFacturaCompra 43/43 en verde. Commit `0704d92`. Suite completa en curso.
 - 02/12 · Suite completa sobre `0704d92`: `Correctas! - Con error: 0, Superado: 992, Omitido: 0, Total: 992, Duración: 8 m 43 s`. Verificador ronda 5 acotado a `0704d92`.
+- 02/12 · #216: verificador ronda 5 APTO (M3 muere con `0704d92`); auditor ronda 2 APTO sobre `d062fd2..0704d92`. Cuerpo del PR actualizado, fuera de borrador, ESTADO al día. **#216 listo para mergear.**
