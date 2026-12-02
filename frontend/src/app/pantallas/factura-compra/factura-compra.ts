@@ -498,9 +498,8 @@ export class FacturaCompra {
       articulo, sucursalId: this.sucursalCabecera, cantidad: p?.cantidad ?? null, precioUnitario: p?.precioUnitario ?? null,
       descuentoPorcentaje: p?.descuentoPorcentaje ?? 0, descuento2Porcentaje: p?.descuento2Porcentaje ?? 0,
       descuento3Porcentaje: p?.descuento3Porcentaje ?? 0, descuento4Porcentaje: p?.descuento4Porcentaje ?? 0,
-      revisar: p?.revisar, revisarDescuento4: p?.revisarDescuento4,
-      alicuotaIva: p?.alicuotaIva ?? ALICUOTA_GENERAL, revisarAlicuota: p?.revisarAlicuota,
       revisar: p?.revisar, revisarDescuento4: p?.revisarDescuento4, codigoProveedor: p?.codigoProveedor,
+      alicuotaIva: p?.alicuotaIva ?? ALICUOTA_GENERAL, revisarAlicuota: p?.revisarAlicuota,
     };
     linea.articulo = articulo;
     if (reemplazo === null) this.lineas.push(linea);
