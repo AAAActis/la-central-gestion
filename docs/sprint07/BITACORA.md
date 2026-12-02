@@ -871,3 +871,20 @@ Responde a «¿Autorizás el push y el PR?» sobre la rama `fix/fco-factura-a-fa
 - Paso 4: `ESTADO` actualizado; push y PR en borrador contra `develop`, a continuación.
 
 **BLOQUEADO EN:** Javi · sacar los worktrees para correr los verificadores, y el recorrido en `lacentral_demo`.
+
+## 02/12/2026 · #220 a listo tras los verificadores
+
+**Instrucción recibida (verbatim):**
+> PARTE 2 · #220 (los dos verificadores dieron APTO). 1. git checkout --detach origin/fix/fco-factura-a-fazio; antes comprobá con git diff --stat 50eb81b..HEAD que después de 50eb81b solo hay documentación; si hay otra cosa, bloqueo. 2. Solo documentación, sin tocar código ni pruebas: ESTADO.md (reemplazar «Falta antes del merge: los verificadores» por lo que corresponda) y bitácora con los veredictos [...]. 3. Push (git push origin HEAD:fix/fco-factura-a-fazio, nunca force), gh pr edit 220 con lo mismo, y gh pr ready 220. En «Sin verificar» del #220 dejá: el recorrido DoD 10 en lacentral_demo con la factura A real (lo hace Javi; puede mostrar el proveedor sin asignar si el CUIT de la fila 00037 de la demo no coincide) y la suite sobre el HEAD final solo documentación.
+
+**Plan:**
+1. Comprobar que después de `50eb81b` solo hay documentación.
+2. `ESTADO.md` y bitácora con los veredictos y lo declarado.
+3. Push, cuerpo del PR y `gh pr ready 220`.
+
+- 02/12 · Paso 1: `git diff --stat 50eb81b..7e003a0` toca solo `docs/sprint07/BITACORA.md` y `docs/sprint07/ESTADO.md` (26 inserciones, 3 borrados); ningún archivo fuera de `docs/`. El verificador no había comparado ese hash con el HEAD: queda comprobado.
+- 02/12 · `verificador-tdd` APTO sobre `7d908f2..caf28c4`: 18 mutaciones, 22 corridas filtradas, ninguna sobrevive salvo la M7b, equivalente. `auditor-persistencia` APTO: el diff no toca persistencia.
+- 02/12 · Declarado: `db43853` entró después de la producción (sin rojo previo verificable); 2 de los 20 rojos de `fcbdb30` son `NullReferenceException` (`LecturaPdfTests.cs:364` y `:387`); `LeerFazioFacturaA` recibe `string? _` sin usar; las 2 rojas de la suite son heredadas de `develop` y las corrige el #217 (sin mergear). El verificador aceptó la suite por los tres datos pasados y no corrió la suite completa.
+- 02/12 · ESTADO.md actualizado antes del push; sigue: push, cuerpo del PR y `gh pr ready 220`.
+**Estado:** terminada
+- Quedó abierto: recorrido DoD 10 en `lacentral_demo` con la factura A real (Javi); suite sobre el HEAD final, solo documentación; review y merge.
