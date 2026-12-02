@@ -170,6 +170,27 @@ public class CorregirDestinoFacturaCompraApiPostgreSqlTests : IClassFixture<WebA
         Assert.Equal(4m, await StockAsync(e, e.X, e.B));
     }
 
+    // D-S6-22: la corrección bloquea la factura antes de leer sus líneas. Dos correcciones a la vez se
+    // hacen una después de la otra: la segunda ya ve las líneas movidas y no hay nada que mover.
+    [PostgreSqlFact]
+    public async Task DosCorreccionesALaVez_ElStockSeMueveUnaSolaVez()
+    {
+        var e = await SembrarAsync();
+        await using var _ = e.Fixture;
+        using var otro = Cliente(e.Fixture, "ADMINISTRADOR", e.Usuario);
+
+        var respuestas = await Task.WhenAll(
+            CorregirAsync(e.Admin, e, new { sucursalId = e.B }),
+            CorregirAsync(otro, e, new { sucursalId = e.B }));
+
+        Assert.All(respuestas, r => Assert.Equal(HttpStatusCode.NoContent, r.StatusCode));
+        Assert.Equal([(e.X, e.B, 4m), (e.Y, e.B, 2m)], await LineasAsync(e));
+        Assert.Equal(1m, await StockAsync(e, e.X, e.A));
+        Assert.Equal(4m, await StockAsync(e, e.X, e.B));
+        Assert.Equal(0m, await StockAsync(e, e.Y, e.A));
+        Assert.Equal(2m, await StockAsync(e, e.Y, e.B));
+    }
+
     // El stock tiene tope (NUMERIC(12,3)): si en la sucursal nueva no entra, no se mueve nada.
     [PostgreSqlFact]
     public async Task SiEnLaSucursalNuevaElStockPasaDelMaximo_400_YNoCambiaNada()
