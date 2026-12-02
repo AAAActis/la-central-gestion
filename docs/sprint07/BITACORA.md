@@ -1622,3 +1622,10 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
   - **#219:** Javi agregó los íconos (`db9cc4d`). Adaptaciones actualizadas: `feature/034-adapta-219` (`416dd31`, FE 181/181) y `feature/194-pantallas-adapta-219` (`fc4e78f`, FE 186/186).
   - develop + #219: FE 468/468; `ng build` 523,71 kB contra 500 (warning).
   - **#219 aprobado en GitHub.**
+- 02/12 · **El #216 entró a develop (`643ee0d`).** Develop llevado a mis ramas, sin suites:
+  - 058b `324bc6c`.
+  - 058c `00b44d3`, con conflicto en `compras-registradas.ts` (058c contra 027). Resuelto con el archivo ya resuelto del #228: Totales + Corregir destino + Anular. FE compras-registradas 30/30.
+  - #226 `7242a2a`, #227 `701db19`, #228 `b9b9c72`. Todos compilan backend y `tsc`.
+  - El #219 ahora choca con develop en `compras-registradas.ts`.
+    - Resolución en `feature/034-adapta-219` (`25777dd`, FE 181/181), avisada a Javi en el #219.
+    - `feature/194-pantallas-adapta-219` (`e207491`) junta 058c + 027 + #219: FE 193/193.

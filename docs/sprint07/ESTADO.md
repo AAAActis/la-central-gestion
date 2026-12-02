@@ -363,6 +363,12 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **02/12 · #216 en develop (`643ee0d`).**
+  - Quedan abiertos:
+    - #224 y #225: review de Javi.
+    - #220 y #219: aprobados. El #219 choca con develop en `compras-registradas.ts`; la resolución está en `feature/034-adapta-219`.
+    - #226, #227 y #228: APTO, esperan su base.
+
 - **02/12 · PR de Javi revisados:** #218 aprobado, #220 aprobado, #219 con cambios pedidos (íconos de `vinculacion` y `comparador`; si no, develop queda 1 FAILED).
   - Orden de merge: #218 → #222 → #221 → #220 → #219 → #216 → #223 → #224 → #225.
   - Adaptaciones mías después de cada merge:
