@@ -950,6 +950,10 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 5. Suite completa de frontend una vez y `ng build`; `verificador-tdd` acotado a los commits de esta ronda.
 6. Con APTO: ESTADO.md y bitácora antes del push; push; cuerpo del PR; `gh pr ready 219`.
 
-**Estado:** en curso
+**Estado:** terminada
 - 02/12 · Esta rama se trabaja desde un clon temporal fuera del repo: la carpeta principal no puede pasar a esta rama sin pisar un archivo sin seguimiento que no se debe tocar (`docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md`, versionado acá).
 - 02/12 · Ronda 1: NO APTO, 17 mutaciones en 18 corridas filtradas (línea base 55 SUCCESS); sobrevivieron M15, M12 y M16. Orden test→producción no verificable: `98c09b1` trae pruebas y producción juntas, como declara el PR.
+- 02/12 · Commits de la ronda 2: `269c12d` (M15), `6865d68` (M12), `883aabb` (M16), los tres de solo prueba y de caracterización: la producción ya hacía lo correcto. Rojo bajo la mutación: M15 1 FAILED y 34 SUCCESS; M12 2 FAILED; M16 1 FAILED y 35 SUCCESS. Suite de frontend sobre `883aabb`: `TOTAL: 445 SUCCESS`. `ng build`: inicial 507,42 kB contra 500 kB (igual que en la ronda 1).
+- 02/12 · Ronda 2: `verificador-tdd` APTO sobre `5b24062..883aabb`, 7 mutaciones, ninguna sobrevive. No bloqueantes: el test de M16 fallaría con TypeError (no por aserción) si la app no registrara ningún listener; el de M12 exige actualizar `marca.ts` si cambia la resolución del PNG. Solo ChromeHeadless.
+- 02/12 · ESTADO.md actualizado antes del push; sigue: push, cuerpo del PR y `gh pr ready 219`.
+- Quedó abierto: review y merge del #219, Firefox y Safari, favicon, `fondo-hex.jpg`; el recorrido con el logo contra `lacentral_demo`. La parte del #220 de esta tarea se anota en su rama.

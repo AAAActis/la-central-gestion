@@ -357,7 +357,8 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 - Recorrido en Chrome headless con una API inventada en memoria, sin base: 112 combinaciones de pantalla, tamaño y tema.
 - **Recorrido contra `lacentral_demo` (DoD 10), 01/12, hecho por Javi y reportado («Sí, todo bien»):** el total de una factura cargada a mano coincidió y las demás pantallas funcionaron; el asistente no vio la pantalla. La factura A de Fazio da «formato no reconocido», hallazgo ya declarado.
 - **Logo (01/12):** puesto el original, recortado de la pieza con panal que pasó Javi. Posterior al recorrido contra la demo.
-- **Falta:** `verificador-tdd` (sin correr: exige que no haya otros worktrees y hay otro en uso; además las pruebas nuevas se escribieron después del código, sin commit en rojo), review y merge. `auditor-persistencia`: no aplica.
+- **`verificador-tdd` (02/12):** ronda 1 NO APTO (`7d908f2..c4c85e8`, 17 mutaciones; sobrevivieron M15, M12 y M16: la guarda `if (!panel.open) return;`, el `height` del logo y el `removeEventListener` al destruir). Ronda 2 APTO sobre `5b24062..883aabb`: tres pruebas de caracterización (la producción ya era correcta; eran huecos de cobertura, por eso no hay rojo previo), 7 mutaciones, ninguna sobrevive. Suite de frontend sobre `883aabb`: `TOTAL: 445 SUCCESS`. `ng build`: inicial 507,42 kB contra 500 kB, igual que antes. Sigue declarado: las pruebas del rediseño (`98c09b1`) se escribieron después del código y el orden test→producción no es verificable. `auditor-persistencia`: no aplica.
+- **Falta:** review y merge.
 - **Sin hacer:** Firefox y Safari, favicon, `fondo-hex.jpg`.
 - No incluye los PR abiertos: al mergear el #214 y el resto hay que sumarles este diseño.
 
