@@ -1059,3 +1059,23 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
     - la pregunta de la «factura más reciente» del #224;
     - recorrer el guion de Sergio en `lacentral_demo`.
   - Deuda: C7-07, C7-08, la validación de `Iva:Alicuotas` y el alta de artículo con la alícuota en NULL.
+
+## 02/12/2026 · revisar los PR de Javi (#218, #219, #220), choques y orden de merge
+
+**Instrucción recibida (verbatim):**
+> Estado: mergeé #214 y #215. Javi tiene que aprobar #222, #221, #216 y #223 (y después #224 y #225). El #217 lo cierro.
+>
+> Revisá los tres PR de Javi y decime si los apruebo:
+> - #218 (docs, DoD 10 de #204 y #205)
+> - #219 (rediseño «Mostrador», tema claro y oscuro)
+> - #220 (029, lector de la factura A de Fazio)
+> Para cada uno: leé el diff, compilá y corré filtrado solo lo que toca (frontend solo si toca frontend), sin suite completa. Dejá la review en GitHub (aprobación u observaciones concretas). Decime con qué PR míos chocan (#219 contra #221 y #225, y #220 contra #224, sobre todo) y en qué orden conviene mergear todo junto para tener menos conflictos. Si alguno de los míos tiene que adaptarse después de un merge de Javi, hacelo en tu rama. No mergees nada.
+
+**Plan:**
+1. Fetch; traer develop (#214, #215) a las ramas que siguen, sin relanzar suites.
+2. Para #218, #219 y #220: leer el diff, compilar y correr filtrado lo que toca, y dejar la review en GitHub.
+3. Choques: merge de prueba de cada PR de Javi contra los míos (#219 con #221 y #225, #220 con #224, más el resto).
+4. Orden de merge recomendado; adaptar mis ramas si hace falta.
+5. Registrar en bitácora y ESTADO. No mergear.
+
+**Estado:** en curso
