@@ -1150,3 +1150,5 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
   - La fecha del recorrido: 30/11, a confirmar por Javi.
 - 02/12 · **#226:** suite sobre `36e2286`: backend 1036/1036, FE 443/443. Ronda 1 del verificador: NO APTO, sobrevivían M2 y M3 (el desempate por Id no tenía test). Test `6a21d14` con dos facturas del mismo día: pasa sin mutación y da rojo con M2 y M3 («Expected: 21 / Actual: 10,50»).
 - 02/12 · **#226: verificador APTO (ronda 2), auditor APTO.** Fuera de borrador; espera el #224.
+- 02/12 · Review de Javi: #221 y #216 aprobados; #229 es prioridad. **En la real ya están el 13, el 16, el 17 y el 15** (Santi, 02/12, con backup).
+  - **#221:** traje develop con el arreglo del #229 (`origin/feature/194-alicuotas-iva`, porque develop solo no compila). Merge `d33e3ad`, sin conflictos acá: `Program.cs` quedó con lo de los dos lados. Compila; Comparador|Candidatos|Vincula 83/83; `tsc` limpio; FE comparador|vinculacion 25/25.
