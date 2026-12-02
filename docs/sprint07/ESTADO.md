@@ -453,6 +453,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 - **#204, tres PDF:** presupuesto de Fazio → `DEMO-07` con «Revisar»; ETMAN → sin proveedor (esperado: `DEMO-06` no tiene CUIT en la demo; va en el script de demo aparte); factura A de Fazio → formato no reconocido (hallazgo ya declarado).
 - **#205, nota de crédito de proveedor, compras registradas y notas de crédito registradas:** todo bien. **No registrado:** el código de artículo usado en la nota de crédito, y si Expoyer mostró facturas o el aviso de que no tiene. **Sin verificar:** Firefox y Safari.
 - **Sin verificar:** los importes contra los PDF; los datos de `lacentral`. **Sin hacer:** el script de demo aparte (ETMAN y Fazio blanco).
+
 **01/12/2026 · rediseño «Mostrador» del frontend (pedido por Javi), claro y oscuro: PR en borrador contra `develop`, sin merge.**
 - Rama `feature/rediseño-frontend` desde `develop` `7d908f2`. Solo frontend y documentación. Commit y PR pedidos por Javi el 01/12.
 - La corrida de la suite de frontend sobre el último commit, con su hash, va en el cuerpo del PR. Solo Chromium. `ng build` completa con una advertencia: inicial 507 kB contra un presupuesto de 500 kB.
@@ -460,6 +461,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 - **Recorrido contra `lacentral_demo` (DoD 10), 01/12, hecho por Javi y reportado («Sí, todo bien»):** el total de una factura cargada a mano coincidió y las demás pantallas funcionaron; el asistente no vio la pantalla. La factura A de Fazio da «formato no reconocido», hallazgo ya declarado.
 - **Logo (01/12):** puesto el original, recortado de la pieza con panal que pasó Javi. Posterior al recorrido contra la demo.
 - **`verificador-tdd` (02/12):** ronda 1 NO APTO (`7d908f2..c4c85e8`, 17 mutaciones; sobrevivieron M15, M12 y M16: la guarda `if (!panel.open) return;`, el `height` del logo y el `removeEventListener` al destruir). Ronda 2 APTO sobre `5b24062..883aabb`: tres pruebas de caracterización (la producción ya era correcta; eran huecos de cobertura, por eso no hay rojo previo), 7 mutaciones, ninguna sobrevive. Suite de frontend sobre `883aabb`: `TOTAL: 445 SUCCESS`. `ng build`: inicial 507,42 kB contra 500 kB, igual que antes. Sigue declarado: las pruebas del rediseño (`98c09b1`) se escribieron después del código y el orden test→producción no es verificable. `auditor-persistencia`: no aplica.
+- **Merge de `develop` `b0a570b` en la rama (02/12):** conflictos solo de documentación. La suite de frontend dio 1 rojo de 468: «Vincular catálogo» y «Comparador de precios» entraron sin ícono de menú. Arreglado en `db9cc4d`; sobre ese commit `TOTAL: 468 SUCCESS`, `ng build` 523,71 kB contra 500 kB (advertencia). Ese commit no pasó por `verificador-tdd`. Las pantallas nuevas de `develop` no se revisaron a la vista con este diseño. Backend sin correr (según el #229, `develop` no compila desde el #223).
 - **Falta:** review y merge.
 - **Sin hacer:** Firefox y Safari, favicon, `fondo-hex.jpg`.
 - No incluye los PR abiertos: al mergear el #214 y el resto hay que sumarles este diseño.
