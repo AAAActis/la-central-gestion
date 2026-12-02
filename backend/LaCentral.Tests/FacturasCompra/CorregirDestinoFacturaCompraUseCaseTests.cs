@@ -145,6 +145,7 @@ public class CorregirDestinoFacturaCompraUseCaseTests
     [Theory]
     [InlineData("C-1", "C-2")]
     [InlineData(null, "C-2")]
+    [InlineData("C-1", null)]   // una línea de antes del 17 o cargada sin código: el de origen se perdería
     public async Task CA001_ConElMismoArticuloEnLaSucursalNuevaConOtroCodigoDeProveedor_EsConflicto_YNoCambiaNada(string? origen, string? destino)
     {
         _lineas = [Linea(100, Fragueiro, 5m, codigo: origen), Linea(100, SanVicente, 3m, codigo: destino)];
