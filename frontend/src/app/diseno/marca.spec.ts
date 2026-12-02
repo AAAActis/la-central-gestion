@@ -13,6 +13,9 @@ describe('Marca · el logo', () => {
       await logo.decode(); // falla si el archivo no se publica
 
       expect(logo.alt).toBe('La Central Repuestos');
+      // Los atributos reservan la proporción antes de que cargue: tienen que ser las del archivo.
+      expect(logo.getAttribute('width')).toBe(String(logo.naturalWidth));
+      expect(logo.getAttribute('height')).toBe(String(logo.naturalHeight));
       const { width, height } = logo.getBoundingClientRect();
       expect(width / height).toBeCloseTo(logo.naturalWidth / logo.naturalHeight, 1);
       (fixture.nativeElement as HTMLElement).remove();
