@@ -30,12 +30,13 @@ public class CatalogoCandidatosRepositorio : ICatalogoCandidatosRepositorio
     private const string Columnas = """
         SELECT pa.id AS "Id", pa.proveedor_id AS "ProveedorId", p.razon_social AS "Proveedor", pa.codigo AS "Codigo",
                pa.nombre AS "Nombre", pa.numero_original AS "NumeroOriginal", pa.marca AS "Marca",
-               a.id AS "ArticuloId", a.codigo_interno AS "ArticuloCodigoInterno", a.nombre AS "ArticuloNombre"
+               a.id AS "ArticuloId", a.codigo_interno AS "ArticuloCodigoInterno", a.nombre AS "ArticuloNombre",
+               aca.fecha_retiro IS NOT NULL AS "Retirado"
         """;
 
     // Solo se interpolan constantes de esta clase; los valores van siempre como parámetros.
     private static readonly string SqlTextos = $"""
-            SELECT pa.nombre AS "Value" {Desde} AND aca.articulo_id = @articulo ORDER BY pa.id
+            SELECT pa.nombre AS "Value" {Desde} AND aca.articulo_id = @articulo AND aca.fecha_retiro IS NULL ORDER BY pa.id
             """;
 
     private static readonly string SqlExactas = $"""
@@ -100,8 +101,9 @@ public class CatalogoCandidatosRepositorio : ICatalogoCandidatosRepositorio
         public string? ArticuloCodigoInterno { get; set; }
         public string? ArticuloNombre { get; set; }
         public double? Parecido { get; set; }
+        public bool Retirado { get; set; }
 
         public CandidatoCatalogoDto ADto() => new(Id, ProveedorId, Proveedor, Codigo, Nombre, NumeroOriginal, Marca, Parecido,
-            ArticuloId is int id ? new ArticuloVinculadoDto(id, ArticuloCodigoInterno!, ArticuloNombre!) : null);
+            ArticuloId is int id ? new ArticuloVinculadoDto(id, ArticuloCodigoInterno!, ArticuloNombre!, Retirado) : null);
     }
 }

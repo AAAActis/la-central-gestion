@@ -173,8 +173,9 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
         {
             var interno = articulos.Where(a => a.CodigoInterno.Trim(new[] { ' ' }).ToUpper() == alternativa)
                 .Select(a => new CoincidenciaArticulo { Id = a.Id, Prioridad = 0 });
+            // D-S7-25: un código retirado no aparece en búsquedas.
             var proveedor = articulos.Where(a => a.ArticuloCodigoAlternativo.Any(
-                    c => c.Codigo.Trim(new[] { ' ' }).ToUpper() == alternativa))
+                    c => c.FechaRetiro == null && c.Codigo.Trim(new[] { ' ' }).ToUpper() == alternativa))
                 .Select(a => new CoincidenciaArticulo { Id = a.Id, Prioridad = 1 });
 
             var nombres = articulos;
@@ -232,7 +233,7 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
         // se hace sobre artículos y no se multiplica por sus códigos.
         var ids = resultados.Select(a => a.Id).ToArray();
         var codigos = (await _context.ArticuloCodigoAlternativo.AsNoTracking()
-                .Where(c => ids.Contains(c.ArticuloId))
+                .Where(c => ids.Contains(c.ArticuloId) && c.FechaRetiro == null)
                 .OrderBy(c => c.ProveedorId).ThenBy(c => c.Id)
                 .Select(c => new { c.ArticuloId, Codigo = new CodigoProveedorResumenDto(c.ProveedorId, c.Proveedor.RazonSocial, c.Codigo) })
                 .ToListAsync(ct))
@@ -273,7 +274,8 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
             .Where(h => h.ArticuloId == articuloId)
             .OrderByDescending(h => h.Fecha).ThenByDescending(h => h.Id)
             .Select(h => new RegistroHistorialCompraDto(
-                h.Fecha, h.ProveedorId, h.Proveedor.RazonSocial, h.PrecioCosto,
+                // CA9 (D-S7-25): el proveedor como estaba al registrar la compra.
+                h.Fecha, h.ProveedorId, h.FacturaCompra.ProveedorRazonSocial ?? h.Proveedor.RazonSocial, h.PrecioCosto,
                 h.FacturaCompraId, h.FacturaCompra.Numero, h.Anulado))
             .ToListAsync(ct);
     }

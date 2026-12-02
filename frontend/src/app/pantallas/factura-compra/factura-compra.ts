@@ -30,6 +30,8 @@ interface LineaEnCarga {
   alicuotaIva: number;
   /** 058 CA-007: la propuso el PDF, que no la discrimina por línea. */
   revisarAlicuota?: boolean;
+  /** 054b: el código del proveedor con que se compró, si la línea vino del PDF. */
+  codigoProveedor?: string;
 }
 
 interface Sucursal { id: number; nombre: string; }
@@ -427,6 +429,7 @@ export class FacturaCompra {
             descuentoPorcentaje: l.descuentoPorcentaje, descuento2Porcentaje: l.descuento2Porcentaje,
             descuento3Porcentaje: l.descuento3Porcentaje, descuento4Porcentaje: l.descuento4Porcentaje, revisar, revisarDescuento4,
             alicuotaIva: ficha.alicuotaIva ?? ALICUOTA_GENERAL, revisarAlicuota: true,
+            codigoProveedor: l.codigoProveedor,
           });
           return false;
         });
@@ -497,6 +500,7 @@ export class FacturaCompra {
       descuento3Porcentaje: p?.descuento3Porcentaje ?? 0, descuento4Porcentaje: p?.descuento4Porcentaje ?? 0,
       revisar: p?.revisar, revisarDescuento4: p?.revisarDescuento4,
       alicuotaIva: p?.alicuotaIva ?? ALICUOTA_GENERAL, revisarAlicuota: p?.revisarAlicuota,
+      revisar: p?.revisar, revisarDescuento4: p?.revisarDescuento4, codigoProveedor: p?.codigoProveedor,
     };
     linea.articulo = articulo;
     if (reemplazo === null) this.lineas.push(linea);
@@ -618,6 +622,7 @@ export class FacturaCompra {
         descuento3Porcentaje: Number(l.descuento3Porcentaje) || 0,
         descuento4Porcentaje: Number(l.descuento4Porcentaje) || 0,
         alicuotaIva: Number(l.alicuotaIva),
+        ...(l.codigoProveedor ? { codigoProveedor: l.codigoProveedor } : {}),
       })),
       ...(this.desdePdf ? { desdePdf: true } : {}),
     };
@@ -717,6 +722,7 @@ export class FacturaCompra {
             descuentoPorcentaje: l.descuentoPorcentaje, descuento2Porcentaje: l.descuento2Porcentaje,
             descuento3Porcentaje: l.descuento3Porcentaje, descuento4Porcentaje: l.descuento4Porcentaje, revisar, revisarDescuento4,
             alicuotaIva: l.alicuotaIva ?? ficha.alicuotaIva ?? ALICUOTA_GENERAL, revisarAlicuota,
+            codigoProveedor: l.codigoProveedor,
           });
         });
         this.paraRevisar.set(f.paraRevisar);

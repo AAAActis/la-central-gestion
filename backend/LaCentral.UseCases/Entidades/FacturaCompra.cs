@@ -41,6 +41,8 @@ public class FacturaCompraDetalle
     public decimal Descuento4Porcentaje { get; set; }
     /// <summary>058 CA-003: la alícuota de IVA de la línea, en porcentaje. Sin dato, 21 % (D-S7-29).</summary>
     public decimal AlicuotaIva { get; set; } = 21m;
+    /// <summary>054b CA7/CA8: el código del proveedor con que se compró, normalizado como la ficha; null si no se sabe.</summary>
+    public string? CodigoProveedor { get; set; }
 
     /// <summary>
     /// El costo unitario que pasa a ser el costo vigente del artículo y queda en su
