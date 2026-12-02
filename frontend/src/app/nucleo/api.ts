@@ -126,6 +126,8 @@ export interface LineaFacturaCompra {
   descuento3Porcentaje: number;
   /** D-S6-15: el externo por marca o por artículo. */
   descuento4Porcentaje: number;
+  /** 054b: el código del proveedor con que se compró (el del PDF); opcional. */
+  codigoProveedor?: string;
 }
 
 export interface FacturaCompraNueva {
@@ -185,7 +187,10 @@ export interface TotalesFacturaCompra {
 }
 
 /** 053 · El artículo propio al que ya está vinculada una fila de catálogo (CA4). */
-export interface ArticuloVinculado { id: number; codigoInterno: string; nombre: string; }
+export interface ArticuloVinculado { id: number; codigoInterno: string; nombre: string; retirado?: boolean; }
+
+/** 054b · Resultado de desvincular: retirado si el código figura en facturas de compra (CA8). */
+export interface Desvinculacion { articuloId: number; proveedorId: number; codigo: string; retirado: boolean; }
 
 /** 053 · Una fila del catálogo de un proveedor. `parecido` (0 a 1) solo en las aproximadas. */
 export interface CandidatoCatalogo {
@@ -252,6 +257,23 @@ export class ApiLaCentral {
     let params = new HttpParams().set('texto', texto);
     if (articuloId !== null) params = params.set('articuloId', articuloId);
     return this.http.get<ResultadoCandidatos>('/api/catalogo/candidatos', { params });
+  }
+
+  /** 054a · Vincula una fila de catálogo con un artículo propio. 409 si el código ya es de otro (CA6). */
+  vincular(filaId: number, articuloId: number): Observable<{ articuloId: number; proveedorId: number; codigo: string }> {
+    return this.http.post<{ articuloId: number; proveedorId: number; codigo: string }>(
+      `/api/catalogo/filas/${filaId}/vinculacion`, { articuloId });
+  }
+
+  /** 054b · Desvincula un código de proveedor (CA7 borra, CA8 retira). OPERADOR también (CA10). */
+  desvincular(proveedorId: number, codigo: string): Observable<Desvinculacion> {
+    return this.http.delete<Desvinculacion>('/api/catalogo/vinculaciones', { params: { proveedorId, codigo } });
+  }
+
+  /** 054a CA5 · Da de alta el artículo desde la fila de catálogo y lo deja vinculado, en una sola operación. */
+  altaVinculada(filaId: number, nombre: string): Observable<{ articuloId: number; codigoInterno: string; proveedorId: number; codigo: string }> {
+    return this.http.post<{ articuloId: number; codigoInterno: string; proveedorId: number; codigo: string }>(
+      `/api/catalogo/filas/${filaId}/alta-vinculada`, { nombre });
   }
 
   crear(alta: AltaArticulo): Observable<{ id: number; codigoInterno: string }> {

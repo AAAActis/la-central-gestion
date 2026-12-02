@@ -42,6 +42,10 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
     /// </summary>
     public async Task<Result<int>> RegistrarConEfectosAsync(LaCentral.UseCases.Entidades.FacturaCompra factura, CancellationToken ct = default)
     {
+        // CA9 (D-S7-25): copia del proveedor tal como está al registrar.
+        var proveedor = await _context.Proveedor.AsNoTracking().Where(p => p.Id == factura.ProveedorId)
+            .Select(p => new { p.RazonSocial, p.Codigo }).SingleAsync(ct);
+
         // Antes de tocar nada: el costo de cada artículo justo antes de esta factura.
         var articulos = factura.Lineas.Select(l => l.ArticuloId).Distinct().ToList();
         var costosPrevios = await _context.Articulo.AsNoTracking()
@@ -51,6 +55,8 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
         var fila = new FacturaCompra
         {
             ProveedorId = factura.ProveedorId,
+            ProveedorRazonSocial = proveedor.RazonSocial,
+            ProveedorCodigo = proveedor.Codigo,
             Numero = factura.Numero,
             FechaEmision = factura.FechaEmision,
             FechaVencimiento = factura.FechaVencimiento,
@@ -76,7 +82,8 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
                 DescuentoPorcentaje = l.DescuentoPorcentaje,
                 Descuento2Porcentaje = l.Descuento2Porcentaje,
                 Descuento3Porcentaje = l.Descuento3Porcentaje,
-                Descuento4Porcentaje = l.Descuento4Porcentaje
+                Descuento4Porcentaje = l.Descuento4Porcentaje,
+                CodigoProveedor = l.CodigoProveedor
             }).ToList()
         };
         _context.FacturaCompra.Add(fila);
@@ -301,7 +308,7 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
     public async Task<IReadOnlyDictionary<string, int>> ObtenerArticulosPorCodigoProveedorAsync(
         int proveedorId, IReadOnlyCollection<string> codigos, CancellationToken ct = default)
         => await _context.ArticuloCodigoAlternativo.AsNoTracking()
-            .Where(c => c.ProveedorId == proveedorId && codigos.Contains(c.Codigo) && c.Articulo.Activo)
+            .Where(c => c.ProveedorId == proveedorId && codigos.Contains(c.Codigo) && c.Articulo.Activo && c.FechaRetiro == null)
             .ToDictionaryAsync(c => c.Codigo, c => c.ArticuloId, ct);
 
     public async Task<short?> ObtenerSucursalIdPorCodigoAsync(string codigo, CancellationToken ct = default)

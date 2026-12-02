@@ -462,4 +462,22 @@ describe('FacturaCompra · HU-UI-11 · carga desde PDF', () => {
     c.confirmar();
     expect(servidor.expectOne('/api/facturas-compra').request.body.desdePdf).toBeFalsy();
   });
+
+  it('054b: la línea que viene del PDF manda el código del proveedor con que se compró', () => {
+    cargar(interpretada({ lineas: [linea('AB-100', 50)] }));
+
+    c.registrar();
+    expect(servidor.expectOne('/api/facturas-compra/calculo').request.body.lineas[0].codigoProveedor).toBe('AB-100');
+  });
+
+  it('054b: la línea resuelta al elegir el proveedor después del PDF también manda su código', () => {
+    cargar(interpretada({ proveedorId: null, lineas: [linea('QQ1', null)], paraRevisar: ['proveedorId'] }));
+    c.elegirProveedor({ id: 7, codigo: 'PRV-7', razonSocial: 'R', cuit: null, activo: true, tipoComprobanteHabitual: null });
+    servidor.expectOne('/api/facturas-compra/pdf').flush(interpretada({ lineas: [linea('QQ1', 51)] }));
+    servidor.expectOne('/api/articulos/51').flush(ficha(51));
+    fixture.detectChanges();
+
+    c.registrar();
+    expect(servidor.expectOne('/api/facturas-compra/calculo').request.body.lineas[0].codigoProveedor).toBe('QQ1');
+  });
 });
