@@ -433,4 +433,29 @@ public class RegistrarNotaCreditoCompraUseCaseTests
         Assert.NotNull(totales.Value.Alicuotas);
         Assert.Equal(100m, totales.Value.Alicuotas.Sum(a => a.Neto));
     }
+
+    // Tres tercios de 100 redondeados suman 99,99: la última alícuota se lleva el centavo que falta.
+    [Fact]
+    public async Task Alicuotas_CA005_EnTresTercios_LaUltimaAlicuotaSeLlevaElCentavo()
+    {
+        LoCompradoYDevueltoEs(new(100, 10m, 0m, 0m, 1m), new(200, 10m, 0m, 10.5m, 1m), new(300, 10m, 0m, 21m, 1m));
+
+        var totales = await Caso().CalcularTotalesAsync(Devolucion([Linea(100, cantidad: 1m), Linea(200, cantidad: 1m), Linea(300, cantidad: 1m)])
+            with { ImporteNeto = 100m });
+
+        Assert.True(totales.IsSuccess, totales.Error);
+        Assert.Equal([(21m, 33.34m), (10.5m, 33.33m), (0m, 33.33m)], totales.Value.Alicuotas!.Select(a => (a.Alicuota, a.Neto)));
+    }
+
+    // Si lo devuelto no costó nada (precio 0 o descuento del 100 %), no hay en qué proporción repartir: todo al 21 %.
+    [Fact]
+    public async Task Alicuotas_CA005_SiLoDevueltoNoCostoNada_TodoVaAl21()
+    {
+        LoCompradoYDevueltoEs(new CompradoYDevuelto(100, 10m, 0m, 10.5m, 0m));
+
+        var totales = await Caso().CalcularTotalesAsync(Devolucion([Linea(100, cantidad: 1m)]) with { ImporteNeto = 100m });
+
+        Assert.True(totales.IsSuccess, totales.Error);
+        Assert.Equal([new IvaPorAlicuota(21m, 100m, 21m)], totales.Value.Alicuotas!);
+    }
 }
