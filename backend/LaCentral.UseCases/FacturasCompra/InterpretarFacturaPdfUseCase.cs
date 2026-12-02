@@ -78,7 +78,7 @@ public class InterpretarFacturaPdfUseCase
             ? await _facturas.ObtenerArticulosPorCodigoProveedorAsync(id, leido.Lineas.Select(l => l.CodigoProveedor).Distinct().ToArray(), ct)
             : new Dictionary<string, int>();
 
-        // 058 CA-007: el PDF no discrimina la alícuota por línea; la del artículo, para revisar.
+        // 058 CA-007: las alícuotas de los artículos, para las líneas cuyo PDF no trae una configurada.
         var ids = articulos.Values.Distinct().ToArray();
         var alicuotas = ids.Length > 0 ? await _facturas.ObtenerAlicuotasIvaAsync(ids, ct) : new Dictionary<int, decimal>();
         // 058 CA-007: la alícuota del PDF, si la trae y está configurada; si no, la del artículo, para revisar.
