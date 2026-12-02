@@ -936,3 +936,20 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 - 01/12 12:50 · No se puede mover esta sesión: la app responde que corre en un worktree aislado. Desde acá no se puede quitar este worktree sin dejar la sesión sin carpeta. Ningún verificador corrido. Propuesta: una sesión nueva en la carpeta principal (sin worktree) archiva esta, quita este worktree sin `--force` y sigue el orden anotado arriba.
 - **BLOQUEADO EN:** OK de Javi para abrir esa sesión y archivar esta.
 - 01/12 12:51 · Javi autoriza («Sí, abrí esa sesión») una sesión nueva en la carpeta principal que archive esta y corra los verificadores. El resultado y la restauración los anota esa sesión.
+
+## 02/12/2026 · #219 ronda 2 de 3 del verificador-tdd y #220 a listo
+
+**Instrucción recibida (verbatim):**
+> Javi autoriza todo lo de abajo y no va a contestar preguntas: decidí con el CLAUDE.md. Solo parás ante un bloqueo real (lo anotás en la bitácora como BLOQUEADO EN y me lo reportás); en cualquier otro caso seguí. [...] PARTE 1 · #219, ronda 2 de 3 (NO APTO de la ronda 1: M15, M12, M16 sobrevivieron). Prohibido: aflojar el criterio del verificador, reescribir el cuerpo del PR para que el hallazgo deje de aplicar, o declarar como excepción algo que se puede arreglar. Por eso se arreglan LOS TRES, no solo M15. [...] PARTE 2 · #220 (los dos verificadores dieron APTO): solo documentación, push, `gh pr edit 220`, `gh pr ready 220`. CIERRE: no mergear nada; no tocar #217, #218 ni PR de otras personas.
+
+**Plan:**
+1. Ronda 1 (NO APTO): `verificador-tdd` sobre `7d908f2..c4c85e8`: sobrevivieron M15 (guarda `if (!panel.open) return;` de `pulsarEnPanel`, foco que salta en escritorio), M12 (`height` del `<img>` del logo) y M16 (listener `change` del `MediaQueryList` que no se quita al destruir `App`).
+2. Commit de test de M15 (caracterización: la guarda ya existe), mostrando el rojo bajo la mutación.
+3. Commit de test de M12 (`width` y `height` contra las dimensiones naturales del logo), mostrando el rojo bajo la mutación.
+4. M16: commit de test en rojo y, aparte, commit de producción que quita el listener al destruir.
+5. Suite completa de frontend una vez y `ng build`; `verificador-tdd` acotado a los commits de esta ronda.
+6. Con APTO: ESTADO.md y bitácora antes del push; push; cuerpo del PR; `gh pr ready 219`.
+
+**Estado:** en curso
+- 02/12 · Esta rama se trabaja desde un clon temporal fuera del repo: la carpeta principal no puede pasar a esta rama sin pisar un archivo sin seguimiento que no se debe tocar (`docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md`, versionado acá).
+- 02/12 · Ronda 1: NO APTO, 17 mutaciones en 18 corridas filtradas (línea base 55 SUCCESS); sobrevivieron M15, M12 y M16. Orden test→producción no verificable: `98c09b1` trae pruebas y producción juntas, como declara el PR.
