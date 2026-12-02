@@ -47,7 +47,7 @@ Lo pidió Santi el 25/11/2026, para que cada uno (y su Claude) sepa qué es suyo
 | #20 | 033 · HU-CMP-04 · vista Venta | 3 | C1 | Pendiente |
 | #35 | 034 · HU-CMP-05 · redirección al sitio del proveedor | 1 | — | Pendiente |
 | #52 | 050 · HU-UI-12 · pantalla del comparador | 8 | 031; su CA-004, C1 | Pendiente. No se parte (D-PL-03) |
-| #34 | 027 · HU-FCO-03 · modificación acotada de factura de compra | ~~2~~ **5** (reestimada el 29/11) | — | **Destrabada el 29/11** (P7-01 respondida, D-S7-26). En curso en `feature/034-corregir-destino` |
+| #34 | 027 · HU-FCO-03 · modificación acotada de factura de compra | ~~2~~ **5** (reestimada el 29/11) | — | **Destrabada el 29/11** (P7-01 respondida, D-S7-26). PR #216 → develop, **APTO** (verificador ronda 5, auditor ronda 2), suite 992/992 sobre `0704d92` |
 | #9 (y #23) | 028 · HU-FCO-04 CA-002 y 016 · HU-ART-06 CA-004 · costo al anular (D-S7-03) | 3 | Script 13 | 028 v1.2 y 016 v1.1. #9 y #23 siguen abiertas hasta este cambio |
 | #195 | D-S7-04 · anulación con un administrador (028 CA-006 y CA-007, 057 CA-012) | 2 | Script 13 | 028 v1.2 y 057 v1.3 |
 | #194 | 058 · HU-FCO-08 · IVA por alícuota en la factura de compra y la nota de crédito (D-S7-02) | 8 | Script 15 | 058a: PR #223 → develop, **APTO** (verificador ronda 3, auditor), suite 978/978 sobre `02d92f6`. 058b y 058c en curso. **El 15 va en `lacentral` antes del despliegue.** |
@@ -65,7 +65,7 @@ Lo pidió Santi el 25/11/2026, para que cada uno (y su Claude) sepa qué es suyo
 | C6 · medición sobre 50 artículos | 053 | Con los primeros scrapes de Santi |
 | ~~C1 · modalidad L2 y retiro de Tarjeta3/6~~ | 032, 033 y el CA-004 de la 050 | **Cerrada el 29/11/2026 por la D-S7-23:** la vista Venta usa la modalidad Lista, sin script. Antes: **Propuesta (para el equipo):** no va en el 12. El plan la ponía junto con C2, pero C2 destraba los scrapes y no tiene que esperar el cambio de modalidades, que además toca código de precios. Script propio cuando arranquen la 032 y la 033 |
 | E13 · script 13 (costo previo por línea, D-S7-03; anulación sin doble certificación, D-S7-04) | #9, #23, #195 | Escrito y ensayado (25/11/2026) en `feature/s7-script-13`: `13: TODO OK.` en un esquema descartable de `lacentral_test` (borrado después), idempotente, con una guarda nueva (corta si hay facturas anuladas sin quién las anuló). 11 pruebas PostgreSQL (`Script13PostgreSqlTests`) que corren el archivo tal cual. **Lo aplica Santi** en test, demo y la real (con backup); el bloque fish está en `docs/sprint07/BITACORA.md`. Después: re-scaffold en PR aparte |
-| E15 · script 15 (alícuotas, D-S7-02) | #194 | Pendiente de escribir; espera la pregunta P7-02 a Sergio |
+| E15 · script 15 (alícuotas, D-S7-02) | #194 | **Destrabada el 30/11 (P7-02, D-S7-27).** La escribe Santi (D-S7-28) |
 | E14 · script 14 (vencimiento de facturas por proveedor, Fix F) | #197 | Mergeado a `develop` (`54569b8`, 25/11/2026), antes que el #200, que quedó con conflicto en la bitácora y se resolvió con merge (`4300cd5`). Aplicado por Santi (25/11) en `lacentral_test`, `lacentral_demo` y `lacentral`, con «14: TODO OK.» en las tres (backup de la real antes, en `~/dev/TESIS/backups/lacentral-antes-14.dump`). Re-scaffold en `chore/rescaffold-14` (`99d6320`): solo `VencimientoModo` y `VencimientoDias` en `Proveedor` y su configuración. Era el «12» del #197, renumerado el 24/11/2026 (decisión de Santi: el 12 es C2) |
 
 **Por qué tres scripts (12, 13 y 15) y no uno:** (el 14 es el Fix F del #197, otro tema) el 12 solo crea tablas nuevas y destraba a Santi hoy; no espera a
@@ -156,7 +156,7 @@ diga:
 
 Con (a), corregir mueve stock entre sucursales: la 027 hay que reestimarla (hoy 2 SP).
 
-### P7-02 · 058 · nota de crédito por bonificación con dos alícuotas · 23/11/2026 · abierta
+### P7-02 · 058 · nota de crédito por bonificación con dos alícuotas · 23/11/2026 · **cerrada el 30/11/2026** (ver D-S7-27)
 
 La nota de crédito guarda un solo importe neto, sin precios por línea (la de devolución tiene artículos y cantidades,
 no importes). «Hereda la alícuota de la línea de la factura original» se resuelve en una devolución, pero no en una
@@ -441,6 +441,44 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
   - Se aparta de la nota de la proforma de la 058, que proponía un catálogo.
 - **Script 15:** escrito, probado (`Script15PostgreSql` 9/9) y ensayado en `feature/194-script-15`. Lo aplica Santi en test y en demo.
 - **El 15 está aplicado en `lacentral_test` y en `lacentral_demo`** («15: TODO OK.», Santi, 30/11/2026). **D-S7-29 aprobada** (Santi, 30/11/2026). El 15 y el 17 van a la real cuando se mergeen sus PR, con backup.
+### 30/11/2026 · el 17 en test, P7-02 respondida y reparto de la 058
+
+- **El 17 está aplicado en `lacentral_test`** («17: TODO OK.», Santi, 30/11/2026). Ya estaba en demo desde el 29/11. A la real va cuando se mergee el #212.
+- **P7-02 cerrada (D-S7-27, 30/11/2026).** Respuesta de Sergio: «Si la nota de crédito es por una devolución va a tener el mismo IVA y las mismas retenciones que tenía en la factura; si es un descuento o una bonificación, el IVA es del 21 % siempre.» «Retenciones» son las percepciones de la factura (D8).
+  - **Devolución:** cada línea hereda la alícuota de la línea de la factura, y las percepciones son las de la factura.
+  - **Bonificación o descuento:** el IVA es siempre del 21 %.
+  - **La E15 (script 15) queda destrabada.**
+- **D-S7-28 · reparto (Santi, 30/11/2026):** la 058 (#194) y el script 15 pasan de Javi a Santi y su asistente. Santi le avisa a Javi.
+- **Repuesto del guion para Sergio:** la correa Poly-V 6PK1200, LC-000017. Está en los cuatro catálogos de la demo:
+  - Expoyer: F000KR9838 (Bosch)
+  - Autocor: 448V483 (Dayco)
+  - Fazio: DEXPV06PK1200 (DEX)
+  - ETMAN: 6PK1200 (SKF)
+
+### 30/11/2026 · novedades de Santi
+
+- **#207 y #208:** los aprobó y mergeó Javi a propósito (29/11). No se revierte nada.
+  - **#207 es re-scaffold puro: no lleva verificadores**, igual que el #201.
+  - **#208 tiene lógica.** Después de los verificadores de las pilas van `verificador-tdd` y `auditor-persistencia`, acotados a los commits del #208 que no son re-scaffold, con la suite de una pila cuya punta lo contenga. Si da NO APTO, el arreglo va en un PR nuevo desde `develop`.
+- **Base real:** el 13 y el 16 están aplicados en `lacentral`, con backup antes (`~/dev/TESIS/backups/lacentral-antes-13-16.dump`), los dos con «TODO OK.». El 17 va a la real cuando se mergee el #212.
+- **#206:** mergeado en `develop` (`7d908f2`), con «Accept both» en BITACORA y ESTADO. Revisado el 30/11: no quedan marcadores ni encabezados duplicados. Los bloques del 26 y el 27/11 quedaron al final, sin orden cronológico.
+- **#217 (nuevo):** solo pruebas. Desde el #208, `develop` daba rojo en 2 pruebas del alta que esperaban la unicidad global (D-S7-06). Se mergeó en la base de cada pila.
+- **Javi aprobó todos los PR, pero no se mergea nada sin APTO.** El orden:
+  1. suites de las pilas C y B;
+  2. aviso «test libre» a Santi;
+  3. Santi aplica el 17 en `lacentral_test`;
+  4. verificadores, de a uno;
+  5. terminar el #212;
+  6. lista de merges en orden.
+
+### 30/11/2026 · retomo tras el corte
+
+- `develop` trae **#207 y #208 mergeados** (Santi, 29/11, 19:42 y 19:44). El **#206 sigue OPEN**. Las tres pilas tienen `develop` mergeado (sin rebase). #209 y #210 tienen base `develop`.
+- Las suites de las pilas C y B del 29/11 se cortaron sin resumen. Se corren de nuevo sobre las puntas nuevas: C `d7677f7` y B `d429ccc`.
+- **027 (#34):** #216 → develop, **listo para mergear** (02/12). Tiene verificador APTO (ronda 5), auditor APTO (ronda 2), suite 992/992 sobre `0704d92` y FE 432/432. Sin script 18. Cuando se junte con la 058, `MismasCondiciones` tiene que comparar también `alicuota_iva`.
+  - Unitarias 610/610 y frontend 427/427.
+  - `CorregirDestinoFacturaCompraApiPostgreSqlTests` (11) está escrita y **falta correrla**.
+- Después de las suites de C y B: frenar, avisar «test libre» a Santi, esperar el 17 en `lacentral_test` y recién ahí seguir con los verificadores y el #212.
 **01/12/2026 · recorrido de DoD 10 de #204 y #205 (hecho por Javi el 30/11; reportado, sin captura; el asistente no vio la pantalla).**
 - Es posterior al merge: #204 (`1176af0`) y #205 (`80ede7a`) entraron el 27/11.
 - Sobre `fab2773` (rama local, sin push): `767fe2d` y `950916b` sobre `develop` `bda2692`. **No se repitió sobre el `develop` actual**, y la demo ya tenía aplicados scripts posteriores a esa base (13 y 16, `b339557`; 17, `62ff2a1`).
