@@ -108,6 +108,9 @@ public class CorregirDestinoFacturaCompraUseCase
             if (junta && !MismasCondiciones(linea, existente!))
                 return Result<IReadOnlyList<MovimientoDestino>>.Failure(TipoError.Conflicto,
                     $"El artículo {cambio.ArticuloId} ya tiene una línea con destino {cambio.NuevaSucursalId} con otro precio o descuento: no se pueden juntar.");
+            // factura_compra_detalle.cantidad es NUMERIC(12,3): cada línea entra, la suma puede no entrar.
+            if (junta && existente!.Cantidad + linea.Cantidad > 999_999_999.999m)
+                return Fallo($"Las líneas del artículo {cambio.ArticuloId} juntas en la sucursal {cambio.NuevaSucursalId} pasan de la cantidad máxima de una línea.");
 
             movimientos.Add(new MovimientoDestino(cambio.ArticuloId, cambio.SucursalId, cambio.NuevaSucursalId, linea.Cantidad, junta));
             lineas.Remove(origen);
