@@ -1167,3 +1167,164 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
   - El issue de la factura A de Fazio: sin abrir.
   - Los esquemas huérfanos de `lacentral_santi` en `lacentral_test` (`demo_ensayo_c3` y tres `pr110_test_*`), según los registros anteriores; no se volvió a consultar la base.
   - La fecha del recorrido: 30/11, a confirmar por Javi.
+
+## 01/12/2026 09:44 · rama para el rediseño del frontend
+
+**Instrucción recibida (verbatim):**
+> git status
+> git checkout develop
+> git pull
+> git checkout -b feature/rediseño-frontend
+
+**Plan:**
+1. Correr los cuatro comandos desde el worktree `frontend-f0e8b2`.
+
+**Estado:** terminada
+
+- Árbol limpio; `develop` por fast-forward a `7d908f2`; rama `feature/rediseño-frontend` creada desde ahí, sin push.
+- Esta bitácora se escribió después de los comandos, para que quedara en la rama nueva y no ensuciara el checkout.
+- Quedó abierto: el alcance del rediseño no está definido.
+
+## 01/12/2026 09:46 · rediseño «Mostrador» del frontend, claro y oscuro
+
+**Instrucción recibida (verbatim):**
+> Implementá el rediseño «Mostrador» siguiendo:
+> docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md
+>
+> Usá las imágenes adjuntas y el frontend actual como referencia visual.
+> Revisá las instrucciones del repositorio antes de editar.
+>
+> Completá el rediseño de todas las pantallas existentes,
+> conservando sus funciones y reglas. No modifiques el backend.
+> No hagas commit, push ni despliegue.
+>
+> Que tenga version clara y oscura.
+
+Adjunto: una sola imagen (logo «Repuestos La Central» sobre panal). Los mockups que menciona la spec no llegaron.
+El spec está sin versionar en el checkout principal (no en esta rama).
+
+**Plan:**
+1. Reconocimiento: graphify, inventario de pantallas y línea base de pruebas y build.
+2. Tokens (claro y oscuro), marco con menú lateral y panel móvil, logo, selector de tema.
+3. Componentes compartidos.
+4. Pantallas: artículos, terceros, facturas, notas de crédito, listados, acceso.
+5. Pruebas, build, recorrido visual en los anchos de la spec, graphify update.
+6. SISTEMA-VISUAL.md y ESTADO.md. Sin commit ni push.
+
+**Estado:** terminada
+
+- Línea base sobre `7d908f2` (01/12): `ng test` ChromeHeadless `TOTAL: 420 SUCCESS`; `ng build` completa, inicial 494.68 kB.
+- Decisiones: un solo `<nav>` dentro de un `<dialog>` nativo (menú fijo desde 1200 px, panel modal debajo); tema por atributo `data-tema`, con el del sistema como valor inicial; logo provisorio (la imagen adjunta es la pieza compuesta que la spec prohíbe usar como logo); foco al `h1` después de navegar desde el panel.
+
+## 01/12/2026 10:17 · rediseño «Mostrador»: resultado
+
+- Implementado en el árbol de trabajo sobre `7d908f2`, sin commit ni push: tokens claro y oscuro, menú lateral y panel móvil, `diseno/tema.ts`, listado, formularios y las siete pantallas más el acceso. Backend sin cambios.
+- `ng test` ChromeHeadless: `TOTAL: 441 SUCCESS` (base 420). Pruebas reescritas por cambio pedido: la marca del módulo activo (antes raya inferior) y la ubicación de «Nuevo artículo».
+- `ng build` completa con advertencia: inicial 508 kB, presupuesto 500 kB.
+- Recorrido en Chrome headless contra una API inventada en memoria (sin base): 112 combinaciones sin desborde, sin botones cortados y con un solo h1; sin excepciones.
+- Inventario de plantillas contra HEAD (413 elementos: campos, acciones, condiciones, enlaces, botones): ninguno quitado.
+- Documentación: SISTEMA-VISUAL.md, ESTADO.md, README de `app/`; spec copiado a `docs/diseno/`. `graphify update .` hecho.
+- Quedó abierto: recorrido contra `lacentral_demo`, Firefox y Safari, logo definitivo, `public/fondo-hex.jpg` (no está en el repo), mockups que la spec menciona y no llegaron.
+- 01/12 10:27 · «Dar de baja» (artículos y terceros) pasa a `peligro-borde` (SISTEMA-VISUAL §7). Sobre el árbol final: `TOTAL: 441 SUCCESS`, build 508.20 kB con la misma advertencia, recorrido 112 sin problemas. Javi preguntó qué reglas se puso el asistente solo: se responde en la entrega.
+- **BLOQUEADO EN:** aprobación de Javi de las normas agregadas a SISTEMA-VISUAL.md y recorrido DoD 10 contra `lacentral_demo`.
+- 01/12 10:37 · Javi aprueba las seis normas agregadas a SISTEMA-VISUAL.md («Sí, las apruebo»); queda anotado en el documento.
+- **BLOQUEADO EN:** recorrido DoD 10 del rediseño contra `lacentral_demo` (depende de Javi).
+
+## 01/12/2026 10:45 · recorrido DoD 10 del rediseño contra lacentral_demo
+
+**Instrucción recibida (verbatim):**
+> Sí, pude ingresar
+
+**Plan:**
+1. Javi recorre las pantallas solo con consultas (frontend y API levantados desde el worktree) y reporta.
+2. Anotar el resultado y corregir lo que sea del rediseño.
+
+**Estado:** terminada
+
+- Ingreso correcto (reportado por Javi; el asistente no vio la pantalla).
+- **BLOQUEADO EN:** el resultado del recorrido (depende de Javi).
+- 01/12 11:00 · Factura de compra, carga de PDF, tema oscuro (captura de Javi): «El sistema no reconoce el formato de este comprobante». El mensaje sale del backend (`InterpretarFacturaPdfUseCase.cs:34`) cuando ningún lector reconoce el texto (ETMAN, Fazio presupuesto, Expoyer). El rediseño no toca backend ni `api.ts`. El aviso se ve bien. Falta saber qué PDF era.
+- **BLOQUEADO EN:** qué PDF era y el resto del recorrido (depende de Javi).
+- 01/12 11:01 · Javi adjunta el PDF: factura A de Fazio. Su encabezado de columnas («Código Cant Remito Detalle IVA P.Lista Dto. Neto Total») no es el del presupuesto que reconoce `LeerFazio`, así que el aviso es el esperado (hallazgo ya declarado). No es del rediseño. El PDF no se copia al repo.
+- **BLOQUEADO EN:** el resto del recorrido (depende de Javi).
+- 01/12 11:02 · Javi, a «¿Te dio ese total y funcionaron las demás pantallas?»: «Sí, todo bien». Reportado por Javi; el asistente no vio la pantalla (solo la captura del aviso del PDF). Contra `lacentral_demo`, frontend de esta rama sin commit.
+- Quedó abierto: commit y PR (sin pedir todavía), Firefox y Safari, logo definitivo, `fondo-hex.jpg`, lector de la factura A de Fazio (sesión aparte).
+
+## 01/12/2026 11:03 · logo original en lugar de la marca provisoria
+
+**Instrucción recibida (verbatim):**
+> para el frontend tambien me gustaria que cambiemos el logo hoy aparce asi en todos lados, pero el original es la segunda imagen, que tiene el panla de fonod
+
+(Dos adjuntos: la marca provisoria y la pieza original con panal.)
+
+**Plan:**
+1. Recortar el logo de la pieza original (píxeles del original, sin redibujar).
+2. `diseno/marca.ts` pasa a usar esa imagen.
+3. Pruebas, capturas, SISTEMA-VISUAL.md.
+
+**Estado:** terminada
+- 01/12 11:10 · Logo original puesto en `diseno/marca.ts` (`public/logo-la-central.png`, recorte de la pieza con panal; se quita la fuente itálica que solo usaba la marca anterior). Sobre el árbol final: `TOTAL: 443 SUCCESS`, build 507.42 kB con la advertencia de siempre, recorrido 112 sin problemas.
+- Quedó abierto: commit (sin respuesta), favicon (sigue el anterior), `fondo-hex.jpg`, Firefox y Safari.
+- 01/12 12:13 · Javi pregunta qué le falta al rediseño (autorizó push y PR solo a la rama de Fazio).
+- **BLOQUEADO EN:** OK de Javi para commit, push y PR del rediseño.
+
+## 01/12/2026 12:15 · commit, push y PR del rediseño
+
+**Instrucción recibida (verbatim):**
+> sí, hacé commit, push y PR
+
+**Plan:**
+1. Traer `develop` y revisar que no entren datos sensibles.
+2. ESTADO, commits y suite de frontend sobre el último commit.
+3. Push y PR en borrador contra `develop`.
+
+**Estado:** terminada
+
+- 01/12 12:16 · Commits `98c09b1` y `c4c85e8`; sobre `c4c85e8` la suite de frontend dio `TOTAL: 443 SUCCESS`; push y PR #219 en borrador contra `develop`.
+- Quedó abierto: `verificador-tdd`, review y merge, Firefox y Safari, favicon, `fondo-hex.jpg`. Este commit solo toca la bitácora.
+
+## 01/12/2026 12:41 · correr los verificadores del #219 y del #220
+
+**Instrucción recibida (verbatim):**
+> coordiná con la otra sesión y corré los verificadores
+
+**Plan:**
+1. Leer las reglas de aislamiento y coordinar con la sesión de la factura A de Fazio.
+2. Quitar los worktrees sin perder nada (R1), anotando cómo restaurarlos.
+3. `verificador-tdd` sobre el #219; `verificador-tdd` y `auditor-persistencia` sobre el #220, de a uno.
+4. Restaurar los worktrees y anotar los resultados.
+
+**Estado:** en curso
+- 01/12 12:44 · Datos para restaurar: `.claude/worktrees/frontend-f0e8b2` en `feature/rediseño-frontend` (0cfbcf0); `.claude/worktrees/vigilant-mayer-93b622` en `fix/fco-factura-a-fazio` (7e003a0). Copiados fuera del repo los dos `settings.local.json`. Se pierden y se regeneran: `node_modules`, `bin`, `obj`, `graphify-out`.
+- Pedidos a la sesión de Fazio los datos del #220 y que no use su worktree. No se quitó nada.
+- **BLOQUEADO EN:** Javi cierra `ng serve` (4200) y la API (5181), que corren desde este worktree, y autoriza pasar esta sesión a la carpeta principal; y la respuesta de la sesión de Fazio.
+- 01/12 12:45 · La sesión de Fazio contesta: #220 en `7e003a0`, limpio y subido; no corre verificadores ni escribe en su worktree. Suite del backend sobre `50eb81b`: «Con error! - Con error:     2, Superado:   918, Omitido:     0, Total:   920, Duración: 20 m 49 s - LaCentral.Tests.dll (net10.0)» (las 2 son las que corrige el #217). Después de `50eb81b` solo hay documentación: se verificará `7d908f2..50eb81b` y se declara el commit excluido.
+- **BLOQUEADO EN:** Javi cierra los dos servidores y autoriza mover la sesión y quitar los worktrees.
+- 01/12 12:47 · Javi autoriza («Sí, te autorizo») mover esta sesión y quitar los worktrees. `git worktree remove` sobre el de Fazio dio «Permission denied» al borrar la carpeta (la otra sesión la tiene como directorio): quedó desregistrado y vacío. Se restauró en la misma ruta en `7e003a0`, limpio, con su `settings.local.json`. No se tocó este worktree ni la carpeta principal; no se corrió ningún verificador.
+- **BLOQUEADO EN:** OK de Javi para archivar la sesión de Fazio, que libera su worktree.
+- 01/12 12:50 · Javi autoriza archivar la sesión de Fazio («Sí, archivala»). Archivada; su worktree seguía registrado y, ya liberado, `git worktree remove` sin `--force` lo quitó (exit 0). Rama `fix/fco-factura-a-fazio` en `7e003a0`, subida.
+- Sigue: mover esta sesión a la carpeta principal, quitar este worktree sin `--force` y correr de a uno: `verificador-tdd` del #219 (`7d908f2..c4c85e8`, 443/443 sobre `c4c85e8`; los commits posteriores son solo bitácora), `verificador-tdd` y `auditor-persistencia` del #220 (`7d908f2..50eb81b`, 918/920 sobre `50eb81b`). Antes de las del backend, comprobar que el rol de `LACENTRAL_TEST_PG` sea `lacentral_tests` o `lacentral_javi`. Después: restaurar con `git worktree add` y `npm ci`.
+- 01/12 12:50 · No se puede mover esta sesión: la app responde que corre en un worktree aislado. Desde acá no se puede quitar este worktree sin dejar la sesión sin carpeta. Ningún verificador corrido. Propuesta: una sesión nueva en la carpeta principal (sin worktree) archiva esta, quita este worktree sin `--force` y sigue el orden anotado arriba.
+- **BLOQUEADO EN:** OK de Javi para abrir esa sesión y archivar esta.
+- 01/12 12:51 · Javi autoriza («Sí, abrí esa sesión») una sesión nueva en la carpeta principal que archive esta y corra los verificadores. El resultado y la restauración los anota esa sesión.
+
+## 02/12/2026 · #219 ronda 2 de 3 del verificador-tdd y #220 a listo
+
+**Instrucción recibida (verbatim):**
+> Javi autoriza todo lo de abajo y no va a contestar preguntas: decidí con el CLAUDE.md. Solo parás ante un bloqueo real (lo anotás en la bitácora como BLOQUEADO EN y me lo reportás); en cualquier otro caso seguí. [...] PARTE 1 · #219, ronda 2 de 3 (NO APTO de la ronda 1: M15, M12, M16 sobrevivieron). Prohibido: aflojar el criterio del verificador, reescribir el cuerpo del PR para que el hallazgo deje de aplicar, o declarar como excepción algo que se puede arreglar. Por eso se arreglan LOS TRES, no solo M15. [...] PARTE 2 · #220 (los dos verificadores dieron APTO): solo documentación, push, `gh pr edit 220`, `gh pr ready 220`. CIERRE: no mergear nada; no tocar #217, #218 ni PR de otras personas.
+
+**Plan:**
+1. Ronda 1 (NO APTO): `verificador-tdd` sobre `7d908f2..c4c85e8`: sobrevivieron M15 (guarda `if (!panel.open) return;` de `pulsarEnPanel`, foco que salta en escritorio), M12 (`height` del `<img>` del logo) y M16 (listener `change` del `MediaQueryList` que no se quita al destruir `App`).
+2. Commit de test de M15 (caracterización: la guarda ya existe), mostrando el rojo bajo la mutación.
+3. Commit de test de M12 (`width` y `height` contra las dimensiones naturales del logo), mostrando el rojo bajo la mutación.
+4. M16: commit de test en rojo y, aparte, commit de producción que quita el listener al destruir.
+5. Suite completa de frontend una vez y `ng build`; `verificador-tdd` acotado a los commits de esta ronda.
+6. Con APTO: ESTADO.md y bitácora antes del push; push; cuerpo del PR; `gh pr ready 219`.
+
+**Estado:** terminada
+- 02/12 · Esta rama se trabaja desde un clon temporal fuera del repo: la carpeta principal no puede pasar a esta rama sin pisar un archivo sin seguimiento que no se debe tocar (`docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md`, versionado acá).
+- 02/12 · Ronda 1: NO APTO, 17 mutaciones en 18 corridas filtradas (línea base 55 SUCCESS); sobrevivieron M15, M12 y M16. Orden test→producción no verificable: `98c09b1` trae pruebas y producción juntas, como declara el PR.
+- 02/12 · Commits de la ronda 2: `269c12d` (M15), `6865d68` (M12), `883aabb` (M16), los tres de solo prueba y de caracterización: la producción ya hacía lo correcto. Rojo bajo la mutación: M15 1 FAILED y 34 SUCCESS; M12 2 FAILED; M16 1 FAILED y 35 SUCCESS. Suite de frontend sobre `883aabb`: `TOTAL: 445 SUCCESS`. `ng build`: inicial 507,42 kB contra 500 kB (igual que en la ronda 1).
+- 02/12 · Ronda 2: `verificador-tdd` APTO sobre `5b24062..883aabb`, 7 mutaciones, ninguna sobrevive. No bloqueantes: el test de M16 fallaría con TypeError (no por aserción) si la app no registrara ningún listener; el de M12 exige actualizar `marca.ts` si cambia la resolución del PNG. Solo ChromeHeadless.
+- 02/12 · ESTADO.md actualizado antes del push; sigue: push, cuerpo del PR y `gh pr ready 219`.
+- Quedó abierto: review y merge del #219, Firefox y Safari, favicon, `fondo-hex.jpg`; el recorrido con el logo contra `lacentral_demo`. La parte del #220 de esta tarea se anota en su rama.
