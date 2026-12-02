@@ -1282,3 +1282,8 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
 - 02/12 · **#216: verificador APTO (ronda 2) y auditor APTO.** Listo para mergear; trae el arreglo del #229. El auditor marcó, fuera de alcance, que al juntar líneas se pierde la alícuota: es el punto 2, resuelto en el #228.
 - 02/12 · Review de Javi: #221 y #216 aprobados; #229 es prioridad. **En la real ya están el 13, el 16, el 17 y el 15** (Santi, 02/12, con backup).
   - **#221:** traje develop con el arreglo del #229 (`origin/feature/194-alicuotas-iva`, porque develop solo no compila). Merge `d33e3ad`, sin conflictos acá: `Program.cs` quedó con lo de los dos lados. Compila; Comparador|Candidatos|Vincula 83/83; `tsc` limpio; FE comparador|vinculacion 25/25.
+- 02/12 · Entraron el **#221 y el #229** (develop `a090078` compila).
+  - Develop llevado a #216 (`bc1e480`), #224 (`4f9cde7`) y #225 (`d43ea61`), y de ahí a #226, #227 y #228. Todos compilan backend y `tsc`. Sin suites, como se pidió.
+  - **#219:** Javi agregó los íconos (`db9cc4d`). Adaptaciones actualizadas: `feature/034-adapta-219` (`416dd31`, FE 181/181) y `feature/194-pantallas-adapta-219` (`fc4e78f`, FE 186/186).
+  - develop + #219: FE 468/468; `ng build` 523,71 kB contra 500 (warning).
+  - **#219 aprobado en GitHub.**
