@@ -16,9 +16,11 @@ public class InterpretarFacturaPdfUseCase
     private readonly ILectorTextoPdf _lector;
     private readonly IProveedorRepositorio _proveedores;
     private readonly IFacturaCompraRepositorio _facturas;
+    private readonly AlicuotasIva _alicuotas;
 
-    public InterpretarFacturaPdfUseCase(ILectorTextoPdf lector, IProveedorRepositorio proveedores, IFacturaCompraRepositorio facturas)
-        => (_lector, _proveedores, _facturas) = (lector, proveedores, facturas);
+    public InterpretarFacturaPdfUseCase(ILectorTextoPdf lector, IProveedorRepositorio proveedores, IFacturaCompraRepositorio facturas,
+        AlicuotasIva alicuotas)
+        => (_lector, _proveedores, _facturas, _alicuotas) = (lector, proveedores, facturas, alicuotas);
 
     /// <param name="nombreArchivo">El nombre con el que se subió: hay layouts que no traen el número en el texto.</param>
     /// <param name="proveedorElegido">El proveedor que el operador eligió a mano, cuando el PDF no trae uno reconocible.</param>

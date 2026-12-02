@@ -2,6 +2,7 @@ using LaCentral.Api.Pdf;
 using LaCentral.UseCases.Comun;
 using LaCentral.UseCases.Entidades;
 using LaCentral.UseCases.FacturasCompra;
+using LaCentral.UseCases.Iva;
 using LaCentral.UseCases.Puertos;
 using Moq;
 
@@ -22,7 +23,7 @@ public class InterpretarFacturaPdfUseCaseTests
             .ReturnsAsync(new Dictionary<int, decimal>());
     }
 
-    private InterpretarFacturaPdfUseCase CasoDeUso() => new(_lector.Object, _proveedores.Object, _facturas.Object);
+    private InterpretarFacturaPdfUseCase CasoDeUso() => new(_lector.Object, _proveedores.Object, _facturas.Object, AlicuotasIva.PorDefecto);
 
     private void ElPdfDice(byte[] pdf)
         => _lector.Setup(l => l.LeerRenglones(It.IsAny<byte[]>())).Returns(new LectorTextoPdf().LeerRenglones(pdf));
@@ -89,6 +90,42 @@ public class InterpretarFacturaPdfUseCaseTests
         Assert.Equal((5m, 20m, 5m), (f.Lineas[0].Descuento2Porcentaje, f.Lineas[0].Descuento3Porcentaje, f.Lineas[0].Descuento4Porcentaje));
         // 058 CA-007: la línea con artículo propone su alícuota, para revisar.
         Assert.Equal(["lineas[0].descuento4", "lineas[1].descuento4", "lineas[0].alicuotaIva"], f.ParaRevisar);
+    }
+
+    // 058 CA-007: si el PDF trae la alícuota de la línea y está en la configuración, manda la del PDF, sin revisar.
+    [Fact]
+    public async Task Alicuotas_CA007_LaAlicuotaDelPdf_SiEstaConfigurada_SeTomaSinRevisar()
+    {
+        ElPdfDice(PdfSintetico.FacturaAFazio(iva: "10,50"));
+        ElProveedorDelCuitEs(new Proveedor { Id = 7, RazonSocial = "Fazio", Activo = true });
+        _facturas.Setup(f => f.ObtenerArticulosPorCodigoProveedorAsync(7, It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, int> { ["QQ123"] = 50, ["ZZ 900/B"] = 51 });
+        _facturas.Setup(f => f.ObtenerAlicuotasIvaAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, decimal> { [50] = 21m, [51] = 10.5m });
+
+        var resultado = await CasoDeUso().EjecutarAsync([1]);
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        // Sin artículo (AB-100), la del PDF igual: es dato del comprobante.
+        Assert.Equal([(decimal?)10.5m, 21m, 21m], resultado.Value.Lineas.Select(l => l.AlicuotaIva));
+        Assert.DoesNotContain(resultado.Value.ParaRevisar, r => r.EndsWith(".alicuotaIva"));
+    }
+
+    [Fact]
+    public async Task Alicuotas_CA007_UnaAlicuotaDelPdfQueNoEstaConfigurada_ProponeLaDelArticulo_ParaRevisar()
+    {
+        ElPdfDice(PdfSintetico.FacturaAFazio(iva: "27,00"));
+        ElProveedorDelCuitEs(new Proveedor { Id = 7, RazonSocial = "Fazio", Activo = true });
+        _facturas.Setup(f => f.ObtenerArticulosPorCodigoProveedorAsync(7, It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, int> { ["QQ123"] = 50 });
+        _facturas.Setup(f => f.ObtenerAlicuotasIvaAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, decimal> { [50] = 10.5m });
+
+        var resultado = await CasoDeUso().EjecutarAsync([1]);
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal(10.5m, resultado.Value.Lineas[0].AlicuotaIva);
+        Assert.Contains("lineas[0].alicuotaIva", resultado.Value.ParaRevisar);
     }
 
     // 058 CA-007: el PDF no discrimina la alícuota por línea: la del artículo, marcada para revisar; sin artículo, ninguna.

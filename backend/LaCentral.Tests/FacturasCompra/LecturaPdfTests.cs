@@ -333,9 +333,9 @@ public class LecturaPdfTests
 
         Assert.Equal(
             [
-                new LineaLeida("QQ123", "FILTRO FICTICIO UNO", 4m, 1234.56m, 28m, 10m, 5m),
-                new LineaLeida("ZZ 900/B", "JUNTA FICTICIA 2.0D 4XY1", 1m, 10000m, 28m, 10m, 5m),
-                new LineaLeida("AB-100", "BULON FICTICIO", 2m, 200m, 10m, 0m, 0m),
+                new LineaLeida("QQ123", "FILTRO FICTICIO UNO", 4m, 1234.56m, 28m, 10m, 5m, AlicuotaIva: 21m),
+                new LineaLeida("ZZ 900/B", "JUNTA FICTICIA 2.0D 4XY1", 1m, 10000m, 28m, 10m, 5m, AlicuotaIva: 21m),
+                new LineaLeida("AB-100", "BULON FICTICIO", 2m, 200m, 10m, 0m, 0m, AlicuotaIva: 21m),
             ],
             leido.Lineas);
     }
@@ -391,13 +391,22 @@ public class LecturaPdfTests
     // Cada caso cambia una sola cosa de la primera línea; el resto del comprobante sigue cerrando.
     [Theory]
     [InlineData("21,00", "28+10+5", "759,99")]     // el cálculo desde la lista no da la columna Neto
-    [InlineData("10,50", "28+10+5", "760,00")]     // el sistema suma 21 % a toda factura A
     [InlineData("21,00", "28+10+5+2", "760,00")]   // un cuarto descuento del proveedor no tiene dónde ir
     public void FazioA_UnaLineaQueNoSePuedeAfirmar_QuedaParaRevisar(string iva, string dto, string neto)
     {
         var leido = Leer(PdfSintetico.FacturaAFazio(iva: iva, dto: dto, neto: neto));
 
         Assert.Equal(["lineas[0]"], leido.ParaRevisar);
+    }
+
+    // 058 CA-007: la factura A de Fazio trae la alícuota de cada línea; una al 10,5 % ya no se revisa por eso.
+    [Fact]
+    public void FazioA_UnaLineaAl10_5_SeAfirma_YLlevaSuAlicuota()
+    {
+        var leido = Leer(PdfSintetico.FacturaAFazio(iva: "10,50"));
+
+        Assert.Equal([10.5m, 21m, 21m], leido.Lineas.Select(l => l.AlicuotaIva));
+        Assert.DoesNotContain("lineas[0]", leido.ParaRevisar);
     }
 
     [Fact]

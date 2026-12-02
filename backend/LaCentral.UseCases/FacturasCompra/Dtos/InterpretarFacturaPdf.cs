@@ -3,10 +3,11 @@ namespace LaCentral.UseCases.FacturasCompra.Dtos;
 /// <summary>
 /// Una línea tal como la trae el comprobante. Los descuentos, en positivo y sucesivos. El
 /// cuarto (D-S6-15) no viene en el comprobante: el layout lo propone y lo marca para revisar.
+/// <c>AlicuotaIva</c>: la del comprobante, si la trae por línea (058 CA-007).
 /// </summary>
 public sealed record LineaLeida(
     string CodigoProveedor, string Descripcion, decimal Cantidad, decimal PrecioUnitario,
-    decimal Descuento1, decimal Descuento2, decimal Descuento3, decimal Descuento4 = 0m);
+    decimal Descuento1, decimal Descuento2, decimal Descuento3, decimal Descuento4 = 0m, decimal? AlicuotaIva = null);
 
 /// <summary>
 /// Lo que un layout reconoció del texto del PDF, sin tocar la base. <c>ParaRevisar</c> (sin orden que importe): los
