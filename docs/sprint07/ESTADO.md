@@ -354,6 +354,18 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **02/12 · Estado de la cola:**
+  - En develop: #221 y #229. **develop compila.**
+  - Listo para mergear: **#216**.
+  - Para review de Javi: #224 y #225.
+  - #219 aprobado: los íconos están; develop + #219 da FE 468/468; bundle 523,71 kB contra 500.
+  - #220 aprobado desde antes.
+  - APTO, esperando su base:
+    - #226 (D-S7-33), sobre el #224;
+    - #227 (Fazio A), sobre el #224 + #220;
+    - #228 (alícuota al juntar), sobre el #225 + #216.
+  - Cuando entre el #219: traer develop al #216 o al #225, con la resolución ya hecha en `feature/034-adapta-219` y `feature/194-pantallas-adapta-219`.
+
 - **02/12 · Scripts en la real (`lacentral`):** el 13, el 16, el 17 y el 15 están aplicados (Santi, 02/12/2026, con backup antes). Ya no quedan scripts del Sprint 7 por aplicar en la real.
 - **02/12 · Review de Javi:**
   - #221 y #216, aprobados.

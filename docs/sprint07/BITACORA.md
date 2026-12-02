@@ -1459,3 +1459,8 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 - 02/12 · Según el #229, `develop` no compila en backend desde el #223; esta rama no toca backend y acá no se compila.
 - 02/12 · Merge `01b1d2e`; suite de frontend: `TOTAL: 1 FAILED, 467 SUCCESS` (app.spec, «cada módulo del menú lleva su ícono»: Vincular catálogo y Comparador de precios sin ícono). Arreglo `db9cc4d`; filtrado `TOTAL: 36 SUCCESS`; completa sobre `db9cc4d`: `TOTAL: 468 SUCCESS`; `ng build` 523,71 kB contra 500 kB.
 - Quedó abierto: `db9cc4d` sin `verificador-tdd`; revisión visual de las pantallas nuevas con el diseño; review y merge.
+- 02/12 · Entraron el **#221 y el #229** (develop `a090078` compila).
+  - Develop llevado a #216 (`bc1e480`), #224 (`4f9cde7`) y #225 (`d43ea61`), y de ahí a #226, #227 y #228. Todos compilan backend y `tsc`. Sin suites, como se pidió.
+  - **#219:** Javi agregó los íconos (`db9cc4d`). Adaptaciones actualizadas: `feature/034-adapta-219` (`416dd31`, FE 181/181) y `feature/194-pantallas-adapta-219` (`fc4e78f`, FE 186/186).
+  - develop + #219: FE 468/468; `ng build` 523,71 kB contra 500 (warning).
+  - **#219 aprobado en GitHub.**
