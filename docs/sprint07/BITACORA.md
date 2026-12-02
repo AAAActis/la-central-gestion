@@ -1144,3 +1144,5 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
   - El issue de la factura A de Fazio: sin abrir.
   - Los esquemas huérfanos de `lacentral_santi` en `lacentral_test` (`demo_ensayo_c3` y tres `pr110_test_*`), según los registros anteriores; no se volvió a consultar la base.
   - La fecha del recorrido: 30/11, a confirmar por Javi.
+- 02/12 · Review de Javi: #221 y #216 aprobados; #229 es prioridad. **En la real ya están el 13, el 16, el 17 y el 15** (Santi, 02/12, con backup).
+  - **#221:** traje develop con el arreglo del #229 (`origin/feature/194-alicuotas-iva`, porque develop solo no compila). Merge `d33e3ad`, sin conflictos acá: `Program.cs` quedó con lo de los dos lados. Compila; Comparador|Candidatos|Vincula 83/83; `tsc` limpio; FE comparador|vinculacion 25/25.
