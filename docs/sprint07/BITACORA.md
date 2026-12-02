@@ -1023,3 +1023,12 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
   - `f4c4414`: merge del #217.
   - **Suite completa sobre `f4c4414`:** `Correctas! - Con error: 0, Superado: 929, Omitido: 0, Total: 929, Duración: 8 m 23 s`.
 - **058b** en `feature/194-alicuotas-nc`, sobre la 058a: `dc57311` rojo (7 unitarias y 3 contra PostgreSQL, todas por aserción).
+- **#216 verificador-tdd: NO APTO, ronda 1.** Sobreviven tres mutaciones: la comparación de los descuentos 2, 3 y 4 al juntar líneas; `resta == 0 || suma == 0`, el stock que no entra; y `lineas != 2`.
+- **#216, arreglo de la ronda 1:**
+  - `b536eed` (tests): los casos de los descuentos y el del stock en el máximo de la sucursal nueva.
+  - `86211b0` (test): dos correcciones a la vez mueven el stock una sola vez. Si se leen las líneas antes del bloqueo, da rojo las 3 veces (409).
+  - `8275351`: borra la guarda `lineas != 2`, inalcanzable por el bloqueo de la factura (D-S6-22).
+  - Cada mutación da rojo por aserción.
+  - Suite completa sobre `8275351`: `Correctas! - Con error: 0, Superado: 988, Omitido: 0, Total: 988, Duración: 8 m 37 s`.
+  - Ronda 2 lanzada.
+- **058:** merge de develop en `feature/194-script-15` (`14af779`) y en la 058a (`e6d0434`); 058a → 058b (`8bec276`); 058b → 058c (`e637dd8`). El único conflicto fue en esta bitácora, y quedaron las dos versiones. Las tres compilan. Pusheadas. Faltan sus suites y sus PR.
