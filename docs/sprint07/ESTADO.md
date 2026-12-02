@@ -50,7 +50,7 @@ Lo pidió Santi el 25/11/2026, para que cada uno (y su Claude) sepa qué es suyo
 | #34 | 027 · HU-FCO-03 · modificación acotada de factura de compra | ~~2~~ **5** (reestimada el 29/11) | — | **Destrabada el 29/11** (P7-01 respondida, D-S7-26). PR #216 → develop, **APTO** (verificador ronda 5, auditor ronda 2), suite 992/992 sobre `0704d92` |
 | #9 (y #23) | 028 · HU-FCO-04 CA-002 y 016 · HU-ART-06 CA-004 · costo al anular (D-S7-03) | 3 | Script 13 | 028 v1.2 y 016 v1.1. #9 y #23 siguen abiertas hasta este cambio |
 | #195 | D-S7-04 · anulación con un administrador (028 CA-006 y CA-007, 057 CA-012) | 2 | Script 13 | 028 v1.2 y 057 v1.3 |
-| #194 | 058 · HU-FCO-08 · IVA por alícuota en la factura de compra y la nota de crédito (D-S7-02) | 8 | Script 15 y una pregunta a Sergio (abajo) | Proforma v1.0 |
+| #194 | 058 · HU-FCO-08 · IVA por alícuota en la factura de compra y la nota de crédito (D-S7-02) | 8 | Script 15 | 058a: PR #223 → develop, **APTO** (verificador ronda 3, auditor), suite 978/978 sobre `02d92f6`. 058b y 058c en curso. **El 15 va en `lacentral` antes del despliegue.** |
 
 **69 SP** (los 56 del plan + 3 + 2 + 8). Contra unos 34 por sprint: **el sprint se estira, no se recorta** (§1 de
 `CLAUDE.md`, D-PL-01). Los SP de la 053, la 054, la 058 y de los cambios de D-S7-03 y D-S7-04 son estimación.
@@ -408,6 +408,37 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
   - Unitarias 610/610 y frontend 427/427.
   - `CorregirDestinoFacturaCompraApiPostgreSqlTests` (11) está escrita y **falta correrla**.
 - Después de las suites de C y B: frenar, avisar «test libre» a Santi, esperar el 17 en `lacentral_test` y recién ahí seguir con los verificadores y el #212.
+- **02/12 · 058a #223:** listo para mergear. Deuda que dejó el auditor:
+  - C7-09: `Iva:Alicuotas` no se valida (un valor fuera de 0..100 da 23514, un 500);
+  - el alta de artículo deja `alicuota_iva` en NULL, que se lee al 21 %;
+  - `lacentral_santi` no tiene SELECT sobre `nota_credito_compra_detalle` en `lacentral_demo` (42501).
+- **#217:** su commit de código `c7a9a99` ya está en develop, así que solo le agrega docs; se puede cerrar o mergear.
+
+### 30/11/2026 · cierre del código del Sprint 7 (en curso)
+
+- **D-S7-30 · decisión técnica (30/11/2026, D-S7-13):**
+  - El comparador también tiene que excluir los códigos retirados (D-S7-25). Ese filtro va en un PR propio, `fix/comparador-retirados`, sobre el #212 y el #214.
+  - **Por qué no va en el #213:** el #213 no tiene el re-scaffold del 17.
+  - **Merge:** después de los dos.
+- **D-S7-31 · decisión técnica (30/11/2026, D-S7-13), 058:**
+  - **Una línea sin alícuota va al 21 %** (D-S7-29). La pantalla y la lectura del PDF proponen la alícuota del artículo (CA-003), y el servidor no la busca.
+  - **Cambio de alícuota del artículo:** tiene su propio endpoint, `PUT /api/articulos/{id}/alicuota-iva`. Lo pueden usar ADMINISTRADOR y OPERADOR, porque es un dato común.
+  - **Lista de alícuotas:** `GET /api/iva/alicuotas`, que la lee de la configuración `Iva:Alicuotas`. Si la configuración no la trae, son 21 y 10,5.
+  - **La 058 va en tres PR:**
+    - 058a: artículo, factura y totales.
+    - 058b: nota de crédito y PDF.
+    - 058c: pantallas.
+
+### 30/11/2026 · script 15 y D-S7-29
+
+- **D-S7-29 · decisión técnica (30/11/2026, D-S7-13):**
+  - **Dónde se guarda:** la alícuota de IVA es una columna `alicuota_iva NUMERIC(5,2)` en `articulo`, `factura_compra_detalle` y `nota_credito_compra_detalle`. Admite NULL, con CHECK 0..100, y lo que ya existía queda en 21 %.
+  - **NULL** es «sin dato» y se lee como 21 %. **0** es exento.
+  - **Sin tabla catálogo:** el fixture de pruebas aborta si `public` tiene una tabla que el modelo no conoce, y una tabla nueva dejaría sin pruebas PostgreSQL a todas las ramas sin el re-scaffold del 15.
+  - **Lista de alícuotas:** sale de la configuración `Iva:Alicuotas`, así que una nueva no cambia código (058 CA-001).
+  - Se aparta de la nota de la proforma de la 058, que proponía un catálogo.
+- **Script 15:** escrito, probado (`Script15PostgreSql` 9/9) y ensayado en `feature/194-script-15`. Lo aplica Santi en test y en demo.
+- **El 15 está aplicado en `lacentral_test` y en `lacentral_demo`** («15: TODO OK.», Santi, 30/11/2026). **D-S7-29 aprobada** (Santi, 30/11/2026). El 15 y el 17 van a la real cuando se mergeen sus PR, con backup.
 **01/12/2026 · recorrido de DoD 10 de #204 y #205 (hecho por Javi el 30/11; reportado, sin captura; el asistente no vio la pantalla).**
 - Es posterior al merge: #204 (`1176af0`) y #205 (`80ede7a`) entraron el 27/11.
 - Sobre `fab2773` (rama local, sin push): `767fe2d` y `950916b` sobre `develop` `bda2692`. **No se repitió sobre el `develop` actual**, y la demo ya tenía aplicados scripts posteriores a esa base (13 y 16, `b339557`; 17, `62ff2a1`).

@@ -152,6 +152,8 @@ public class CrearArticuloPostgreSqlTests
             CancellationToken ct = default) => _real.AgregarCodigosAsync(id, codigos, ct);
         public Task<bool> RetirarCodigoAsync(int id, int proveedorId, string codigo, CancellationToken ct = default)
             => _real.RetirarCodigoAsync(id, proveedorId, codigo, ct);
+        public Task<bool> CambiarAlicuotaIvaAsync(int id, decimal alicuota, CancellationToken ct = default)
+            => _real.CambiarAlicuotaIvaAsync(id, alicuota, ct);
         public Task<bool> DarDeBajaAsync(int id, string motivo, DateTime fechaBaja, CancellationToken ct = default)
             => _real.DarDeBajaAsync(id, motivo, fechaBaja, ct);
         public Task<bool> ReactivarAsync(int id, CancellationToken ct = default) => _real.ReactivarAsync(id, ct);

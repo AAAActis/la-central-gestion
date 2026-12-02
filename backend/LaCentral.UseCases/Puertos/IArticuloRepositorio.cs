@@ -44,6 +44,9 @@ public interface IArticuloRepositorio
     /// <summary>Borra el código de ese proveedor (D2: hay uno solo). false si no había.</summary>
     Task<bool> RetirarCodigoAsync(int id, int proveedorId, string codigo, CancellationToken ct = default);
 
+    /// <summary>058 CA-002: la alícuota de IVA por defecto del artículo. false si no existe.</summary>
+    Task<bool> CambiarAlicuotaIvaAsync(int id, decimal alicuota, CancellationToken ct = default);
+
     /// <summary>false si no hay un artículo ACTIVO con ese Id.</summary>
     Task<bool> DarDeBajaAsync(int id, string motivo, DateTime fechaBaja, CancellationToken ct = default);
 

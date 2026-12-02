@@ -1020,6 +1020,95 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - 02/12 · Verificador ronda 4 del #216 (`d062fd2..1d428bd`): NO APTO, sobrevivió M3 (tope → `1_000_000_000m`). Test `CA001_SiLaSumaPasaPorUnMilesimoLaCantidadMaximaDeUnaLinea_EsInvalido_YNoEscribe`, rojo contra M3 (1 fallo) y CorregirDestinoFacturaCompra 43/43 en verde. Commit `0704d92`. Suite completa en curso.
 - 02/12 · Suite completa sobre `0704d92`: `Correctas! - Con error: 0, Superado: 992, Omitido: 0, Total: 992, Duración: 8 m 43 s`. Verificador ronda 5 acotado a `0704d92`.
 - 02/12 · #216: verificador ronda 5 APTO (M3 muere con `0704d92`); auditor ronda 2 APTO sobre `d062fd2..0704d92`. Cuerpo del PR actualizado, fuera de borrador, ESTADO al día. **#216 listo para mergear.**
+- Docs del bloque en `feature/034-corregir-destino` (`ad886c4`). Worktrees sacados antes de los verificadores (R1).
+- **verificador-tdd #214: NO APTO, ronda 1.** Rojos válidos y 13 de 16 mutaciones en rojo. Sobreviven tres, todas en `comparador.ts`:
+  - M1 (`:88`): la columna Lista con `precioNeto` en la condición. El proveedor que publica un solo precio lo pierde.
+  - M13 (`:154`): el error de `elegir` se traga.
+  - M15 (`:140`): la guarda de búsqueda vacía.
+  - Se arreglan en la 050 y se re-verifican solo los commits del arreglo.
+- **Script 15** (`feature/194-script-15`, desde `develop`):
+  - Decisión técnica **D-S7-29**: la alícuota va en columnas `NUMERIC(5,2)` que admiten NULL, con CHECK 0..100, sin tabla catálogo. El fixture aborta si `public` tiene una tabla que el modelo no conoce, y un catálogo dejaría sin pruebas PostgreSQL a toda rama sin el re-scaffold. La lista que se ofrece sale de `Iva:Alicuotas` (CA-001).
+  - `b484046` rojo (9/9, «15: falta alguna columna alicuota_iva») y `1a815d7` verde, `Script15PostgreSql` 9/9.
+  - Ensayo sobre una copia con datos de `public` de `lacentral_test`, en `s15_ensayo_e3b6d13f`: 2644 artículos, todos en 21,00 %, 0 sin alícuota; la segunda pasada solo da «TODO OK.»; esquema borrado. Esa copia no tiene facturas ni notas.
+- **BLOQUEADO EN:** aplicar el 15 en test y demo (Santi). Mientras tanto sigo con el arreglo del #214 y los demás verificadores.
+
+## 30/11/2026 · el 15 aplicado, D-S7-29 aprobada · terminar en código el Sprint 7 de corrido
+
+**Instrucción recibida (verbatim):**
+> El 15 está aplicado en lacentral_test y lacentral_demo, los dos con «15: TODO OK.» (Santi, 30/11/2026). El 17 también está en test. En la real, el 15 y el 17 van cuando se mergeen sus PR, con backup.
+>
+> D-S7-29 (alícuotas en configuración, sin tabla): aprobada.
+>
+> Desde ahora seguí de corrido hasta terminar en CÓDIGO todo el Sprint 7, sin esperarme. Ya no hay nada que dependa de mí ni de Sergio:
+> 1. #214: arreglá las 3 mutaciones que sobrevivieron y re-verificá solo esos commits.
+> 2. Verificadores de las pilas C y B (#213, #209, #215) y del #208, con las suites que ya tenés.
+> 3. #212 (054b) completo: re-scaffold del 17, repositorio, filtro de retirados, PostgreSQL, suite de la pila A y verificadores de #210, #211 y #212.
+> 4. #216 (027): HTTP contra PostgreSQL, suite y verificadores.
+> 5. 058 completa sobre el 15:
+>    - re-scaffold;
+>    - alícuota por defecto del artículo y desplegable por línea de la factura;
+>    - IVA discriminado y sumado por alícuota en el total;
+>    - nota de crédito por devolución con la alícuota y las percepciones de cada línea original;
+>    - nota de crédito por bonificación siempre al 21 %;
+>    - lectores de PDF y control del neto de Expoyer sin el 21 % fijo;
+>    - pantallas.
+>    PR propio (o dos si pasa de unas 300 líneas), con su suite y sus verificadores.
+> 6. Cada NO APTO lo arreglás vos, hasta 3 rondas, re-verificando solo el arreglo. Nunca dos suites ni dos verificadores a la vez.
+> Solo parás por una regla de negocio que falte o por un cambio de esquema no decidido. Si aparece una, anotala en PREGUNTAS PARA SANTI y seguí con lo demás.
+>
+> Al final, un solo mensaje con la lista de merges en orden (cada PR con su APTO y su suite) y el guion de prueba manual para Sergio sobre lacentral_demo, como te lo pedí antes (LC-000017 con los 4 proveedores incluido).
+> Bitácora y ESTADO antes de cada push. No mergees nada.
+
+**Plan:**
+1. #214: tests en rojo para M1, M13 y M15, y su arreglo si hace falta. Re-verificar solo esos commits.
+2. Verificadores, de a uno: #213 (corriendo), #209, #215 y #208.
+3. #212: re-scaffold del 17, escritura, filtros, PostgreSQL, suite A y verificadores de #210, #211 y #212.
+4. #216: HTTP contra PostgreSQL, suite y verificadores.
+5. 058 sobre el 15, en uno o dos PR, con su suite y sus verificadores.
+6. Mensaje final.
+
+**Estado:** en curso
+- Del bloque anterior: el «BLOQUEADO EN: aplicar el 15» se resolvió. El 15 está en test y en demo (Santi, 30/11/2026), y D-S7-29 quedó aprobada.
+- **#214, ronda 1 del arreglo.** `3ba3279` (test, caracterización) mata M1, M13 y M15. Probé cada mutación a mano: con cada una, «TOTAL: 1 FAILED, 11 SUCCESS». Frontend completo: 432/432.
+- **verificador-tdd #213: NO APTO, ronda 1.** Sobreviven cuatro mutaciones:
+  - M1: sin excluir las corridas RUNNING.
+  - M2: sin `!Vencido`.
+  - M16: el controlador con `AllowAnonymous`.
+  - M17: el JOIN sin el proveedor.
+
+  El arreglo es `4f225a7` (solo tests): una corrida RUNNING de Norte posterior a su FAILED, la fila vencida vinculada al mismo artículo (D2 revisada), `BS-1` también en Norte, y `SinSesion_401`. Con cada mutación hay rojo (1, 3, 1 y 3 fallos). `ComparadorApi` da 5/5. Mergeado en la 050 como `29f6bc1`.
+- **#212 (054b):**
+  - `43435f4`: re-scaffold del 17. Le saqué las columnas `alicuota_iva`, porque son del 15 y esta rama no lo lleva.
+  - `7381fd4`: rojo, 3/3 por aserción. También arregla el helper `FacturarAsync`, al que le faltaba `fecha_imputacion`.
+  - `501680a`: verde.
+    - El código retirado ya no aparece en la búsqueda ni entre los códigos del resultado, y tampoco resuelve compras.
+    - El registro guarda `codigo_proveedor` y la copia del proveedor, y el historial muestra esa copia (CA9).
+  - `VinculacionApi`: 15/15. Unitarias: 618/618.
+- **Suite de la pila A sobre `501680a`:** `Correctas! - Con error: 0, Superado: 963, Omitido: 0, Total: 963, Duración: 8 m 41 s`. Frontend: 435/435.
+- **Filtro de retirados en el comparador:** el código está en la pila C (#213), que no tiene el re-scaffold del 17. Va en un PR aparte, `fix/comparador-retirados`, sobre el #212 y el #214, y se mergea al final (D-S7-30).
+- **058 en `feature/194-alicuotas-iva`, que sale de `feature/194-script-15`:**
+  - `fd026af`: re-scaffold del 15. Le saqué lo del 17, porque la rama sale de `develop`.
+  - Partida en tres PR:
+    - 058a: artículo, factura y totales.
+    - 058b: nota de crédito y PDF.
+    - 058c: pantallas.
+  - Las pruebas de la 058a ya están escritas: las unitarias dan rojo (15 por aserción) y las de PostgreSQL esperan a que la base quede libre.
+- **Suite de la pila C sobre `29f6bc1`** (contiene los arreglos de #213 y #214): `Correctas! - Con error: 0, Superado: 910, Omitido: 0, Total: 910, Duración: 7 m 40 s`. Frontend sobre `3ba3279`, el mismo frontend: 432/432.
+- **058a** en `feature/194-alicuotas-iva`, con el script 15:
+  - **Primer par:** `99f58e7` rojo (15 unitarias y 4 contra PostgreSQL, todas por aserción) y `3c819f1` verde.
+  - **Segundo par:** `a3bf591` rojo y `24f0bc7` verde. Totales de la factura registrada, `GET /api/facturas-compra/{id}/totales`.
+  - Dos fallas que corregí en la producción:
+    - la ficha HTTP usa su propio DTO;
+    - la configuración se leía antes de que el host la armara, y ahora se lee al resolver el servicio.
+  - `f4c4414`: merge del #217.
+  - **Suite completa sobre `f4c4414`:** `Correctas! - Con error: 0, Superado: 929, Omitido: 0, Total: 929, Duración: 8 m 23 s`.
+- **058b** en `feature/194-alicuotas-nc`, sobre la 058a: `dc57311` rojo (7 unitarias y 3 contra PostgreSQL, todas por aserción).
+- 02/12 · 058a: suite completa sobre `e6d0434`: `Correctas! - Con error: 0, Superado: 977, Omitido: 0, Total: 977, Duración: 8 m 39 s`. PR #223 → develop (trae el #217). Lanzo verificador-tdd acotado a los commits propios de la 058a.
+- 02/12 · Verificador #223 ronda 1: NO APTO, sobrevivieron S1 (CHECK del script: el esquema aislado ya trae el 15), M11 (sin [Authorize] en IvaController), M15 y M16 (percepciones municipal y ganancias). `b1b81c7`: tests; cada mutación, más las variantes de S1 en fcd y nccd, da rojo; Script15|ConsultarTotales|AlicuotasIvaApi 17/17 contra producción. `69fc7a0`: refactor de no bloqueantes (summary de Calculo, 21m → AlicuotasIva.General), AlicuotasIvaApi|FacturasCompraApi 30/30. Suite completa en curso.
+- 02/12 · Suite completa sobre `69fc7a0`: `Correctas! - Con error: 0, Superado: 977, Omitido: 0, Total: 977, Duración: 8 m 44 s`. Verificador ronda 2 acotado a `b1b81c7..69fc7a0`.
+- 02/12 · Verificador #223 ronda 2: NO APTO. S1, M11, M15 y M16 mueren, pero sobrevivió M17 (`?? General` → `?? 0m` en ObtenerParaTotalesAsync). Es alcanzable: la columna admite NULL y se lee al 21 % (D-S7-29). Test `CA004_UnaLineaSinAlicuotaEnLaBase_SeLeeAl21`, rojo contra M17 (1 fallo), AlicuotasIvaApi 6/6 en verde; de paso, sin los warnings CS8604. Commit `02d92f6`. Suite completa en curso.
+- 02/12 · Suite completa sobre `02d92f6`: `Correctas! - Con error: 0, Superado: 978, Omitido: 0, Total: 978, Duración: 8 m 38 s`. Verificador ronda 3 acotado a `02d92f6`.
+- 02/12 · #223: auditor APTO, sin bloqueantes (observaciones como deuda en ESTADO). `c7a9a99` (#217) ya está en develop, así que el #223 no depende de nada pendiente. Cuerpo y ESTADO actualizados. **#223 listo para mergear.** Sigue la suite de la 058b.
 
 ## 27/11/2026 · rama descartable para el recorrido de DoD 10 (#204 y #205)
 
