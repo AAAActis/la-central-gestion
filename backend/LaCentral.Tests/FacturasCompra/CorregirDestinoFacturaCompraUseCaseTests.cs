@@ -50,8 +50,8 @@ public class CorregirDestinoFacturaCompraUseCaseTests
     }
 
     private static LineaParaCorregirDestino Linea(int articulo, short sucursal, decimal cantidad, decimal precio = 100m, decimal descuento = 0m,
-            decimal descuento2 = 0m, decimal descuento3 = 0m, decimal descuento4 = 0m) =>
-        new(articulo, sucursal, cantidad, precio, descuento, descuento2, descuento3, descuento4);
+            decimal descuento2 = 0m, decimal descuento3 = 0m, decimal descuento4 = 0m, string? codigo = null) =>
+        new(articulo, sucursal, cantidad, precio, descuento, descuento2, descuento3, descuento4, codigo);
 
     private CorregirDestinoFacturaCompraUseCase Caso() =>
         new(_facturas.Object, _articulos.Object, _unidad.Object, _contexto.Object, _notas.Object);
@@ -139,6 +139,28 @@ public class CorregirDestinoFacturaCompraUseCaseTests
         _lineas = [Linea(100, Fragueiro, 5m), Linea(100, SanVicente, 3m, precio, descuento, descuento2, descuento3, descuento4)];
 
         AssertFallo(await Caso().EjecutarAsync(Activa, Toda(SanVicente)), TipoError.Conflicto);
+    }
+
+    // 054b: la línea guarda el código del proveedor; juntar dos con códigos distintos perdería uno.
+    [Theory]
+    [InlineData("C-1", "C-2")]
+    [InlineData(null, "C-2")]
+    public async Task CA001_ConElMismoArticuloEnLaSucursalNuevaConOtroCodigoDeProveedor_EsConflicto_YNoCambiaNada(string? origen, string? destino)
+    {
+        _lineas = [Linea(100, Fragueiro, 5m, codigo: origen), Linea(100, SanVicente, 3m, codigo: destino)];
+
+        AssertFallo(await Caso().EjecutarAsync(Activa, Toda(SanVicente)), TipoError.Conflicto);
+    }
+
+    [Fact]
+    public async Task CA001_ConElMismoCodigoDeProveedor_LasJunta()
+    {
+        _lineas = [Linea(100, Fragueiro, 5m, codigo: "C-1"), Linea(100, SanVicente, 3m, codigo: "C-1")];
+
+        var resultado = await Caso().EjecutarAsync(Activa, Toda(SanVicente));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal([new MovimientoDestino(100, Fragueiro, SanVicente, 5m, true)], _movimientos!);
     }
 
     [Fact]

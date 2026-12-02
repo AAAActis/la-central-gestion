@@ -278,6 +278,26 @@ public class CorregirDestinoFacturaCompraApiPostgreSqlTests : IClassFixture<WebA
         await AfirmarSinCambiosAsync(e);
     }
 
+    // 054b: cada línea guarda el código del proveedor; al juntar se borra la de origen y su código se perdería.
+    [PostgreSqlFact]
+    public async Task CA001_ConElMismoArticuloEnLaSucursalNuevaConOtroCodigoDeProveedor_409_YNoCambiaNada()
+    {
+        var e = await SembrarAsync((x, _, a, b) =>
+        [
+            new { articuloId = x, sucursalId = a, cantidad = 4m, precioUnitario = 50m, descuentoPorcentaje = 0m, codigoProveedor = "C-1" },
+            new { articuloId = x, sucursalId = b, cantidad = 2m, precioUnitario = 50m, descuentoPorcentaje = 0m, codigoProveedor = "C-2" },
+        ]);
+        await using var _ = e.Fixture;
+
+        var respuesta = await CorregirAsync(e.Admin, e, new { sucursalId = e.B });
+
+        Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
+        await using var c = e.Fixture.CrearContexto();
+        var lineas = await c.FacturaCompraDetalle.AsNoTracking().Where(d => d.FacturaCompraId == e.Factura)
+            .OrderBy(d => d.SucursalId).Select(d => new { d.SucursalId, d.Cantidad, d.CodigoProveedor }).ToListAsync();
+        Assert.Equal([(e.A, 4m, "C-1"), (e.B, 2m, "C-2")], lineas.Select(l => (l.SucursalId, l.Cantidad, l.CodigoProveedor)));
+    }
+
     [PostgreSqlFact]
     public async Task CA004_UnaFacturaAnulada_409_YNoCambiaNada()
     {
