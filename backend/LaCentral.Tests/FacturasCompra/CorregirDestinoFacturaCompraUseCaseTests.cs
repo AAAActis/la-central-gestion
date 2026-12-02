@@ -108,6 +108,14 @@ public class CorregirDestinoFacturaCompraUseCaseTests
     }
 
     [Fact]
+    public async Task CA001_SiLaSumaPasaPorUnMilesimoLaCantidadMaximaDeUnaLinea_EsInvalido_YNoEscribe()
+    {
+        _lineas = [Linea(100, Fragueiro, 999_999_999.999m), Linea(100, SanVicente, 0.001m)];
+
+        AssertFallo(await Caso().EjecutarAsync(Activa, Toda(SanVicente)), TipoError.Invalido);
+    }
+
+    [Fact]
     public async Task CA001_TodaLaFactura_ConElMismoArticuloDeDosSucursalesALaTercera_LaSegundaSeJuntaConLaPrimera()
     {
         _lineas = [Linea(100, Fragueiro, 5m), Linea(100, Reclamos, 1m)];
