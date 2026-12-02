@@ -915,3 +915,5 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 8. Mensaje final: la lista de merges y el guion.
 
 **Estado:** en curso
+- 01/12 · #216: el verificador acotado a `d062fd2..59c2312` se cortó sin veredicto (no cuenta); su worktree tenía aplicada la mutación `>` → `>=` de la guarda nueva. La revertí y saqué el worktree sin `--force`. Ninguna prueba cubría el borde: test `CA001_SiLaSumaDaJustoLaCantidadMaximaDeUnaLinea_LasJunta`, rojo contra `>=` (1 fallo) y verde contra producción (CorregirDestinoFacturaCompra 42/42). Commit `1d428bd`. Suite completa sobre `1d428bd` en curso.
+- 01/12 · Suite completa sobre `1d428bd`: `Correctas! - Con error: 0, Superado: 991, Omitido: 0, Total: 991, Duración: 8 m 36 s`. Relanzo el verificador acotado a `d062fd2..1d428bd`.
