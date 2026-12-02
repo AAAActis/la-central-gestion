@@ -22,23 +22,22 @@ namespace LaCentral.Tests.FacturasCompra;
 [Trait("Base", "PostgreSQL")]
 public class CostoPrevioPostgreSqlTests
 {
-    private const string ClaveJefa = "clave-de-la-jefa";
     private readonly ITestOutputHelper _salida;
     public CostoPrevioPostgreSqlTests(ITestOutputHelper salida) => _salida = salida;
 
     /// <summary>X con costo 50 y sin historial; F1 (P1) compra 2 de X a 100.</summary>
-    private sealed record Escenario(PostgreSqlPruebas Fixture, int Operador, int P1, int X, short S1, int F1);
+    private sealed record Escenario(PostgreSqlPruebas Fixture, int Operador, int Jefa, int P1, int X, short S1, int F1);
 
     private static async Task<Escenario> SembrarAsync(PostgreSqlPruebas fixture)
     {
         var operador = await fixture.CrearUsuarioAsync("operador.d-s7-03");
-        int p1, x; short s1;
+        int jefaId, p1, x; short s1;
         await using (var contexto = fixture.CrearContexto())
         {
             s1 = await contexto.Sucursal.OrderBy(s => s.Id).Select(s => s.Id).FirstAsync();
             var jefa = new Usuario
             {
-                NombreUsuario = "jefa.d-s7-03", HashContrasena = new ServicioHash().HashearClave(ClaveJefa),
+                NombreUsuario = "jefa.d-s7-03", HashContrasena = new ServicioHash().HashearClave("clave"),
                 RolId = await contexto.Rol.Where(r => r.Nombre == "ADMINISTRADOR").Select(r => r.Id).SingleAsync(),
                 SucursalId = s1, Activo = true
             };
@@ -46,9 +45,9 @@ public class CostoPrevioPostgreSqlTests
             var articulo = new Articulo { CodigoInterno = "CP-X", Nombre = "Artículo costo previo", Activo = true, PrecioCosto = 50m };
             contexto.AddRange(jefa, proveedor, articulo);
             await contexto.SaveChangesAsync();
-            (p1, x) = (proveedor.Id, articulo.Id);
+            (jefaId, p1, x) = (jefa.Id, proveedor.Id, articulo.Id);
         }
-        var e = new Escenario(fixture, operador, p1, x, s1, 0);
+        var e = new Escenario(fixture, operador, jefaId, p1, x, s1, 0);
         await using var c = fixture.CrearContexto();
         var registro = await new RegistrarFacturaCompraUseCase(new FacturaCompraRepositorio(c), new ProveedorRepositorio(c),
                 new ArticuloRepositorio(c), new UnidadDeTrabajo(c), Sesion(e).Object, new CalcularPreciosArticuloUseCase(new ArticuloRepositorio(c)))
@@ -69,10 +68,13 @@ public class CostoPrevioPostgreSqlTests
     private static async Task AnularAsync(Escenario e, int? factura = null)
     {
         await using var c = e.Fixture.CrearContexto();
-        var resultado = await new AnularFacturaCompraUseCase(new FacturaCompraRepositorio(c), new UsuarioRepositorio(c),
-                new ServicioHash(), new UnidadDeTrabajo(c), Sesion(e).Object,
+        // D-S7-04 (#195): anula un ADMINISTRADOR solo; la sesión es la de la jefa.
+        var sesion = new Mock<IContextoUsuario>();
+        sesion.SetupGet(s => s.UsuarioId).Returns(e.Jefa);
+        sesion.SetupGet(s => s.EsAdministrador).Returns(true);
+        var resultado = await new AnularFacturaCompraUseCase(new FacturaCompraRepositorio(c), new UnidadDeTrabajo(c), sesion.Object,
                 new CalcularPreciosArticuloUseCase(new ArticuloRepositorio(c)), new NotaCreditoCompraRepositorio(c))
-            .EjecutarAsync(factura ?? e.F1, new AnularFacturaCompraRequest("Cargada dos veces", "jefa.d-s7-03", ClaveJefa));
+            .EjecutarAsync(factura ?? e.F1, new AnularFacturaCompraRequest("Cargada dos veces"));
         Assert.True(resultado.IsSuccess, resultado.Error);
     }
 
