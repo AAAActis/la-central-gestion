@@ -891,3 +891,4 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
   - `f4c4414`: merge del #217.
   - **Suite completa sobre `f4c4414`:** `Correctas! - Con error: 0, Superado: 929, Omitido: 0, Total: 929, Duración: 8 m 23 s`.
 - **058b** en `feature/194-alicuotas-nc`, sobre la 058a: `dc57311` rojo (7 unitarias y 3 contra PostgreSQL, todas por aserción).
+- 02/12 · 058a: suite completa sobre `e6d0434`: `Correctas! - Con error: 0, Superado: 977, Omitido: 0, Total: 977, Duración: 8 m 39 s`. PR #223 → develop (trae el #217). Lanzo verificador-tdd acotado a los commits propios de la 058a.
