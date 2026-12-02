@@ -157,9 +157,10 @@ public class CorregirDestinoFacturaCompraUseCaseTests
     [Theory]
     [InlineData(10.5, 21.0)]
     [InlineData(10.5, null)]
-    public async Task CA001_ConElMismoArticuloEnLaSucursalNuevaConOtraAlicuota_EsConflicto_YNoCambiaNada(double origen, double? destino)
+    [InlineData(null, 10.5)]   // sin dato es 21 % (D-S7-29), no la alícuota de la otra línea
+    public async Task CA001_ConElMismoArticuloEnLaSucursalNuevaConOtraAlicuota_EsConflicto_YNoCambiaNada(double? origen, double? destino)
     {
-        _lineas = [Linea(100, Fragueiro, 5m, alicuota: (decimal)origen), Linea(100, SanVicente, 3m, alicuota: (decimal?)destino)];
+        _lineas = [Linea(100, Fragueiro, 5m, alicuota: (decimal?)origen), Linea(100, SanVicente, 3m, alicuota: (decimal?)destino)];
 
         AssertFallo(await Caso().EjecutarAsync(Activa, Toda(SanVicente)), TipoError.Conflicto);
     }
