@@ -74,6 +74,7 @@ public class AlicuotasIvaApiPostgreSqlTests : IClassFixture<WebApplicationFactor
     private static object Factura(Sembrado s, string numero, params decimal?[] alicuotas) => new
     {
         proveedorId = s.Proveedor, numero, fechaEmision = "2026-11-30", tipoComprobante = "A",
+        percepcionIva = 1m, percepcionIibb = 2m, percepcionMunicipal = 4m, percepcionGanancias = 8m,
         // Una línea por artículo y sucursal (clave del detalle): cada alícuota va en un artículo distinto.
         lineas = alicuotas.Select((a, i) => new { articuloId = i == 0 ? s.Articulo : s.Otro, sucursalId = s.Sucursal, cantidad = 1m, precioUnitario = 100m,
             descuentoPorcentaje = 0m, alicuotaIva = a }).ToArray(),
@@ -92,6 +93,9 @@ public class AlicuotasIvaApiPostgreSqlTests : IClassFixture<WebApplicationFactor
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         Assert.Equal([21m, 10.5m], await respuesta.Content.ReadFromJsonAsync<decimal[]>());
         Assert.Equal([27m, 21m, 10.5m], await (await conUnaNueva.GetAsync("/api/iva/alicuotas")).Content.ReadFromJsonAsync<decimal[]>());
+
+        porDefecto.DefaultRequestHeaders.Authorization = null;
+        Assert.Equal(HttpStatusCode.Unauthorized, (await porDefecto.GetAsync("/api/iva/alicuotas")).StatusCode);
     }
 
     // CA-003 y CA-008: cada línea guarda la suya; cambiar después la del artículo no toca la factura.
@@ -149,7 +153,9 @@ public class AlicuotasIvaApiPostgreSqlTests : IClassFixture<WebApplicationFactor
         Assert.Equal(HttpStatusCode.OK, consulta.StatusCode);
         var totales = await consulta.Content.ReadFromJsonAsync<JsonElement>();
 
-        Assert.Equal((200m, 31.5m), (totales.GetProperty("neto").GetDecimal(), totales.GetProperty("iva").GetDecimal()));
+        // Percepciones 1 + 2 + 4 + 8: si una no se lee de la base, la suma cambia.
+        Assert.Equal((200m, 31.5m, 15m, 246.5m), (totales.GetProperty("neto").GetDecimal(), totales.GetProperty("iva").GetDecimal(),
+            totales.GetProperty("percepciones").GetDecimal(), totales.GetProperty("total").GetDecimal()));
         var alicuotas = totales.GetProperty("alicuotas").EnumerateArray()
             .Select(a => (a.GetProperty("alicuota").GetDecimal(), a.GetProperty("iva").GetDecimal())).ToArray();
         Assert.Equal([(21m, 21m), (10.5m, 10.5m)], alicuotas);
