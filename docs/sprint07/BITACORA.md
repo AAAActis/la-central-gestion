@@ -1380,3 +1380,10 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
   - El issue de la factura A de Fazio: sin abrir.
   - Los esquemas huérfanos de `lacentral_santi` en `lacentral_test` (`demo_ensayo_c3` y tres `pr110_test_*`), según los registros anteriores; no se volvió a consultar la base.
   - La fecha del recorrido: 30/11, a confirmar por Javi.
+- 02/12 · Entraron #222 y #218. Llevé develop a #221 (`0531a31`), #216 (`a1731c1`), 058a (`8a4b17f`), 058b y 058c. En la bitácora y el ESTADO quedaron los dos lados.
+  - **El merge de develop en la 058a no dio conflicto de texto, pero dejó código roto, y lo pusheé antes de compilar.** Los dos lados agregaban un parámetro al final de la misma línea: la alícuota (058) y el código de proveedor (054b, #222).
+  - Arreglos:
+    - 058a, `7f85f80`: el record, el controlador y el repositorio. RegistrarFacturaCompra|AlicuotasIva|Vinculacion|FacturasCompraApi 173/173.
+    - 058c, `1754306`: propiedades repetidas en `factura-compra.ts`. FE factura-compra|articulos|compras-registradas|nota-credito|vinculacion 215/215.
+  - El 027 y el #221 compilan, en backend y en `tsc`.
+  - Pendiente: al juntar líneas, el 027 pierde el `codigo_proveedor` de la línea de origen (con el #222 en develop). Se arregla en el #216: no se juntan líneas con distinto código, igual que con distinta alícuota (punto 2).
