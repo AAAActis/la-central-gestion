@@ -59,4 +59,7 @@ public interface IFacturaCompraRepositorio
     /// Reclamos (no es destino de una factura de compra).
     /// </summary>
     Task<short?> ObtenerSucursalIdPorCodigoAsync(string codigo, CancellationToken ct = default);
+
+    /// <summary>058 CA-004: la factura con sus líneas tal como se guardaron, para sus totales. null si no existe.</summary>
+    Task<FacturaCompra?> ObtenerParaTotalesAsync(int id, CancellationToken ct = default);
 }

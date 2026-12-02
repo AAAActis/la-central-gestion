@@ -83,6 +83,7 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
                 Descuento2Porcentaje = l.Descuento2Porcentaje,
                 Descuento3Porcentaje = l.Descuento3Porcentaje,
                 Descuento4Porcentaje = l.Descuento4Porcentaje,
+                AlicuotaIva = l.AlicuotaIva,
                 CodigoProveedor = l.CodigoProveedor
             }).ToList()
         };
@@ -234,6 +235,25 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
         => await _context.ArticuloCodigoAlternativo.AsNoTracking()
             .Where(c => c.ProveedorId == proveedorId && codigos.Contains(c.Codigo) && c.Articulo.Activo && c.FechaRetiro == null)
             .ToDictionaryAsync(c => c.Codigo, c => c.ArticuloId, ct);
+
+    public async Task<LaCentral.UseCases.Entidades.FacturaCompra?> ObtenerParaTotalesAsync(int id, CancellationToken ct = default)
+        => await _context.FacturaCompra.AsNoTracking().Where(f => f.Id == id)
+            .Select(f => new LaCentral.UseCases.Entidades.FacturaCompra
+            {
+                Id = f.Id,
+                TipoComprobante = f.TipoComprobante.HasValue ? f.TipoComprobante.Value.ToString() : "",
+                PercepcionIva = f.PercepcionIva ?? 0m, PercepcionIibb = f.PercepcionIibb ?? 0m,
+                PercepcionMunicipal = f.PercepcionMunicipal ?? 0m, PercepcionGanancias = f.PercepcionGanancias ?? 0m,
+                Lineas = f.FacturaCompraDetalle.Select(d => new LaCentral.UseCases.Entidades.FacturaCompraDetalle
+                {
+                    ArticuloId = d.ArticuloId, SucursalId = d.SucursalId, Cantidad = d.Cantidad, PrecioUnitario = d.PrecioUnitario,
+                    DescuentoPorcentaje = d.DescuentoPorcentaje, Descuento2Porcentaje = d.Descuento2Porcentaje,
+                    Descuento3Porcentaje = d.Descuento3Porcentaje, Descuento4Porcentaje = d.Descuento4Porcentaje,
+                    // D-S7-29: sin dato, 21 %.
+                    AlicuotaIva = d.AlicuotaIva ?? LaCentral.UseCases.Iva.AlicuotasIva.General,
+                }).ToList(),
+            })
+            .SingleOrDefaultAsync(ct);
 
     public async Task<short?> ObtenerSucursalIdPorCodigoAsync(string codigo, CancellationToken ct = default)
         => await _context.Sucursal.AsNoTracking()

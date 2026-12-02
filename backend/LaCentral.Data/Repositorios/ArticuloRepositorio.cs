@@ -1,3 +1,4 @@
+using LaCentral.UseCases.Iva;
 using LaCentral.Data.Models;
 using LaCentral.UseCases.Articulos;
 using LaCentral.UseCases.Articulos.Dtos;
@@ -134,6 +135,10 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
         => await _context.ArticuloCodigoAlternativo
             .Where(c => c.ArticuloId == id && c.ProveedorId == proveedorId && c.Codigo.Trim(new[] { ' ' }).ToUpper() == codigo)
             .ExecuteDeleteAsync(ct) > 0;
+
+    public async Task<bool> CambiarAlicuotaIvaAsync(int id, decimal alicuota, CancellationToken ct = default)
+        => await _context.Articulo.Where(a => a.Id == id)
+            .ExecuteUpdateAsync(u => u.SetProperty(a => a.AlicuotaIva, alicuota), ct) > 0;
 
     public async Task<bool> DarDeBajaAsync(int id, string motivo, DateTime fechaBaja, CancellationToken ct = default)
     {
@@ -301,7 +306,8 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
                         ModalidadPersistida.LeerBase(p.Base), p.Porcentaje, p.Precio,
                         p.CalculoManual, p.FechaCalculo, p.UsuarioId))
                     .OrderBy(p => p.Modalidad).ToArray(),
-            MotivoBaja: articulo.MotivoBaja);
+            MotivoBaja: articulo.MotivoBaja,
+            AlicuotaIva: articulo.AlicuotaIva ?? AlicuotasIva.General);
     }
 
     internal sealed class CoincidenciaArticulo
