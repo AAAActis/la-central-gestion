@@ -37,11 +37,11 @@ export const MODULOS_DEL_SISTEMA: readonly Modulo[] = [
     roles: ['ADMINISTRADOR', 'OPERADOR'], componente: NotasCreditoRegistradas,
   },
   {
-    ruta: 'vinculacion', titulo: 'Vincular catálogo', bajada: 'Buscá un repuesto en los catálogos de los proveedores y vinculalo con un artículo propio.',
+    ruta: 'vinculacion', icono: 'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7L11.5 7.5M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.8-1.7', titulo: 'Vincular catálogo', bajada: 'Buscá un repuesto en los catálogos de los proveedores y vinculalo con un artículo propio.',
     roles: ['ADMINISTRADOR', 'OPERADOR'], componente: Vinculacion,
   },
   {
-    ruta: 'comparador', titulo: 'Comparador de precios', bajada: 'Mirá lo que cuesta un artículo en cada proveedor, del más barato al más caro.',
+    ruta: 'comparador', icono: 'M4 20V10M10 20V4M16 20v-7M22 20H2', titulo: 'Comparador de precios', bajada: 'Mirá lo que cuesta un artículo en cada proveedor, del más barato al más caro.',
     roles: ['ADMINISTRADOR', 'OPERADOR'], componente: Comparador,
   },
 ];
