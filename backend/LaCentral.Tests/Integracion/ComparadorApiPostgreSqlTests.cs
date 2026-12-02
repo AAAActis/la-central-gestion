@@ -190,4 +190,32 @@ public class ComparadorApiPostgreSqlTests : IClassFixture<WebApplicationFactory<
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return cliente;
     }
+
+    // D-S7-25 y D-S7-30: un código retirado (054b CA8, script 17) no aparece en el comparador, aunque sea el más barato.
+    [PostgreSqlFact]
+    public async Task CA8_054b_UnCodigoRetirado_NoApareceEnElComparador()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        var usuario = await fixture.CrearUsuarioAsync();
+        await using (var contexto = fixture.CrearContexto())
+        {
+            var corrida = await contexto.ScrapeCorrida.Where(c => c.ProveedorId == s.Sur).Select(c => c.Id).FirstAsync();
+            contexto.Add(new ProveedorArticulo
+            {
+                ProveedorId = s.Sur, Codigo = "BS-RET", Nombre = "Bomba BS-RET", Marca = "SKF", PrecioNeto = 1m, PrecioLista = 2m,
+                EstadoStock = "HAY", UltimaLectura = DateTime.UtcNow, Activo = true, UltimaCorridaId = corrida,
+            });
+            contexto.Add(new ArticuloCodigoAlternativo
+            {
+                ArticuloId = s.Articulo, ProveedorId = s.Sur, Codigo = "BS-RET", FechaRetiro = DateTime.UtcNow, UsuarioRetiroId = usuario,
+            });
+            await contexto.SaveChangesAsync();
+        }
+        using var http = Cliente(fixture);
+
+        var cuerpo = await OkAsync(await http.GetAsync($"/api/articulos/{s.Articulo}/comparador"));
+
+        Assert.Equal(["BS-1", " bn-1 "], cuerpo.GetProperty("filas").EnumerateArray().Select(f => f.GetProperty("codigo").GetString()));
+    }
 }
