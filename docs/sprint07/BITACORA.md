@@ -1102,3 +1102,34 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
   - Todos contra todos: la bitácora y el ESTADO.
 - 02/12 · Orden recomendado: #218 → #222 → #221 → #220 → #219 (con los íconos) → #216 → #223 → #224 → #225. Después de cada merge de Javi adapto mis ramas: el 027 y la 058c al #219, la 058b al #220.
 - 02/12 · Tarea terminada. Abierto: Javi arregla el #219 (íconos); adaptar el 027 y la 058c al #219, y la 058b al #220, cuando entren. Ninguna suite completa en esta tarea, como se pidió.
+
+## 02/12/2026 · cerrar en código lo que queda del Sprint 7
+
+**Instrucción recibida (verbatim):**
+> Cerrá en código todo lo que queda del Sprint 7 sin esperarme. No esperes a que yo mergee para empezar: prepará cada cosa ahora sobre las ramas de las que depende (con merge local de lo que haga falta, sin rebase) y, cuando entre su base a develop, traé develop y retargeteá.
+>
+> 1. 058 · la devolución toma la alícuota de la línea de la factura sobre la que se hace la nota de crédito (Sergio: «el mismo IVA que tenía en la factura»). Si la nota no referencia factura, la de fecha de emisión más reciente. Rama sobre la 058b (#224). Registrá la decisión con fecha.
+> 2. 027 + 058 · corregir el destino no junta en una línea artículos con alícuotas distintas. Rama sobre la 058c (#225) con la 027 (#216) mergeada.
+> 3. 029 + 058 · la factura A de Fazio toma la alícuota de la columna IVA de cada línea del PDF. Rama sobre la 058b con el #220 de Javi mergeado.
+> 4. #219 · cuando Javi agregue los íconos, adaptá el #216 y el #225 a su diseño. Mientras tanto, dejá preparada la adaptación contra la rama del #219 tal como está.
+> 5. Permiso de la demo: fijate con qué usuario se conecta la app contra lacentral_demo. Si no puede leer nota_credito_compra_detalle, pasame el GRANT exacto, solo para la demo y lo mínimo.
+>
+> Para cada uno: TDD (rojo por la razón correcta, después verde), unitarias y PostgreSQL filtradas mientras trabajás, una suite sobre la punta antes de pasarlo a listo y verificadores acotados a sus commits. Cada NO APTO lo arreglás vos, hasta 3 rondas. Nunca dos suites ni dos verificadores a la vez.
+>
+> Avisame «#NNN listo para mergear» de a uno, cuando su base ya esté en develop. Cuando yo te diga que está todo mergeado, corré una sola suite completa sobre develop (backend y frontend) y pasame el número.
+>
+> Al final, un solo mensaje con:
+> - qué quedó y en qué PR;
+> - el guion para Sergio actualizado;
+> - qué tengo que aplicar en la real y cuándo.
+> Bitácora y ESTADO antes de cada push. No mergees nada.
+
+**Plan:**
+1. Rama `feature/194-alicuota-devolucion` sobre la 058b: alícuota de la línea de la factura referenciada (si hay varias, la de emisión más reciente); sin factura, la de emisión más reciente del proveedor. Decisión con fecha.
+2. Rama `feature/034-058-alicuota-junta` sobre la 058c + 027: `MismasCondiciones` compara la alícuota.
+3. Rama `feature/194-fazio-a-alicuota` sobre la 058b + #220: la columna IVA de la línea da la alícuota.
+4. Ramas de adaptación al #219 del 027 y de la 058c, preparadas contra la rama del #219 actual.
+5. Usuario de la app contra `lacentral_demo` y GRANT mínimo, si falta.
+6. Para cada uno: TDD, filtradas, suite sobre la punta, verificadores, PR. Avisos de listo. Suite final de develop cuando Santi avise.
+
+**Estado:** en curso
