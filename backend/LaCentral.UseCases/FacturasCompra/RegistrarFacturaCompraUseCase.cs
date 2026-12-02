@@ -112,7 +112,8 @@ public class RegistrarFacturaCompraUseCase
                 DescuentoPorcentaje = l.DescuentoPorcentaje,
                 Descuento2Porcentaje = l.Descuento2Porcentaje,
                 Descuento3Porcentaje = l.Descuento3Porcentaje,
-                Descuento4Porcentaje = l.Descuento4Porcentaje
+                Descuento4Porcentaje = l.Descuento4Porcentaje,
+                CodigoProveedor = string.IsNullOrWhiteSpace(l.CodigoProveedor) ? null : NormalizacionArticulo.Codigo(l.CodigoProveedor)
             }).ToList()
         };
 
@@ -179,6 +180,9 @@ public class RegistrarFacturaCompraUseCase
             return Result.Failure(TipoError.Invalido, "El número de factura es obligatorio.");
         if (request.Numero.Trim().Length > LargoMaximoNumero)
             return Result.Failure(TipoError.Invalido, $"El número de factura no puede superar los {LargoMaximoNumero} caracteres.");
+        // 054b: factura_compra_detalle.codigo_proveedor es VARCHAR(60).
+        if (request.Lineas?.FirstOrDefault(l => l.CodigoProveedor?.Trim().Length > 60) is { } largo)
+            return Result.Failure(TipoError.Invalido, $"El código del proveedor de la línea del artículo {largo.ArticuloId} no puede superar los 60 caracteres.");
         // HU-FCO-06 (D-S6-10): el tipo es de la factura. El B lleva 99 en el primer tramo; el A
         // se copia tal cual. El 999 no se usa.
         var tipo = TipoNormalizado(request.TipoComprobante);

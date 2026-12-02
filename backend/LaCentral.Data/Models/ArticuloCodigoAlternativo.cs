@@ -26,9 +26,21 @@ public partial class ArticuloCodigoAlternativo
     /// </summary>
     public DateTime? FechaVinculacion { get; set; }
 
+    /// <summary>
+    /// Cuándo se retiró el código al desvincularlo porque figura en una factura de compra (054 CA8). NULL = vigente. Un código retirado no aparece en búsquedas, comparador, candidatos ni compras nuevas, y no se vuelve a vincular (PS-02, 29/11/2026).
+    /// </summary>
+    public DateTime? FechaRetiro { get; set; }
+
+    /// <summary>
+    /// Quién retiró el código. NULL si y solo si fecha_retiro es NULL (aca_retiro_coherente).
+    /// </summary>
+    public int? UsuarioRetiroId { get; set; }
+
     public virtual Articulo Articulo { get; set; } = null!;
 
     public virtual Proveedor Proveedor { get; set; } = null!;
 
     public virtual Usuario? Usuario { get; set; }
+
+    public virtual Usuario? UsuarioRetiro { get; set; }
 }

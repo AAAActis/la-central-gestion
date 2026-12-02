@@ -72,6 +72,16 @@ public partial class FacturaCompra
     /// </summary>
     public DateOnly FechaImputacion { get; set; }
 
+    /// <summary>
+    /// Razón social del proveedor tal como estaba al registrar la compra (054 CA9, D-S7-25). La escribe el registro; las de antes del 17 se completaron con la del 29/11/2026.
+    /// </summary>
+    public string? ProveedorRazonSocial { get; set; }
+
+    /// <summary>
+    /// Código del proveedor tal como estaba al registrar la compra (054 CA9, D-S7-25). Lo escribe el registro.
+    /// </summary>
+    public string? ProveedorCodigo { get; set; }
+
     public virtual ICollection<ArticuloHistorialCompra> ArticuloHistorialCompraFacturaCompra { get; set; } = new List<ArticuloHistorialCompra>();
 
     public virtual ICollection<ArticuloHistorialCompra> ArticuloHistorialCompraFacturaCompraNavigation { get; set; } = new List<ArticuloHistorialCompra>();

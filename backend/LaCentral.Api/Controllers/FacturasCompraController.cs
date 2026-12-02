@@ -126,6 +126,7 @@ public class FacturasCompraController : ControllerBase
         request.Lineas?.Select(l => new DtosNucleo.LineaFacturaCompraRequest(
             l.ArticuloId, l.SucursalId, l.Cantidad, l.PrecioUnitario, l.DescuentoPorcentaje,
             l.Descuento2Porcentaje, l.Descuento3Porcentaje, l.Descuento4Porcentaje, l.AlicuotaIva)).ToList(),
+            l.Descuento2Porcentaje, l.Descuento3Porcentaje, l.Descuento4Porcentaje, l.CodigoProveedor)).ToList(),
         request.TipoComprobante,
         request.FechaImputacion,
         request.DesdePdf);
