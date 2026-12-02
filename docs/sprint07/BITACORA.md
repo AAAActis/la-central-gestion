@@ -1548,3 +1548,5 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 - 02/12 · Ronda 2: `verificador-tdd` APTO sobre `5b24062..883aabb`, 7 mutaciones, ninguna sobrevive. No bloqueantes: el test de M16 fallaría con TypeError (no por aserción) si la app no registrara ningún listener; el de M12 exige actualizar `marca.ts` si cambia la resolución del PNG. Solo ChromeHeadless.
 - 02/12 · ESTADO.md actualizado antes del push; sigue: push, cuerpo del PR y `gh pr ready 219`.
 - Quedó abierto: review y merge del #219, Firefox y Safari, favicon, `fondo-hex.jpg`; el recorrido con el logo contra `lacentral_demo`. La parte del #220 de esta tarea se anota en su rama.
+- 02/12 · Review de Javi: #221 y #216 aprobados; #229 es prioridad. **En la real ya están el 13, el 16, el 17 y el 15** (Santi, 02/12, con backup).
+  - **#221:** traje develop con el arreglo del #229 (`origin/feature/194-alicuotas-iva`, porque develop solo no compila). Merge `d33e3ad`, sin conflictos acá: `Program.cs` quedó con lo de los dos lados. Compila; Comparador|Candidatos|Vincula 83/83; `tsc` limpio; FE comparador|vinculacion 25/25.
