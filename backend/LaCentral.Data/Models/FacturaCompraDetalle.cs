@@ -49,6 +49,9 @@ public partial class FacturaCompraDetalle
     /// Alícuota de IVA de la línea, la elegida al registrar (058 CA-003). No cambia si después cambia la del artículo (CA-008). NULL = línea sin dato, se lee como 21 %.
     /// </summary>
     public decimal? AlicuotaIva { get; set; }
+    /// Código del proveedor con que se compró la línea, normalizado como en articulo_codigo_alternativo (054 CA7/CA8, 29/11/2026). NULL en las líneas de antes del 17 y en las cargadas sin código.
+    /// </summary>
+    public string? CodigoProveedor { get; set; }
 
     public virtual Articulo Articulo { get; set; } = null!;
 
