@@ -354,6 +354,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **02/12 · develop no compila desde el merge del #223** (`b0a570b`, entró `8a4b17f` sin el arreglo `7f85f80`). El arreglo es el **#229**: mergearlo antes que cualquier otro.
 - **02/12 · Cierre en código del Sprint 7 (en curso):**
   - #216 con 054b: no junta líneas con distinto código del proveedor. Suite sobre `2844044`: backend 1039/1039, FE 450/450.
   - Ramas nuevas, sin PR todavía:

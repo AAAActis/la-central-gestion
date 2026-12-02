@@ -1176,3 +1176,8 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
     - `feature/034-adapta-219` (`d6509db`): 1 conflicto resuelto con `chico`, `peligro-borde` y `sin-seleccion`. FE compras-registradas + app: 63 pasan; 1 falla, el de los íconos del #219.
     - `feature/194-pantallas-adapta-219` (`8749285`): 5 conflictos resueltos; FE articulos|compras-registradas|factura-compra 150/150.
   - **Punto 5:** la app se conecta a `lacentral_demo` con `lacentral_santi` (`LACENTRAL_DEMO_PG`). Consulta de solo lectura: el rol no tiene ningún permiso sobre `nota_credito_compra`, `nota_credito_compra_factura` ni `nota_credito_compra_detalle` (dueño `lacentral`, script 11). Tampoco sobre `proveedor_articulo` ni `scrape_corrida` (script 12), que lee el comparador. GRANT mínimo en el ESTADO.
+- 02/12 · **El #223 entró a develop (`b0a570b`, 18:47) con `8a4b17f`, el merge roto: develop no compila** (CS1002 en `RegistrarFacturaCompra.cs`). El arreglo `7f85f80` llegó a la rama después.
+  - Abrí el **#229** (`feature/194-alicuotas-iva` → develop), con solo `7f85f80`; filtrado 173/173, la suite va después del verificador del #216.
+  - Retargeteé el #224 a develop.
+  - Abrí en borrador: #226 (punto 1, base 058b), #227 (punto 3, base 058b + #220) y #228 (punto 2, base 058c + 027).
+  - Verificador del #216 lanzado sobre `690df7b`..`2844044`, con la suite de `2844044`.
