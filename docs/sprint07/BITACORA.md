@@ -1279,3 +1279,4 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
   - Suite completa: la corrida sobre `f4180f0` se cortó, porque iba a quedar vieja; se corre sobre el HEAD.
 - 02/12 · #224 con develop (`5eaf2d1`) y #225 con el #224 (`7fee3ce`). Compilan backend y `tsc`.
 - 02/12 · **#216 suite completa sobre `55fee7a`: backend 1074/1074, FE 450/450.** Ronda 2 del verificador sobre `f4180f0` y `ab6bc60`.
+- 02/12 · **#216: verificador APTO (ronda 2) y auditor APTO.** Listo para mergear; trae el arreglo del #229. El auditor marcó, fuera de alcance, que al juntar líneas se pierde la alícuota: es el punto 2, resuelto en el #228.
