@@ -361,6 +361,13 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **02/12 · PR de Javi revisados:** #218 aprobado, #220 aprobado, #219 con cambios pedidos (íconos de `vinculacion` y `comparador`; si no, develop queda 1 FAILED).
+  - Orden de merge: #218 → #222 → #221 → #220 → #219 → #216 → #223 → #224 → #225.
+  - Adaptaciones mías después de cada merge:
+    - el 027 y la 058c, al #219;
+    - la 058b, al #220: la columna IVA de la factura A de Fazio da la alícuota de la línea (058 CA-007).
+  - #214 y #215 en develop; #217 cerrado por Santi.
+
 - **02/12 · 058, pila completa y APTO:** #223 (058a) → #224 (058b) → #225 (058c).
   - #223: verificador ronda 3 y auditor, 978/978.
   - #224: verificador ronda 2 y auditor, 992/992.

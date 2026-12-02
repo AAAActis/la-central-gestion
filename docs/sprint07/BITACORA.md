@@ -1079,3 +1079,25 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 5. Registrar en bitácora y ESTADO. No mergear.
 
 **Estado:** en curso
+- 02/12 · develop (#214, #215) llevado a mis ramas, sin relanzar suites:
+  - #222 `5252c5e`.
+  - #221 `a7f380a`: en `api.ts` quedó lo nuestro (`retirado` y `Desvinculacion`); `tsc` limpio.
+  - #216 `9e9852a`: conflicto de comentario en `compras-registradas.ts` (028 D-S7-04 + 027); FE compras-registradas 28/28; CorregirDestino|AnularFacturaCompra|CostoPrevio 76/76.
+  - #223 `f954d76`, #224 `5a50ded`, #225 `007469d`: compila backend y `tsc`.
+  - Todo pusheado.
+- 02/12 · Reviews en GitHub:
+  - **#218 APROBADO**: solo docs, de solo agregar.
+  - **#220 APROBADO**:
+    - HEAD `4e6b6f5`: compila; PDF 132/132.
+    - #224 + #220 en un worktree: compila, 135/135.
+    - Observación: con la 058, la columna IVA de Fazio A tiene que dar la alícuota de la línea. Lo adapto yo en la 058b después de su merge.
+  - **#219 CAMBIOS PEDIDOS**:
+    - develop + #219 (`ae78d37`): 1 FAILED de 458, porque `vinculacion` y `comparador` (del #214) no tienen `icono`.
+    - Observaciones: presupuesto 507 contra 500 kB; specs sin rojo previo.
+- 02/12 · Choques:
+  - #219 × #225: 5 bloques, en `articulos.ts`, `compras-registradas.ts` (2) y `factura-compra.ts` (2).
+  - #219 × #216: 1 bloque, en `compras-registradas.ts`.
+  - #219 × #221 y #219 × #222: limpio.
+  - #220 × #224: solo docs en texto; la columna IVA queda para adaptar.
+  - Todos contra todos: la bitácora y el ESTADO.
+- 02/12 · Orden recomendado: #218 → #222 → #221 → #220 → #219 (con los íconos) → #216 → #223 → #224 → #225. Después de cada merge de Javi adapto mis ramas: el 027 y la 058c al #219, la 058b al #220.
