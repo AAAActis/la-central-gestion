@@ -81,12 +81,14 @@ public class InterpretarFacturaPdfUseCase
         // 058 CA-007: el PDF no discrimina la alícuota por línea; la del artículo, para revisar.
         var ids = articulos.Values.Distinct().ToArray();
         var alicuotas = ids.Length > 0 ? await _facturas.ObtenerAlicuotasIvaAsync(ids, ct) : new Dictionary<int, decimal>();
-        var lineas = leido.Lineas.Select(l =>
+        // 058 CA-007: la alícuota del PDF, si la trae y está configurada; si no, la del artículo, para revisar.
+        var delPdf = leido.Lineas.Select(l => l.AlicuotaIva is { } p && _alicuotas.Admite(p)).ToArray();
+        var lineas = leido.Lineas.Select((l, i) =>
         {
             int? articuloId = articulos.TryGetValue(l.CodigoProveedor, out var id) ? id : null;
             return new LineaPdfInterpretada(l.CodigoProveedor, l.Descripcion, articuloId,
                 l.Cantidad, l.PrecioUnitario, l.Descuento1, l.Descuento2, l.Descuento3, l.Descuento4,
-                articuloId is { } a ? alicuotas.GetValueOrDefault(a, AlicuotasIva.General) : null);
+                delPdf[i] ? l.AlicuotaIva : articuloId is { } a ? alicuotas.GetValueOrDefault(a, AlicuotasIva.General) : null);
         }).ToList();
         // Fix E: la sucursal solo se sugiere si el destinatario nombra una y la base la conoce.
         var sucursal = SucursalDestinataria.Reconocer(leido.Destinatario) is { } codigoSucursal
@@ -97,7 +99,7 @@ public class InterpretarFacturaPdfUseCase
             revisar.Add("proveedorId");
         if (sucursal is not null)
             revisar.Add("sucursalSugeridaId");
-        revisar.AddRange(lineas.Select((l, i) => (l, i)).Where(x => x.l.AlicuotaIva is not null).Select(x => $"lineas[{x.i}].alicuotaIva"));
+        revisar.AddRange(lineas.Select((l, i) => (l, i)).Where(x => x.l.AlicuotaIva is not null && !delPdf[x.i]).Select(x => $"lineas[{x.i}].alicuotaIva"));
 
         return Result<FacturaPdfInterpretada>.Success(new FacturaPdfInterpretada(
             proveedorId, leido.TipoComprobante, leido.Numero, leido.FechaEmision, leido.FechaVencimiento,

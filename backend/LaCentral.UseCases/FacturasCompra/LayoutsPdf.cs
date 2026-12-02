@@ -165,12 +165,12 @@ public static class LayoutsPdf
                 continue;
             var partes = m.Groups[6].Value.Split('+').Select(Argentino).ToArray();
             var linea = new LineaLeida(m.Groups[1].Value, m.Groups[3].Value, Argentino(m.Groups[2].Value), Argentino(m.Groups[5].Value),
-                partes[0], partes.ElementAtOrDefault(1), partes.ElementAtOrDefault(2));
+                partes[0], partes.ElementAtOrDefault(1), partes.ElementAtOrDefault(2), AlicuotaIva: Argentino(m.Groups[4].Value));
             var neto = Math.Round(linea.PrecioUnitario * (1 - linea.Descuento1 / 100) * (1 - linea.Descuento2 / 100)
                 * (1 - linea.Descuento3 / 100), 2, MidpointRounding.AwayFromZero);
             var total = Argentino(m.Groups[8].Value);
-            // El sistema suma 21 % a toda factura A y del proveedor entran tres descuentos.
-            var afirmable = m.Groups[4].Value == "21,00" && partes.Length <= 3 && neto == Argentino(m.Groups[7].Value);
+            // Del proveedor entran tres descuentos. La alícuota va con la línea (058 CA-007).
+            var afirmable = partes.Length <= 3 && neto == Argentino(m.Groups[7].Value);
             Agregar(lineas, linea, total, afirmable, revisar);
             sumaDeTotales += total;
         }
