@@ -361,6 +361,12 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **02/12 · 058, pila completa y APTO:** #223 (058a) → #224 (058b) → #225 (058c).
+  - #223: verificador ronda 3 y auditor, 978/978.
+  - #224: verificador ronda 2 y auditor, 992/992.
+  - #225: verificador ronda 3, solo frontend, 438/438 FE.
+  - Se mergean en ese orden; cada uno pasa a develop cuando entra el de abajo.
+  - Pregunta para el equipo (#224): «la factura más reciente» hoy es la última cargada (id), no la de fecha de emisión.
 - **02/12 · 058a #223:** listo para mergear. Deuda que dejó el auditor:
   - C7-09: `Iva:Alicuotas` no se valida (un valor fuera de 0..100 da 23514, un 500);
   - el alta de artículo deja `alicuota_iva` en NULL, que se lee al 21 %;
