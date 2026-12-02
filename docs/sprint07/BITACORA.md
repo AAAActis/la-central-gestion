@@ -252,6 +252,106 @@ La instrucción verbatim está en el bloque «26/11/2026 · Cola autónoma…» 
 - Worktree del auditor (`…/3472cf08…/scratchpad/auditor-wt-5646dca3`, `fe5ed3e`): figuraba `prunable` porque el reinicio borró el scratchpad. `git worktree remove` y `git worktree prune -v` lo sacaron; queda solo el principal.
 - `lacentral_test` a las 17:22 (reinicio de esta máquina 16:57:31). Esquemas fuera de `public`: `demo_ensayo_c3` (26 tablas), `staging` (3) y diez `pr110_test_*` (33 tablas c/u). De esos, `2264c6cc…` y `691bc549…` son de la corrida cortada del auditor: tienen sesión desde 100.88.21.29 (esta máquina), abierta antes del reinicio. Los otros ocho no tienen sesión que los identifique: `046097d2…`, `3856de7c…`, `3e568313…`, `7c31ee4a…`, `959576f5…`, `9f995e95…`, `e6221f80…`, `ef4770ee…`. De esos, `959576f5…`, `9f995e95…` y `ef4770ee…` tienen sesión desde 100.89.21.64 (otro equipo), con 17 sesiones `idle in transaction` desde las 15:08 y un `DROP SCHEMA "pr110_test_959576f5…"` trabado desde las 16:04 por la pid 163340, que es de esa misma máquina. No borré nada: el clasificador de permisos rechazó el `pg_terminate_backend` de mis sesiones fantasma y el `DROP` de mis dos esquemas. Las sesiones fantasma (12) se caen solas cuando venza el keepalive de TCP.
 - `auditor-persistencia` del #202 relanzado sobre `fe5ed3e`, acotado a `f944258`, `2b3e9d5`, `0d4ec50` y `a23c8fb`; corre él la suite (una vez). Mientras tanto, solo código sin base.
+- 054a (vincular) escrita mientras corre el auditor del #202, en `feature/127-vincular` (sobre `feature/126-candidatos-vinculacion`, con merge de la rama del 16 para los docs). No corre nada contra la base: el 16 no está aplicado en ninguna base (consultado a las 17:30: `codigo_unico_global` sigue y no hay `usuario_id`) y la base está ocupada por el auditor.
+  - Caso de uso: rojo `c215055` (9/9 en rojo, `NotImplementedException`), producción `b9255b0` (`VincularFilaCatalogoUseCaseTests` 9/9).
+  - HTTP contra PostgreSQL: prueba `7f9fa36` (`VinculacionApiPostgreSqlTests`, 5), producción `ea01c8a` (endpoint, repositorio en SQL, DI). **Falta correrla**: el rojo sobre `7f9fa36` (tiene que dar 404 por la ruta que falta) y el verde, con el 16 aplicado en `public` de `lacentral_test`.
+  - Pantalla: rojo `c5dc79f` (3 en rojo, 5 de la 053 en verde), producción `62f21dd` (8/8; frontend completo 390/390).
+  - Falta de la 054a: el CA5 (alta y vínculo en una operación). D-S7-18 en el ESTADO.
+- Compras (016, 028, #195): se saltean, el 13 no está aplicado en ninguna base (no hay `costo_previo` en `factura_compra_detalle` de `lacentral_test`).
+- 054a CA5 (alta y vínculo en una operación): rojo `998dc4b`→ caso de uso rojo en `…` (ver log: `test(catalogo): 054a CA5 · alta y vínculo…`, 3/3 en rojo), producción `def614a` (`LaCentral.Tests.Catalogo` 22/22), prueba HTTP `998dc4b` (2 más en `VinculacionApiPostgreSqlTests`, ahora 7) y endpoint `ad41244`; pantalla rojo y verde en los dos últimos commits de frontend (391/391). La composición reusa `CrearArticuloUseCase` dentro de una unidad de trabajo exterior: si la vinculación falla, el alta se descarta. **Falta correr** `VinculacionApiPostgreSqlTests` (7), en rojo sobre `7f9fa36`/`998dc4b` y en verde, con el 16 aplicado.
+- Corrección de la línea anterior: el rojo del caso de uso del CA5 es `e6d4a57` (no `998dc4b`, que es la prueba HTTP); la pantalla del CA5 es rojo `f7e6e35` (1 en rojo) y verde `854314e`.
+- D-S7-19 en el ESTADO: deuda para el PR del re-scaffold del 16. El retiro de la ficha borra todos los códigos del proveedor, y la validación de conflictos sigue siendo global. No se puede dar mientras el 16 no esté aplicado.
+
+## 27/11/2026 18:40 · Retomar el Sprint 7: #202, reviews de Javi, base_completa, 16, 053/054a, comparador, compras
+
+**Instrucción recibida (verbatim):**
+> Retomamos el Sprint 7. Primero hacé lo que dice CLAUDE.md al arrancar: bitácora (bloque nuevo con esta instrucción verbatim), leé el último bloque «en curso», git fetch y comparación con develop, y git worktree list (sacá los tuyos antes de cualquier verificador).
+>
+> CONTEXTO NUEVO (no está en el repo):
+> - Los 4 scrapes están corridos en lacentral_demo, todos en SUCCESS y con 0 vencidos:
+>   · Expoyer: proveedor_id 7, corrida 2, 103.478 productos.
+>   · Autocor: proveedor_id 10, corrida 7, 54.657 productos.
+>   · Fazio (NESTOR FAZIO S.A.): proveedor_id 11, corrida 12, 38.098 productos.
+>   · ETMAN: corrida 13, 32.707 productos. Leé el proveedor_id con un SELECT sobre scrape_corrida (solo lectura). En ETMAN, precio_neto = «Lista Venta 2» (el costo con los descuentos de su factura) y precio_lista = «Precio Etman». Hay códigos de ETMAN que se repiten entre marcas: en esos casos el código lleva la marca agregada, así que no van a coincidir con el código de la factura. Tenelo en cuenta en la 053/054: van por candidatos, no por vinculación automática.
+> - Podés anotar en el ESTADO que la demo tiene catálogo de los 4 proveedores, con estos números. Los workflows de n8n y sus credenciales no se documentan ni se tocan: son míos, por fuera.
+> - Ya hay datos para la prueba manual del entregable del Sprint 7 sobre la demo (comparador con 4 proveedores).
+>
+> COORDINACIÓN CON JAVI (importante):
+> - HOY de 21:00 a 24:00 lacentral_test es de Javi: nada contra PostgreSQL en esa franja, ni suites ni tests [PostgreSqlFact] ni verificadores que corran la suite. En esas horas programá y corré solo las unitarias.
+> - Javi pidió (#190) medir conexiones mientras corre una suite. Cuando corras tu próxima suite completa (antes de las 21 o después de las 24), tomá 3 o 4 muestras de pg_stat_activity (count por datname y state) durante la corrida y dejá el resultado como comentario en el #190.
+> - Javi subió PRs. Hacé gh pr list y revisá los suyos (al menos el #204, Fix E2, y el #205, Enter exacto): leé el diff, compilá y corré filtrado lo que tocan. No corras la suite completa por los PRs de él. Dejá la review en GitHub (aprobación u observaciones concretas). Orden de merge sugerido: primero el #204 y después el #205, con merge commit. No mergees vos: avisame.
+>
+> PR PENDIENTE #202 (script 13, mío): tiene que quedar bien. Mergeá origin/develop (sin rebase; conflictos de docs conservando los dos lados). Terminá el auditor-persistencia, acotado a sus commits, y si da NO APTO arreglalo según CLAUDE.md. Cuando los dos verificadores estén en APTO, pedile review a Javi en el PR y avisame.
+>
+> RITMO DE PRUEBAS (no quiero que estés 2 horas testeando, quiero que labures):
+> - Mientras programás: solo unitarias filtradas (dotnet test --filter "Base!=PostgreSQL" o por clase, con --no-build). Son segundos.
+> - Las de PostgreSQL: solo las de la clase que tocaste, filtradas, y nunca en la franja de Javi.
+> - La suite completa: una sola vez por PR, justo antes de abrirlo, sobre el último commit. A los verificadores pasales siempre el hash, la línea literal y el conteo, para que no la repitan.
+> - Nunca dos suites a la vez (ni tuyas ni con Javi). Si una falla, corré filtrado lo que falló y la completa una sola vez al final.
+> - Los recorridos e2e y la prueba manual del entregable van al final del sprint, no por HU.
+> - Mientras corre una suite o un verificador, seguí escribiendo código de la siguiente HU sin tocar la base.
+>
+> COLA DE TRABAJO (un PR por HU, desde develop, como siempre):
+> 1. #202 y las reviews de Javi (lo de arriba).
+> 2. El PR de base_completa que quedó de la cola anterior: cerralo y abrilo.
+> 3. Script 16 (feature/127-vinculacion-esquema): que quede en PR listo. Fijate si el 13 y el 16 ya están aplicados en las bases (consulta de solo lectura). Si no lo están, dejame los bloques fish en «PARA SANTI» (están en la bitácora) y decime en qué orden los aplico.
+> 4. 053 y 054a (ramas ya escritas): correr lo que falta contra PostgreSQL cuando el 16 esté aplicado, verificadores y PR. 054b espera PS-01 y PS-02.
+> 5. Comparador: 030, 032, 033, 034 y 050 (feature/030-comparador). La 031 como ya quedó documentada.
+> 6. Compras: 016, 028 y #195, cuando el 13 esté aplicado. La 027 sigue bloqueada por la P7-01.
+>
+> REGLAS:
+> - Las decisiones técnicas las tomás vos y las registrás con fecha en el ESTADO (D-S7-13). Parás solo por una regla de negocio que falta, por datos reales de lacentral o por CA contradictorios. Las preguntas de negocio las juntás en «PREGUNTAS PARA SANTI», todas juntas al final de la HU, y seguís con lo que no depende de ellas.
+> - PRs chicos: si una HU pasa de unas 300 líneas, partila.
+> - No mergees nada. Cuando un PR esté listo, avisame con su número, el resumen de CA y la suite, y seguí con la siguiente HU.
+> - Nada contra lacentral (la real). Nada de TRUNCATE ni DROP fuera de tus esquemas de prueba.
+> - Bitácora mientras pasa y ESTADO como dice CLAUDE.md, antes de cada push.
+
+**Plan:**
+1. Arranque: fetch y comparación con `develop`, worktrees.
+2. Reviews de Javi (#204, #205).
+3. #202: merge de `origin/develop`, suite completa una vez (con muestras de `pg_stat_activity` para el #190), auditor acotado, review a Javi.
+4. base_completa → PR. 5. Script 16 → PR y estado de las bases. 6. 053/054a. 7. Comparador. 8. Compras si el 13 está aplicado.
+5. Franja 21:00–24:00: nada contra PostgreSQL.
+
+**Estado:** en curso
+- 1) 18:40. `origin/develop` = `80ede7a`: entraron el #204 (`1176af0`) y el #205 (`80ede7a`), **ya mergeados en GitHub** (13:56 y 15:40). No hay review que dejar antes del merge. Worktree sobrante `…/b376b47f…/scratchpad/auditor-bcf0975a` (`fe5ed3e`, limpio): es del auditor del #202 de la sesión anterior, que no dejó resultado en la bitácora.
+- 2) Reviews de Javi: el #204 y el #205 ya estaban mergeados en `develop` cuando arrancó la sesión. No quedó review previa que dejar. Lo que tocan quedó cubierto por las suites de hoy, que ya los incluyen: 879 en el #202 y 865 en el #206.
+- 18:42: ni el 13 ni el 16 están aplicados en `lacentral_test` ni en `lacentral_demo`. Lo consulté en modo solo lectura: no hay `costo_previo` ni `usuario_id`, y sigue `codigo_unico_global`. `lacentral_santi` no puede leer `scrape_corrida` ni `proveedor_articulo` en la demo (42501). El `proveedor_id` de ETMAN sale de `proveedor`: es el 8, «ETMAN Repuestos (demo)», sin confirmar contra la corrida.
+- 3) **#202 listo**: `auditor-persistencia` NO APTO en la ronda 1, arreglo `7fd6f8a` y APTO en la ronda 2. Suite 879/879 sobre `7fd6f8a`. Review pedida a Javi (Jotelsooon). Muestras de conexiones en el #190.
+- 4) **#206 (base_completa) listo**: suite 865/865 sobre `737e4d4`, `verificador-tdd` APTO y `auditor-persistencia` APTO.
+- 5) Script 16: merge de `develop` (`533d3f9`) y el catálogo de los 4 proveedores en el ESTADO. **Falta:** la suite, el PR y los verificadores. El borrador del cuerpo está en el scratchpad.
+- 6) Comparador, D-S7-20: sale de la pila del 16 y va en dos ramas desde `develop`. `feature/030-comparador-api` tiene unitarias 8/8 y `ComparadorApiPostgreSqlTests` con rojo y verde 3/3. `feature/050-comparador-pantalla` tiene frontend 427/427. **Falta:** la suite completa, los PR y los verificadores.
+- 053 y 054a, y compras: siguen esperando que se apliquen el 16 y el 13.
+- 20:35: entra la franja de Javi (21:00–24:00). No corro nada contra PostgreSQL.
+**BLOQUEADO EN:** depende de Santi: aplicar el 13 en las tres bases (bloque fish en la bitácora de `feature/s7-script-13`) y después el 16. Lo que sigue en la base son la suite del 16 y la del 030, una por vez, después de las 24:00 o mañana.
+
+## 27/11/2026 20:40 · Franja de Javi: comparador, compras sobre el 13 y preparación del re-scaffold del 16, sin base
+
+**Instrucción recibida (verbatim):**
+> Bien lo del #202, el #206 y el #190. No pares por la franja de Javi: de 21:00 a 24:00 seguí programando sin tocar ninguna base (nada de [PostgreSqlFact], suites ni verificadores), solo unitarias filtradas con "Base!=PostgreSQL".
+>
+> Mientras tanto:
+> 1. Comparador (030, 032, 033, 034, 050): dejá terminado todo el código y las unitarias. Las de PostgreSQL quedan escritas para correrlas cuando vuelva la base.
+> 2. Compras (016, 028, #195) sobre el 13: escribí casos de uso y unitarias. Lo que necesita el 13 aplicado queda escrito y anotado como «falta correr».
+> 3. Preparalo todo para el re-scaffold del 16 (mapa del manejador, el retiro por (proveedor_id, codigo) y los conflictos por proveedor de la D-S7-19). Así, cuando yo aplique el 16, es correr y abrir el PR.
+> 4. Decime si el 13 y el 16 ya están aplicados en alguna base. Si no lo están, pasame el orden y los bloques fish. Los aplico mañana temprano en lacentral_test, o esta noche después de las 24, cuando Javi termine.
+>
+> Antes de parar, dejá la bitácora y el ESTADO al día con qué quedó escrito y qué falta correr contra la base. No mergees nada.
+
+**Plan:**
+1. Comparador: contrastar los CA de 030, 032, 033, 034 y 050 contra lo escrito en `feature/030-comparador-api` y `feature/050-comparador-pantalla`, y completar lo que falte, con unitarias.
+2. Compras sobre el 13: casos de uso y unitarias de la 016, la 028 y el #195 en una rama desde `feature/s7-script-13`. La persistencia queda escrita y anotada como «falta correr».
+3. Re-scaffold del 16, todo menos el scaffold: mapa del manejador, retiro por (`proveedor_id`, `codigo`) y conflictos por proveedor (D-S7-19), en una rama desde `feature/127-vincular`. Pruebas PostgreSQL escritas y sin correr.
+4. Estado del 13 y del 16 en las bases (ya consultado a las 18:42; no se vuelve a tocar la base en la franja) y bloques fish.
+5. ESTADO y bitácora con lo escrito y lo que falta correr.
+
+**Estado:** terminada
+- 1) Comparador. Contra los CA: la 030 y la 050 estaban completas salvo el CA-003 de la 050. Se agregó en `feature/030-comparador-api` (`c7ee297` rojo, `449f3c5` verde, unitarias 9/9; la PG está escrita y falta correrla) y en `feature/050-comparador-pantalla` (`b5fd6d4` rojo, `505c231` verde, frontend 428/428, y `a8142ad` docs en HU-031-COBERTURA). La 034 ya estaba (`comparador.spec.ts` «CA-001/CA-002 (034)»). La 032 y la 033 esperan la compuerta C1 (todavía no hay L2): no se escribieron.
+- 2) Compras sobre el 13. `feature/028-costo-previo`: `0c3474f` rojo (6/7), `d4768b7` verde (7/7), `5e33ed3` con 3 PG escritas. **Falta correr:** necesitan el 13 aplicado y el cableado del repositorio después de su re-scaffold (D-S7-21). `feature/195-anulacion-un-admin`: `d25cb96` rojo (4), `88801e2` verde (unitarias 568/568), `df6c8d7` rojo de frontend (8), `bfbaa36` verde (415/415). **Falta correr:** las PG y HTTP de la anulación; la de notas, con el 13 aplicado. La 016 entra por el CA-004 de la misma regla del costo: nada más de la 016 depende del 13.
+- 3) Re-scaffold del 16, en `chore/rescaffold-16`. Se sacó de `feature/127-vinculacion-esquema` y no de `feature/127-vincular`, como decía el plan, porque el script 16 está en esa rama. Retiro por (proveedor, código): `33d66c4` rojo (5), `eb3a6ea` verde. Conflictos por proveedor: `95ffc7b` rojo (4), `2f78345` verde; una prueba se ajustó en el verde y se comprobó que da rojo contra el esqueleto. Manejador: `b156079`. Frontend: `eb0ba73` rojo (NG0955 y sin código), `e92d736` verde (420/420). HTTP: `4f4f88a`. Unitarias 582/582. **Falta correr:** aplicar el 16 y hacer el re-scaffold; después las PG de `ModificarArticuloPostgreSqlTests`, `RestriccionesUnicasPostgreSqlTests` y `ModificarArticuloApiPostgreSqlTests`, y por último la suite, los verificadores y el PR.
+- 4) El 13 y el 16 no están aplicados en ninguna base (consulta de las 18:42; no se repitió en la franja). El orden y los bloques fish están en las secciones «PARA SANTI · 25/11/2026» del 13 y del 16.
+- 5) ESTADO: subsección «27/11/2026 noche», en esta rama y en las cinco de código, con las decisiones D-S7-21 y D-S7-22. Se pushean las seis ramas sin PR y sin merge.
+- Abierto: todo lo marcado «falta correr», con las suites de a una (16 y 030 primero); los verificadores y los PR. En la franja de Javi no se tocó ninguna base.
 ## 26/11/2026 · #202 sin conflicto y auditor; base_completa.sql con el CHECK de la D10; consulta de esquemas
 
 **Instrucción recibida (verbatim):**

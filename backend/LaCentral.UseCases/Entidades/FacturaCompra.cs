@@ -39,6 +39,8 @@ public class FacturaCompraDetalle
     public decimal Descuento3Porcentaje { get; set; }
     /// <summary>D-S6-15: el externo por marca o por artículo (el 5 % de pago contado de ETMAN).</summary>
     public decimal Descuento4Porcentaje { get; set; }
+    /// <summary>054b CA7/CA8: el código del proveedor con que se compró, normalizado como la ficha; null si no se sabe.</summary>
+    public string? CodigoProveedor { get; set; }
 
     /// <summary>
     /// El costo unitario que pasa a ser el costo vigente del artículo y queda en su
