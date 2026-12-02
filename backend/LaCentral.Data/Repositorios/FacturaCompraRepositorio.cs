@@ -244,7 +244,7 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
                     DescuentoPorcentaje = d.DescuentoPorcentaje, Descuento2Porcentaje = d.Descuento2Porcentaje,
                     Descuento3Porcentaje = d.Descuento3Porcentaje, Descuento4Porcentaje = d.Descuento4Porcentaje,
                     // D-S7-29: sin dato, 21 %.
-                    AlicuotaIva = d.AlicuotaIva ?? 21m,
+                    AlicuotaIva = d.AlicuotaIva ?? LaCentral.UseCases.Iva.AlicuotasIva.General,
                 }).ToList(),
             })
             .SingleOrDefaultAsync(ct);
