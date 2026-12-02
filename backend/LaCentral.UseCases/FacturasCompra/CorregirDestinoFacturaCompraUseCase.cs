@@ -107,7 +107,7 @@ public class CorregirDestinoFacturaCompraUseCase
             var junta = lineas.TryGetValue(destino, out var existente);
             if (junta && !MismasCondiciones(linea, existente!))
                 return Result<IReadOnlyList<MovimientoDestino>>.Failure(TipoError.Conflicto,
-                    $"El artículo {cambio.ArticuloId} ya tiene una línea con destino {cambio.NuevaSucursalId} con otro precio o descuento: no se pueden juntar.");
+                    $"El artículo {cambio.ArticuloId} ya tiene una línea con destino {cambio.NuevaSucursalId} con otro precio, descuento o código del proveedor: no se pueden juntar.");
             // factura_compra_detalle.cantidad es NUMERIC(12,3): cada línea entra, la suma puede no entrar.
             if (junta && existente!.Cantidad + linea.Cantidad > 999_999_999.999m)
                 return Fallo($"Las líneas del artículo {cambio.ArticuloId} juntas en la sucursal {cambio.NuevaSucursalId} pasan de la cantidad máxima de una línea.");
@@ -123,7 +123,9 @@ public class CorregirDestinoFacturaCompraUseCase
     private static bool MismasCondiciones(LineaParaCorregirDestino a, LineaParaCorregirDestino b) =>
         a.PrecioUnitario == b.PrecioUnitario && a.DescuentoPorcentaje == b.DescuentoPorcentaje
         && a.Descuento2Porcentaje == b.Descuento2Porcentaje && a.Descuento3Porcentaje == b.Descuento3Porcentaje
-        && a.Descuento4Porcentaje == b.Descuento4Porcentaje;
+        && a.Descuento4Porcentaje == b.Descuento4Porcentaje
+        // 054b: la línea juntada se queda con un solo código del proveedor.
+        && a.CodigoProveedor == b.CodigoProveedor;
 
     private static Result<IReadOnlyList<MovimientoDestino>> Fallo(string mensaje) =>
         Result<IReadOnlyList<MovimientoDestino>>.Failure(TipoError.Invalido, mensaje);
