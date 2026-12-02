@@ -91,8 +91,8 @@ public class AlicuotasIvaApiPostgreSqlTests : IClassFixture<WebApplicationFactor
 
         var respuesta = await porDefecto.GetAsync("/api/iva/alicuotas");
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
-        Assert.Equal([21m, 10.5m], await respuesta.Content.ReadFromJsonAsync<decimal[]>());
-        Assert.Equal([27m, 21m, 10.5m], await (await conUnaNueva.GetAsync("/api/iva/alicuotas")).Content.ReadFromJsonAsync<decimal[]>());
+        Assert.Equal([21m, 10.5m], (await respuesta.Content.ReadFromJsonAsync<decimal[]>())!);
+        Assert.Equal([27m, 21m, 10.5m], (await (await conUnaNueva.GetAsync("/api/iva/alicuotas")).Content.ReadFromJsonAsync<decimal[]>())!);
 
         porDefecto.DefaultRequestHeaders.Authorization = null;
         Assert.Equal(HttpStatusCode.Unauthorized, (await porDefecto.GetAsync("/api/iva/alicuotas")).StatusCode);
@@ -160,6 +160,25 @@ public class AlicuotasIvaApiPostgreSqlTests : IClassFixture<WebApplicationFactor
             .Select(a => (a.GetProperty("alicuota").GetDecimal(), a.GetProperty("iva").GetDecimal())).ToArray();
         Assert.Equal([(21m, 21m), (10.5m, 10.5m)], alicuotas);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/facturas-compra/999999/totales")).StatusCode);
+    }
+
+    // D-S7-29: una línea sin dato (NULL, p. ej. cargada antes del re-scaffold del 15) se lee al 21 %.
+    [PostgreSqlFact]
+    public async Task CA004_UnaLineaSinAlicuotaEnLaBase_SeLeeAl21()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var http = Cliente(fixture, s.Usuario);
+        var respuesta = await http.PostAsJsonAsync("/api/facturas-compra", Factura(s, "A-0058-00000004", 10.5m));
+        var id = (await respuesta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        await using (var c = fixture.CrearContexto())
+            Assert.Equal(1, await c.FacturaCompraDetalle.Where(d => d.FacturaCompraId == id)
+                .ExecuteUpdateAsync(u => u.SetProperty(d => d.AlicuotaIva, (decimal?)null)));
+
+        var totales = await (await http.GetAsync($"/api/facturas-compra/{id}/totales")).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(21m, totales.GetProperty("iva").GetDecimal());
+        Assert.Equal(21m, totales.GetProperty("alicuotas")[0].GetProperty("alicuota").GetDecimal());
     }
 
     // CA-004: el cálculo antes de confirmar discrimina por alícuota.
