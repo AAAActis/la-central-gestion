@@ -1078,7 +1078,7 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 4. Orden de merge recomendado; adaptar mis ramas si hace falta.
 5. Registrar en bitácora y ESTADO. No mergear.
 
-**Estado:** en curso
+**Estado:** terminada
 - 02/12 · develop (#214, #215) llevado a mis ramas, sin relanzar suites:
   - #222 `5252c5e`.
   - #221 `a7f380a`: en `api.ts` quedó lo nuestro (`retirado` y `Desvinculacion`); `tsc` limpio.
@@ -1101,3 +1101,4 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
   - #220 × #224: solo docs en texto; la columna IVA queda para adaptar.
   - Todos contra todos: la bitácora y el ESTADO.
 - 02/12 · Orden recomendado: #218 → #222 → #221 → #220 → #219 (con los íconos) → #216 → #223 → #224 → #225. Después de cada merge de Javi adapto mis ramas: el 027 y la 058c al #219, la 058b al #220.
+- 02/12 · Tarea terminada. Abierto: Javi arregla el #219 (íconos); adaptar el 027 y la 058c al #219, y la 058b al #220, cuando entren. Ninguna suite completa en esta tarea, como se pidió.
