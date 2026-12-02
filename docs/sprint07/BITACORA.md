@@ -936,7 +936,7 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 6. 058: suite de la 058c, PR de 058a/b/c y verificadores.
 7. Mensaje final.
 
-**Estado:** en curso
+**Estado:** terminada
 - Retomado. `develop` en `7d908f2`, ninguna rama de la cola le debe commits. #207 y #208 ya mergeados (el verificador del #208 no aplica). Sin worktrees extra.
 
 ## 01/12/2026 · aviso por PR listo, en vez de lista al final
@@ -946,7 +946,7 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 
 **Plan:** 1. Al quedar un PR con sus verificadores APTO y su base en develop, aviso «#NNN listo para mergear». 2. Tras cada merge de Santi: `git merge origin/develop` en las ramas que siguen, sin relanzar suites. 3. Sigue la cola del bloque anterior.
 
-**Estado:** en curso
+**Estado:** terminada
 - Por ahora ninguno listo: #213 tiene `verificador-tdd` APTO pero le falta el `auditor-persistencia` (toca backend).
 - **verificador-tdd #209: NO APTO, ronda 1.** Sobrevive M14: `FacturaCompraRepositorio.cs:220` (rama `else` de `CambiaCosto`) escribiendo `UltimoProveedorId = null`. Caso alcanzable: costo cambiado a mano después de la factura y registro anterior válido de otro proveedor. Suite completa sobre `c96bcaa`: 901/906, 5 fallos por timeout de base saturada (fuera del diff, pasan filtrados 6/6); no cuenta como verde. Arreglo: test PostgreSQL F1 de P1, F2 de P2, costo a mano, anular F2 → `UltimoProveedorId == P1`.
 - **#209 arreglo ronda 1:** `63046ce` (solo test) mata M14: con la mutación «Con error: 1, Superado: 3, Total: 4» (Expected 1, Actual null); sin ella 4/4. Suite completa sobre `63046ce`: `Correctas! - Con error: 0, Superado: 907, Omitido: 0, Total: 907, Duración: 8 m 7 s`. Re-verificación ronda 2 lanzada, alcance `63046ce`.
@@ -999,7 +999,7 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 5. #216 y 058.
 6. Bloque fish del 17 en la real.
 
-**Estado:** en curso
+**Estado:** terminada
 - Merges de Santi en develop (01/12): #209, #210, #211, #212 y #213. El #213 con conflicto en `Program.cs` resuelto en GitHub sin compilar. #214 y #215 sin mergear. El #221 ya estaba abierto (antes de esta instrucción), con suites 986/986 y 447/447 sobre `15a6ed5`.
 - **HALLAZGO:** #211 y #212 figuran MERGED, pero en sus bases apiladas (`feature/126-candidatos-vinculacion` ← #211, `2a6d82a`; `feature/127-vincular` ← #212, `3ca2e53`), no en develop. `fde4dcf` y `323e32f` no son ancestros de `origin/develop` (`97b7ed8`). Develop no tiene la 054a, la 054b ni el re-scaffold del 17. Avisado a Santi. Plan: merge de develop en `feature/127-vincular` y PR `feature/127-vincular → develop`. El bloque del 17 en la real espera a ese merge.
 - **`feature/127-vincular`:** merge de develop → `6b8886f`. Conflicto en `FacturaCompraRepositorio.cs`: la copia del proveedor (054b) y el costo previo (#209). Van los dos. Compila. Sin push todavía: falta la suite.
@@ -1049,3 +1049,13 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - 02/12 · Verificador #225 ronda 1 (retomado después del límite de uso; el worktree estaba limpio): NO APTO. Sobrevivieron M13 (la ficha proponía 21 en vez de la del artículo), M17 (el error de la lista de alícuotas), M6 (la línea resuelta después no quedaba para revisar) y M8 (una alícuota no configurada se perdía del desplegable). `fabc340`: specs; cada mutación da 1 FAILED. Frontend completo sobre `fabc340`: `TOTAL: 438 SUCCESS`. El backend no cambió desde `269d8cc` (992/992). Verificador ronda 2 acotado a `fabc340`.
 - 02/12 · Verificador #225 ronda 2: APTO en `fabc340`, pero quedó viva fuera de alcance la mutación de `errorAlicuota.set(null)` en cambiarAlicuota (código del PR, alcanzable). Spec extendido: al reintentar se va el error; rojo contra la mutación (1 FAILED), articulos 27/27. Commit `b46d886`. Frontend completo: `TOTAL: 438 SUCCESS`. Verificador ronda 3 acotado a `b46d886`.
 - 02/12 · #225: verificador ronda 3 APTO (`b46d886`). Cuerpo del PR y ESTADO actualizados. La pila de la 058 está completa y APTO: #223 → #224 → #225.
+- 02/12 · Cierre de los tres bloques del 01/12. La cola del 30/11 está terminada.
+  - Quedan abiertos:
+    - mergear, en el orden del mensaje final: #222, #214, #221, #215, #216, #223, #224 y #225;
+    - el #217 se cierra o se mergea: su código ya está en develop;
+    - aplicar los scripts 15 y 17 en `lacentral` (la base real) con backup, ANTES de desplegar;
+    - borrar 3 esquemas `pr110_test_*` huérfanos de `lacentral_test`;
+    - el GRANT de `nota_credito_compra_detalle` en `lacentral_demo`;
+    - la pregunta de la «factura más reciente» del #224;
+    - recorrer el guion de Sergio en `lacentral_demo`.
+  - Deuda: C7-07, C7-08, la validación de `Iva:Alicuotas` y el alta de artículo con la alícuota en NULL.
