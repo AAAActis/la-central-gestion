@@ -1148,3 +1148,4 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
   - El issue de la factura A de Fazio: sin abrir.
   - Los esquemas huérfanos de `lacentral_santi` en `lacentral_test` (`demo_ensayo_c3` y tres `pr110_test_*`), según los registros anteriores; no se volvió a consultar la base.
   - La fecha del recorrido: 30/11, a confirmar por Javi.
+- 02/12 · **#226:** suite sobre `36e2286`: backend 1036/1036, FE 443/443. Ronda 1 del verificador: NO APTO, sobrevivían M2 y M3 (el desempate por Id no tenía test). Test `6a21d14` con dos facturas del mismo día: pasa sin mutación y da rojo con M2 y M3 («Expected: 21 / Actual: 10,50»).
