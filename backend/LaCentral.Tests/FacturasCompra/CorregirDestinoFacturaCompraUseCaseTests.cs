@@ -49,8 +49,9 @@ public class CorregirDestinoFacturaCompraUseCaseTests
         _notas.Setup(n => n.ObtenerVigentesDeFacturaAsync(It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync([]);
     }
 
-    private static LineaParaCorregirDestino Linea(int articulo, short sucursal, decimal cantidad, decimal precio = 100m, decimal descuento = 0m) =>
-        new(articulo, sucursal, cantidad, precio, descuento, 0m, 0m, 0m);
+    private static LineaParaCorregirDestino Linea(int articulo, short sucursal, decimal cantidad, decimal precio = 100m, decimal descuento = 0m,
+            decimal descuento2 = 0m, decimal descuento3 = 0m, decimal descuento4 = 0m) =>
+        new(articulo, sucursal, cantidad, precio, descuento, descuento2, descuento3, descuento4);
 
     private CorregirDestinoFacturaCompraUseCase Caso() =>
         new(_facturas.Object, _articulos.Object, _unidad.Object, _contexto.Object, _notas.Object);
@@ -108,11 +109,15 @@ public class CorregirDestinoFacturaCompraUseCaseTests
     }
 
     [Theory]
-    [InlineData(120, 0)]   // otro precio
-    [InlineData(100, 10)]  // otro descuento
-    public async Task CA001_ConElMismoArticuloEnLaSucursalNuevaConOtrasCondiciones_EsConflicto_YNoCambiaNada(int precio, int descuento)
+    [InlineData(120, 0, 0, 0, 0)]   // otro precio
+    [InlineData(100, 10, 0, 0, 0)]  // otro descuento
+    [InlineData(100, 0, 5, 0, 0)]   // otro segundo descuento
+    [InlineData(100, 0, 0, 5, 0)]   // otro tercer descuento
+    [InlineData(100, 0, 0, 0, 5)]   // otro cuarto descuento
+    public async Task CA001_ConElMismoArticuloEnLaSucursalNuevaConOtrasCondiciones_EsConflicto_YNoCambiaNada(
+        int precio, int descuento, int descuento2, int descuento3, int descuento4)
     {
-        _lineas = [Linea(100, Fragueiro, 5m), Linea(100, SanVicente, 3m, precio, descuento)];
+        _lineas = [Linea(100, Fragueiro, 5m), Linea(100, SanVicente, 3m, precio, descuento, descuento2, descuento3, descuento4)];
 
         AssertFallo(await Caso().EjecutarAsync(Activa, Toda(SanVicente)), TipoError.Conflicto);
     }
