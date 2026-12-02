@@ -351,6 +351,15 @@ describe('App · menú desplegable (pantallas angostas)', () => {
     expect(document.activeElement).toBe(raiz().querySelector('main h1'));
   });
 
+  it('con el panel cerrado (escritorio), un clic en un enlace del menú no mueve el foco al título', async () => {
+    panel().close();
+    enlace(fixture, 'Clientes')!.click();
+    await fixture.whenStable();
+    await esperar();
+    expect(TestBed.inject(Router).url).toBe('/clientes');
+    expect(document.activeElement).not.toBe(raiz().querySelector('main h1'));
+  });
+
   it('al pasar a escritorio se cierra y deja de ser un diálogo', async () => {
     ancho.cambiar(true);
     await fixture.whenStable();
