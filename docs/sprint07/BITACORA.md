@@ -1316,6 +1316,8 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 2. Suite de frontend una vez sobre el merge y `ng build`.
 3. `ESTADO` y bitácora, push sin force y nota en el PR.
 
-**Estado:** en curso
+**Estado:** terminada
 - 02/12 · `origin/develop` está en `b0a570b`, más adelante que lo visto en el aviso. Conflictos de texto solo en `docs/sprint07/ESTADO.md` y `BITACORA.md`: se conservan los dos bloques. El código se combinó solo.
 - 02/12 · Según el #229, `develop` no compila en backend desde el #223; esta rama no toca backend y acá no se compila.
+- 02/12 · Merge `01b1d2e`; suite de frontend: `TOTAL: 1 FAILED, 467 SUCCESS` (app.spec, «cada módulo del menú lleva su ícono»: Vincular catálogo y Comparador de precios sin ícono). Arreglo `db9cc4d`; filtrado `TOTAL: 36 SUCCESS`; completa sobre `db9cc4d`: `TOTAL: 468 SUCCESS`; `ng build` 523,71 kB contra 500 kB.
+- Quedó abierto: `db9cc4d` sin `verificador-tdd`; revisión visual de las pantallas nuevas con el diseño; review y merge.
