@@ -2117,3 +2117,6 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 
 **Estado:** en curso
 - 03/12 · `git fetch`: `origin/develop` sin commits nuevos. Issue #230 creado. Commits sin push: front `6579c53`, fecha `436d2ba`; la bitácora y el ESTADO van en `docs/sprint07-cierre-recorrido`. No quedan cambios solo en stash.
+- 03/12 · Obs. 5: tests discriminan. Sin la propuesta: `TOTAL: 5 FAILED, 34 SUCCESS` (incluye «propone B y precarga 99»); con el código de `develop`: `TOTAL: 3 FAILED, 36 SUCCESS` (los dos de no pisar/no borrar y el de cambiar de proveedor); restaurado: 39 SUCCESS. Obs. 3: todos los selectores nuevos de las flechas empiezan en `table.lineas.compra`, clase que solo lleva la tabla de factura de compra.
+
+**BLOQUEADO EN:** que Javi inicie sesión en `localhost:4200` para ver el rechazo en el registro real (obs. 6).
