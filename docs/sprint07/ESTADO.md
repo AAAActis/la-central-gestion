@@ -47,10 +47,10 @@ Lo pidió Santi el 25/11/2026, para que cada uno (y su Claude) sepa qué es suyo
 | #20 | 033 · HU-CMP-04 · vista Venta | 3 | C1 | Pendiente |
 | #35 | 034 · HU-CMP-05 · redirección al sitio del proveedor | 1 | — | Pendiente |
 | #52 | 050 · HU-UI-12 · pantalla del comparador | 8 | 031; su CA-004, C1 | Pendiente. No se parte (D-PL-03) |
-| #34 | 027 · HU-FCO-03 · modificación acotada de factura de compra | ~~2~~ **5** (reestimada el 29/11) | — | **Destrabada el 29/11** (P7-01 respondida, D-S7-26). En curso en `feature/034-corregir-destino` |
+| #34 | 027 · HU-FCO-03 · modificación acotada de factura de compra | ~~2~~ **5** (reestimada el 29/11) | — | **Destrabada el 29/11** (P7-01 respondida, D-S7-26). PR #216 → develop, **APTO** (verificador ronda 5, auditor ronda 2), suite 992/992 sobre `0704d92` |
 | #9 (y #23) | 028 · HU-FCO-04 CA-002 y 016 · HU-ART-06 CA-004 · costo al anular (D-S7-03) | 3 | Script 13 | 028 v1.2 y 016 v1.1. #9 y #23 siguen abiertas hasta este cambio |
 | #195 | D-S7-04 · anulación con un administrador (028 CA-006 y CA-007, 057 CA-012) | 2 | Script 13 | 028 v1.2 y 057 v1.3 |
-| #194 | 058 · HU-FCO-08 · IVA por alícuota en la factura de compra y la nota de crédito (D-S7-02) | 8 | Script 15 y una pregunta a Sergio (abajo) | Proforma v1.0 |
+| #194 | 058 · HU-FCO-08 · IVA por alícuota en la factura de compra y la nota de crédito (D-S7-02) | 8 | Script 15 | 058a: PR #223 → develop, **APTO** (verificador ronda 3, auditor), suite 978/978 sobre `02d92f6`. 058b y 058c en curso. **El 15 va en `lacentral` antes del despliegue.** |
 
 **69 SP** (los 56 del plan + 3 + 2 + 8). Contra unos 34 por sprint: **el sprint se estira, no se recorta** (§1 de
 `CLAUDE.md`, D-PL-01). Los SP de la 053, la 054, la 058 y de los cambios de D-S7-03 y D-S7-04 son estimación.
@@ -65,7 +65,7 @@ Lo pidió Santi el 25/11/2026, para que cada uno (y su Claude) sepa qué es suyo
 | C6 · medición sobre 50 artículos | 053 | Con los primeros scrapes de Santi |
 | ~~C1 · modalidad L2 y retiro de Tarjeta3/6~~ | 032, 033 y el CA-004 de la 050 | **Cerrada el 29/11/2026 por la D-S7-23:** la vista Venta usa la modalidad Lista, sin script. Antes: **Propuesta (para el equipo):** no va en el 12. El plan la ponía junto con C2, pero C2 destraba los scrapes y no tiene que esperar el cambio de modalidades, que además toca código de precios. Script propio cuando arranquen la 032 y la 033 |
 | E13 · script 13 (costo previo por línea, D-S7-03; anulación sin doble certificación, D-S7-04) | #9, #23, #195 | Escrito y ensayado (25/11/2026) en `feature/s7-script-13`: `13: TODO OK.` en un esquema descartable de `lacentral_test` (borrado después), idempotente, con una guarda nueva (corta si hay facturas anuladas sin quién las anuló). 11 pruebas PostgreSQL (`Script13PostgreSqlTests`) que corren el archivo tal cual. **Lo aplica Santi** en test, demo y la real (con backup); el bloque fish está en `docs/sprint07/BITACORA.md`. Después: re-scaffold en PR aparte |
-| E15 · script 15 (alícuotas, D-S7-02) | #194 | Pendiente de escribir; espera la pregunta P7-02 a Sergio |
+| E15 · script 15 (alícuotas, D-S7-02) | #194 | **Destrabada el 30/11 (P7-02, D-S7-27).** La escribe Santi (D-S7-28) |
 | E14 · script 14 (vencimiento de facturas por proveedor, Fix F) | #197 | Mergeado a `develop` (`54569b8`, 25/11/2026), antes que el #200, que quedó con conflicto en la bitácora y se resolvió con merge (`4300cd5`). Aplicado por Santi (25/11) en `lacentral_test`, `lacentral_demo` y `lacentral`, con «14: TODO OK.» en las tres (backup de la real antes, en `~/dev/TESIS/backups/lacentral-antes-14.dump`). Re-scaffold en `chore/rescaffold-14` (`99d6320`): solo `VencimientoModo` y `VencimientoDias` en `Proveedor` y su configuración. Era el «12» del #197, renumerado el 24/11/2026 (decisión de Santi: el 12 es C2) |
 
 **Por qué tres scripts (12, 13 y 15) y no uno:** (el 14 es el Fix F del #197, otro tema) el 12 solo crea tablas nuevas y destraba a Santi hoy; no espera a
@@ -90,11 +90,14 @@ decidido. El número 06, reservado para C2 desde el Sprint 4, queda sin usar.
 | D-S7-10 | **Vencidos fuera:** las filas con `vencido = true` no aparecen ni en el comparador ni como candidatos. | Santi, 25/11/2026 | 030, 050, 053 |
 | D-S7-11 | **C6 postergada:** la 053 se construye con el umbral de parecido configurable en 0,3 (el valor por defecto de pg_trgm). Se mide cuando el scrape corra contra la base real (artículos reales y catálogo juntos). La prueba manual del entregable va sobre la demo: los vínculos que hagan falta se cargan por la pantalla o con una siembra de la demo, nunca en `lacentral`. | Santi, 25/11/2026 | 053; C6 sigue abierta |
 | D-S7-12 | **Factura sin CUIT** (decisión de negocio de Javi): «una factura sin CUIT es remito o presupuesto: compra en negro». Para el Fix E2 queda sugerido usar `proveedor.cuit_simulado`: la única coincidencia por nombre con `cuit_simulado = true`, marcada «Revisar». Lo decide e implementa Javi. | Javi, 25/11/2026 | Fix E2 (Javi). Los números D-S7-06 a D-S7-11 los usan las ramas de Santi todavía sin mergear (#202 y la del 16) |
+| D-S7-20 | **Comparador fuera de la pila del 16, en dos PR.** El comparador no usa las columnas del 16 (cruza `articulo_codigo_alternativo` con `proveedor_articulo` por (`proveedor_id`, `codigo`), que ya existen desde el 12), así que sale desde `develop` y no espera al 16. PR 1, `feature/030-comparador-api`: el endpoint y su caso de uso (030, con los CA de la 032 y la 034 que sirve el mismo endpoint). PR 2, `feature/050-comparador-pantalla`, apilado sobre el 1: la pantalla (050, con la vista Venta de la 033) y la cobertura de la 031. Partir el endpoint por HU daría PR que no se prueban solos. Las reglas que aplica (D-S7-06, D-S7-09, D-S7-10, D-S7-16) están en el ESTADO de `feature/127-vinculacion-esquema`; entran a `develop` con el PR del 16. | Asistente, 27/11/2026 (D-S7-13) | 030, 032, 033, 034, 050 |
 | D-S7-13 | **Las decisiones técnicas las toma el asistente** (esquema, índices, tipos, nombres, número de script, pantallas, valores por defecto configurables) y se registran acá con fecha. Se para solo por una regla de negocio que falta, por datos reales de `lacentral` o por CA contradictorios. Las preguntas de negocio se juntan al final de cada HU. | Santi, 25/11/2026 | Forma de trabajo |
 | D-S7-14 | **Sin función de normalización en el 16:** la vinculación automática es igualdad exacta por `(proveedor_id, codigo)`, con el código normalizado como lo guarda la ficha (`NormalizacionArticulo`: sin espacios en los extremos y en mayúsculas). La cubre `codigo_alt_proveedor_codigo_unico`. Si los candidatos por número original de la 053 necesitan un índice, va en el script de la 053. | Asistente, 25/11/2026 (decisión técnica, D-S7-13) | 053, 054 |
 | D-S7-15 | **053 · cómo se busca.** Exacta: la clave en mayúsculas, sin acentos y solo con letras y dígitos («GN/100» = «gn 100»), contra código, número original, código de barras y nombre; la misma regla en C# (`NormalizacionCatalogo.Clave`) y en SQL. Aproximada: `similarity()` de pg_trgm contra nombre y número original, el máximo entre los textos buscados (CA5: el del artículo y el de sus filas vinculadas); umbral en `Catalogo:UmbralParecido` (0,3), hasta 50 filas. Fuera: proveedor de baja (CA3) y vencidos (D-S7-10). | Asistente, 26/11/2026 (D-S7-13) | 053 |
 | D-S7-16 | **Comparador · detalle.** Ordena por precio neto ascendente; una fila sin neto va al final y dice «No informa precio bonificado» (032 CA-004). La diferencia (032 CA-002) es neto menos el neto más barato. El stock máximo por proveedor (054 CA4) ordena HAY > A_CONFIRMAR > NO_HAY. La vista Venta toma el precio estimado (modalidad Lista) y las existencias de la ficha del artículo, sin endpoint nuevo. | Asistente, 26/11/2026 (D-S7-13) | 030, 032, 033, 050 |
 | D-S7-17 | **054 en dos PR.** 054a: vincular (CA1, CA2, CA3, CA5, CA6, CA10 para vincular), cuando el 16 esté aplicado y re-scaffoldeado. 054b: desvincular, retiro y copia del proveedor y el código en el historial de compras (CA7, CA8, CA9), con un script 17, después de PS-01 y PS-02. | Asistente, 26/11/2026 (D-S7-13) | 054 |
+| D-S7-18 | **054a · vincular.** `POST /api/catalogo/filas/{filaId}/vinculacion` con `{ articuloId }`; el usuario sale de la sesión. El código se guarda como la ficha (`NormalizacionArticulo.Codigo`), para que la vinculación automática por igualdad lo encuentre. Ya vinculado al mismo artículo: éxito sin escribir. Vinculado a otro: 409 con el código interno y el nombre de ese artículo, sin cambiar nada (CA6; corregir es desvincular, en la 054b). La carrera la decide `codigo_alt_proveedor_codigo_unico` (`ON CONFLICT DO NOTHING`) y responde igual. Fila vencida, proveedor o artículo de baja: 400. El repositorio es SQL, así no espera el re-scaffold del 16. El CA5 (alta y vínculo en una operación) va en la 054a, después de correr lo demás contra la base. | Asistente, 26/11/2026 (D-S7-13) | 054 |
+| D-S7-19 | **Ficha con dos códigos del mismo proveedor (deuda para el PR del re-scaffold del 16).** Con la 054a un artículo puede tener dos códigos del mismo proveedor, y hoy `ArticuloRepositorio.RetirarCodigoAsync(id, proveedorId)` borra **todos** los de ese proveedor: retirar uno desde la ficha (HU-ART-03) se lleva los dos. Va en el PR del re-scaffold: el retiro identifica el código por (`proveedor_id`, `codigo`), con su prueba en rojo por ese camino. Además, `ObtenerConflictosCodigoAsync` del alta y la modificación sigue siendo global; con el 16 pasa a ser por proveedor. Ninguna de las dos se puede dar antes de que se aplique el 16: hasta entonces, `un_codigo_por_proveedor` impide el segundo código. | Asistente, 26/11/2026 (D-S7-13) | 16, HU-ART-03 |
 
 ### Catálogo de los 4 proveedores en `lacentral_demo` · 27/11/2026
 
@@ -153,7 +156,7 @@ diga:
 
 Con (a), corregir mueve stock entre sucursales: la 027 hay que reestimarla (hoy 2 SP).
 
-### P7-02 · 058 · nota de crédito por bonificación con dos alícuotas · 23/11/2026 · abierta
+### P7-02 · 058 · nota de crédito por bonificación con dos alícuotas · 23/11/2026 · **cerrada el 30/11/2026** (ver D-S7-27)
 
 La nota de crédito guarda un solo importe neto, sin precios por línea (la de devolución tiene artículos y cantidades,
 no importes). «Hereda la alícuota de la línea de la factura original» se resuelve en una devolución, pero no en una
@@ -351,6 +354,119 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **03/12 · #220:** develop (`9adc67a`) traído con merge; build sin errores y PDF/Fazio 162/162.
+
+- **02/12 · Estado de la cola:**
+  - En develop: #221 y #229. **develop compila.**
+  - Listo para mergear: **#216**.
+  - Para review de Javi: #224 y #225.
+  - #219 aprobado: los íconos están; develop + #219 da FE 468/468; bundle 523,71 kB contra 500.
+  - #220 aprobado desde antes.
+  - APTO, esperando su base:
+    - #226 (D-S7-33), sobre el #224;
+    - #227 (Fazio A), sobre el #224 + #220;
+    - #228 (alícuota al juntar), sobre el #225 + #216.
+  - Cuando entre el #219: traer develop al #216 o al #225, con la resolución ya hecha en `feature/034-adapta-219` y `feature/194-pantallas-adapta-219`.
+
+- **02/12 · Scripts en la real (`lacentral`):** el 13, el 16, el 17 y el 15 están aplicados (Santi, 02/12/2026, con backup antes). Ya no quedan scripts del Sprint 7 por aplicar en la real.
+- **02/12 · Review de Javi:**
+  - #221 y #216, aprobados.
+  - #229 (develop roto tras el #223), prioridad.
+  - #224 retargeteado a develop y con develop adentro (`5eaf2d1`). #225 sigue sobre el #224 (`7fee3ce`).
+  - Nit del #216: el summary de CorregirDestino, acomodado.
+
+- **02/12 · develop no compila desde el merge del #223** (`b0a570b`, entró `8a4b17f` sin el arreglo `7f85f80`). El arreglo es el **#229**: mergearlo antes que cualquier otro.
+- **02/12 · Cierre en código del Sprint 7 (en curso):**
+  - #216 con 054b: no junta líneas con distinto código del proveedor. Suite sobre `2844044`: backend 1039/1039, FE 450/450.
+  - Ramas nuevas, sin PR todavía:
+    - `feature/194-alicuota-devolucion` (D-S7-33), sobre la 058b.
+    - `feature/194-fazio-a-alicuota`, sobre la 058b + #220.
+    - `feature/034-058-alicuota-junta`, sobre la 058c + 027.
+    - `feature/034-adapta-219` y `feature/194-pantallas-adapta-219`, preparadas contra el #219 actual.
+  - **Permiso de la demo:** la app usa `lacentral_santi`, que no tiene permisos sobre las tablas del script 11 (ni las del 12). GRANT mínimo, como `lacentral`, **solo en `lacentral_demo`**:
+    ```sql
+    GRANT SELECT, INSERT, UPDATE ON nota_credito_compra TO lacentral_santi;
+    GRANT SELECT, INSERT ON nota_credito_compra_factura, nota_credito_compra_detalle TO lacentral_santi;
+    -- solo si se muestra el comparador en la demo:
+    GRANT SELECT ON proveedor_articulo, scrape_corrida TO lacentral_santi;
+    ```
+
+### 30/11/2026 · el 17 en test, P7-02 respondida y reparto de la 058
+
+- **El 17 está aplicado en `lacentral_test`** («17: TODO OK.», Santi, 30/11/2026). Ya estaba en demo desde el 29/11. A la real va cuando se mergee el #212.
+- **P7-02 cerrada (D-S7-27, 30/11/2026).** Respuesta de Sergio: «Si la nota de crédito es por una devolución va a tener el mismo IVA y las mismas retenciones que tenía en la factura; si es un descuento o una bonificación, el IVA es del 21 % siempre.» «Retenciones» son las percepciones de la factura (D8).
+  - **Devolución:** cada línea hereda la alícuota de la línea de la factura, y las percepciones son las de la factura.
+  - **Bonificación o descuento:** el IVA es siempre del 21 %.
+  - **La E15 (script 15) queda destrabada.**
+- **D-S7-28 · reparto (Santi, 30/11/2026):** la 058 (#194) y el script 15 pasan de Javi a Santi y su asistente. Santi le avisa a Javi.
+- **Repuesto del guion para Sergio:** la correa Poly-V 6PK1200, LC-000017. Está en los cuatro catálogos de la demo:
+  - Expoyer: F000KR9838 (Bosch)
+  - Autocor: 448V483 (Dayco)
+  - Fazio: DEXPV06PK1200 (DEX)
+  - ETMAN: 6PK1200 (SKF)
+
+### 30/11/2026 · novedades de Santi
+
+- **#207 y #208:** los aprobó y mergeó Javi a propósito (29/11). No se revierte nada.
+  - **#207 es re-scaffold puro: no lleva verificadores**, igual que el #201.
+  - **#208 tiene lógica.** Después de los verificadores de las pilas van `verificador-tdd` y `auditor-persistencia`, acotados a los commits del #208 que no son re-scaffold, con la suite de una pila cuya punta lo contenga. Si da NO APTO, el arreglo va en un PR nuevo desde `develop`.
+- **Base real:** el 13 y el 16 están aplicados en `lacentral`, con backup antes (`~/dev/TESIS/backups/lacentral-antes-13-16.dump`), los dos con «TODO OK.». El 17 va a la real cuando se mergee el #212.
+- **#206:** mergeado en `develop` (`7d908f2`), con «Accept both» en BITACORA y ESTADO. Revisado el 30/11: no quedan marcadores ni encabezados duplicados. Los bloques del 26 y el 27/11 quedaron al final, sin orden cronológico.
+- **#217 (nuevo):** solo pruebas. Desde el #208, `develop` daba rojo en 2 pruebas del alta que esperaban la unicidad global (D-S7-06). Se mergeó en la base de cada pila.
+- **Javi aprobó todos los PR, pero no se mergea nada sin APTO.** El orden:
+  1. suites de las pilas C y B;
+  2. aviso «test libre» a Santi;
+  3. Santi aplica el 17 en `lacentral_test`;
+  4. verificadores, de a uno;
+  5. terminar el #212;
+  6. lista de merges en orden.
+
+### 30/11/2026 · retomo tras el corte
+
+- `develop` trae **#207 y #208 mergeados** (Santi, 29/11, 19:42 y 19:44). El **#206 sigue OPEN**. Las tres pilas tienen `develop` mergeado (sin rebase). #209 y #210 tienen base `develop`.
+- Las suites de las pilas C y B del 29/11 se cortaron sin resumen. Se corren de nuevo sobre las puntas nuevas: C `d7677f7` y B `d429ccc`.
+- **027 (#34):** #216 → develop, **listo para mergear** (02/12). Tiene verificador APTO (ronda 5), auditor APTO (ronda 2), suite 992/992 sobre `0704d92` y FE 432/432. Sin script 18. Cuando se junte con la 058, `MismasCondiciones` tiene que comparar también `alicuota_iva`.
+  - Unitarias 610/610 y frontend 427/427.
+  - `CorregirDestinoFacturaCompraApiPostgreSqlTests` (11) está escrita y **falta correrla**.
+- Después de las suites de C y B: frenar, avisar «test libre» a Santi, esperar el 17 en `lacentral_test` y recién ahí seguir con los verificadores y el #212.
+- **02/12 · 058a #223:** listo para mergear. Deuda que dejó el auditor:
+  - C7-09: `Iva:Alicuotas` no se valida (un valor fuera de 0..100 da 23514, un 500);
+  - el alta de artículo deja `alicuota_iva` en NULL, que se lee al 21 %;
+  - `lacentral_santi` no tiene SELECT sobre `nota_credito_compra_detalle` en `lacentral_demo` (42501).
+- **#217:** su commit de código `c7a9a99` ya está en develop, así que solo le agrega docs; se puede cerrar o mergear.
+
+### 30/11/2026 · cierre del código del Sprint 7 (en curso)
+
+- **D-S7-30 · decisión técnica (30/11/2026, D-S7-13):**
+  - El comparador también tiene que excluir los códigos retirados (D-S7-25). Ese filtro va en un PR propio, `fix/comparador-retirados`, sobre el #212 y el #214.
+  - **Por qué no va en el #213:** el #213 no tiene el re-scaffold del 17.
+  - **Merge:** después de los dos.
+- **D-S7-31 · decisión técnica (30/11/2026, D-S7-13), 058:**
+  - **Una línea sin alícuota va al 21 %** (D-S7-29). La pantalla y la lectura del PDF proponen la alícuota del artículo (CA-003), y el servidor no la busca.
+  - **Cambio de alícuota del artículo:** tiene su propio endpoint, `PUT /api/articulos/{id}/alicuota-iva`. Lo pueden usar ADMINISTRADOR y OPERADOR, porque es un dato común.
+  - **Lista de alícuotas:** `GET /api/iva/alicuotas`, que la lee de la configuración `Iva:Alicuotas`. Si la configuración no la trae, son 21 y 10,5.
+  - **La 058 va en tres PR:**
+    - 058a: artículo, factura y totales.
+    - 058b: nota de crédito y PDF.
+    - 058c: pantallas.
+
+### 30/11/2026 · script 15 y D-S7-29
+
+- **D-S7-29 · decisión técnica (30/11/2026, D-S7-13):**
+  - **Dónde se guarda:** la alícuota de IVA es una columna `alicuota_iva NUMERIC(5,2)` en `articulo`, `factura_compra_detalle` y `nota_credito_compra_detalle`. Admite NULL, con CHECK 0..100, y lo que ya existía queda en 21 %.
+  - **NULL** es «sin dato» y se lee como 21 %. **0** es exento.
+  - **Sin tabla catálogo:** el fixture de pruebas aborta si `public` tiene una tabla que el modelo no conoce, y una tabla nueva dejaría sin pruebas PostgreSQL a todas las ramas sin el re-scaffold del 15.
+  - **Lista de alícuotas:** sale de la configuración `Iva:Alicuotas`, así que una nueva no cambia código (058 CA-001).
+  - Se aparta de la nota de la proforma de la 058, que proponía un catálogo.
+- **Script 15:** escrito, probado (`Script15PostgreSql` 9/9) y ensayado en `feature/194-script-15`. Lo aplica Santi en test y en demo.
+- **El 15 está aplicado en `lacentral_test` y en `lacentral_demo`** («15: TODO OK.», Santi, 30/11/2026). **D-S7-29 aprobada** (Santi, 30/11/2026). El 15 y el 17 van a la real cuando se mergeen sus PR, con backup.
+**01/12/2026 · recorrido de DoD 10 de #204 y #205 (hecho por Javi el 30/11; reportado, sin captura; el asistente no vio la pantalla).**
+- Es posterior al merge: #204 (`1176af0`) y #205 (`80ede7a`) entraron el 27/11.
+- Sobre `fab2773` (rama local, sin push): `767fe2d` y `950916b` sobre `develop` `bda2692`. **No se repitió sobre el `develop` actual**, y la demo ya tenía aplicados scripts posteriores a esa base (13 y 16, `b339557`; 17, `62ff2a1`).
+- **Demo, que es compartida:** `marcar_en_negro_demo.sql` aplicado por Javi por DBeaver el 30/11. Solo `DEMO-07` queda en negro. Por lectura, volver a correrlo no cambia filas.
+- **#204, tres PDF:** presupuesto de Fazio → `DEMO-07` con «Revisar»; ETMAN → sin proveedor (esperado: `DEMO-06` no tiene CUIT en la demo; va en el script de demo aparte); factura A de Fazio → formato no reconocido (hallazgo ya declarado).
+- **#205, nota de crédito de proveedor, compras registradas y notas de crédito registradas:** todo bien. **No registrado:** el código de artículo usado en la nota de crédito, y si Expoyer mostró facturas o el aviso de que no tiene. **Sin verificar:** Firefox y Safari.
+- **Sin verificar:** los importes contra los PDF; los datos de `lacentral`. **Sin hacer:** el script de demo aparte (ETMAN y Fazio blanco).
 ### 01/12/2026 · lector de la factura A de Fazio (D-S7-32): verificadores APTO, PR listo para review
 
 - **Hecho** (rama `fix/fco-factura-a-fazio`, desde `7d908f2`): `fcbdb30` (pruebas en rojo) y `680da80` (`LeerFazioFacturaA` en `LayoutsPdf.cs`), `db43853` (más pruebas) y `caf28c4` (limpieza). Cierra el hallazgo «no hay layout para la factura A de Fazio» del 27/11. Sin cambios de esquema, de caso de uso ni de pantalla. **PR en borrador** contra `develop` desde esa rama (Javi autorizó push y PR el 01/12), sin merge.
@@ -436,7 +552,7 @@ La 032 y la 033 siguen esperando la compuerta C1 (L2 todavía no existe en el es
 - **#201 (re-scaffold del 14) sigue abierto:** no se toca `Proveedor` hasta que entre. Fix E2 y Fix F.3–F.5 son de Javi; los workflows de n8n y el scrape, de Santi (fuera del repo).
 - **Script 13** en `feature/s7-script-13`: ensayado, con pruebas, en PR (ver la fila E13). Espera que Santi lo aplique en las tres bases; después, re-scaffold en PR aparte, y recién ahí la 028 y la 016 (D-S7-03) y el #195 (D-S7-04) en código.
 - **Sigue:** la 053 y la 054 (vinculación automática por código, después candidatos por pg_trgm). La 054 tiene el CA3 contra la D2 sin decidir: se pregunta antes de construirla.
-**27/11/2026 · Fix «Enter sobre un código exacto lo elige» (Javi): PR #205 abierto contra `develop`, esperando revisión de Santi. Tarea terminada de este lado.**
+**27/11/2026 · Fix «Enter sobre un código exacto lo elige» (Javi): PR #205 abierto contra `develop`, esperando revisión de Santi. Tarea terminada de este lado.** *(Mergeado el 27/11, `80ede7a`; ver el bloque del 01/12.)*
 - Rama `fix/enter-codigo-exacto` (merges de `develop`: `de068fd` y `5be5732`; al día con `bda2692`). Solo frontend, sin backend ni esquema. Bitácora: `docs/sprint06/BITACORA.md`, bloque del 25/11.
 - Commits: `cca1741` (la regla pasa a `compartido/`, sin cambio de comportamiento; su spec es de caracterización), `591a4d4` (specs en rojo) y `0676f4f` (Enter elige en la NCA, compras registradas y notas registradas); `7708097` (rojo) y `59f21ba` (la NCA no agrega dos veces un artículo sin origen).
 - Sobre `59f21ba` (26/11): suite de frontend `TOTAL: 408 SUCCESS`, solo Chromium; `ng build` sin advertencias; las dos pruebas de backend del orden «exacto primero», contra `lacentral_test`: 2/2 (no es la suite de backend).
@@ -446,14 +562,14 @@ La 032 y la 033 siguen esperando la compuerta C1 (L2 todavía no existe en el es
 - **Anterior a este fix:** la NCA no tiene botón para reintentar las facturas (se reintenta con «Cambiar»); en la factura de compra un segundo Enter vuelve a proponer el comprobante habitual.
 - **Para el cuerpo del PR, comportamiento que cambia aparte del Enter** (confirmado por Javi, 26/11): en la NCA el clic tampoco agrega dos veces un artículo mientras la primera línea no tiene origen.
 - **A confirmar (sin implementar):** normalizar los códigos de proveedor a 5 dígitos; control de repetido al **cambiar el origen** de una línea en la NCA.
-- **Sin verificar:** el recorrido en el navegador (no figura en la bitácora).
-- **Abierto:** revisión de Santi del #205, sin merge de este lado (`auditor-persistencia` no aplica); el recorrido de DoD 10 en el navegador contra `lacentral_demo`; el conflicto en este archivo entre #204 y #205, que se resuelve mergeando `develop` en la rama que entre segunda y conservando los dos bloques.
-**27/11/2026 · Fix E2: PR #204 abierto, esperando revisión de Santi. Cerrado de nuestro lado.**
+- **Sin verificar:** el recorrido en el navegador (no figura en la bitácora). **Hecho el 30/11.**
+- **Abierto:** revisión de Santi del #205, sin merge de este lado (`auditor-persistencia` no aplica); el recorrido de DoD 10 en el navegador contra `lacentral_demo`; el conflicto en este archivo entre #204 y #205, que se resuelve mergeando `develop` en la rama que entre segunda y conservando los dos bloques. *(Cerrado: #204 y #205 mergeados el 27/11; recorrido hecho el 30/11.)*
+**27/11/2026 · Fix E2: PR #204 abierto, esperando revisión de Santi. Cerrado de nuestro lado.** *(Mergeado el 27/11, `1176af0`; ver el bloque del 01/12.)*
 - **PR #204** (`fix/proveedor-razon-social-exacta` → `develop`), abierto el 27/11, sin merge. Código en `2d008a0`, script de demo en `782a871` y después solo documentación. Verificadores dados por válidos por Javi (detalle en «Fix E2 · implementado según la D-S7-12»).
 - **Suite completa sobre `ec3d0ee`** (27/11, 10:35–10:53, pedida por Javi): `Correctas! - Con error:     0, Superado:   864, Omitido:     0, Total:   864, Duración: 17 m 38 s`. Build limpio 0/0; 0 conexiones de otros roles en las muestras de antes y durante.
 - **Deuda:**
-  - `marcar_en_negro_demo.sql` sin aplicar (lo aplica Javi o Santi).
-  - Recorrido de DoD 10 con PDF reales contra `lacentral_demo`, pendiente.
+  - `marcar_en_negro_demo.sql` sin aplicar (lo aplica Javi o Santi). **Aplicado el 30/11.**
+  - Recorrido de DoD 10 con PDF reales contra `lacentral_demo`, pendiente. **Hecho el 30/11.**
   - Issue de la factura A de Fazio sin abrir (lo decide Javi).
   - Alta en negro: la app no puede dar de alta ni marcar un proveedor en negro.
 - El nombre del titular de «cuenta y orden» y los CUIT no entran al repo.
@@ -501,9 +617,9 @@ La 032 y la 033 siguen esperando la compuerta C1 (L2 todavía no existe en el es
 - **Regla vigente** (`fix/proveedor-razon-social-exacta`, commits `ea6b734`, `8632734` y `00710c0`): elegido a mano > CUIT de un proveedor cargado (un CUIT de proveedor de baja no se reemplaza) > si ningún CUIT del texto pertenece a un proveedor cargado **y el comprobante leído no es A**, el único proveedor ACTIVO con `cuit_simulado = true` cuya razón social contiene el término del layout, siempre «Revisar»; con 0 o 2 o más, nada. Sin cambios de esquema ni de frontend.
 - **«No es A» incluye el tipo no reconocido** (código de ARCA que el lector no traduce): hoy se asigna. A confirmar.
 - **Datos:** los pares blanco/negro de `cuit_simulado` se verificaron **solo en `lacentral_test`** (25/11, solo lectura). **`lacentral` (la real) está sin verificar.**
-- **Demo:** `backend/db/demo/marcar_en_negro_demo.sql` marca **solo a Fazio** (`DEMO-07`) desde `782a871` (cambio de Javi, 26/11/2026: salen Expoyer y ETMAN, este se decide aparte); **sin aplicar** (lo aplica Javi o Santi). Un PDF de ETMAN no asigna proveedor por razón social.
+- **Demo:** `backend/db/demo/marcar_en_negro_demo.sql` marca **solo a Fazio** (`DEMO-07`) desde `782a871` (cambio de Javi, 26/11/2026: salen Expoyer y ETMAN, este se decide aparte); **sin aplicar** (lo aplica Javi o Santi). Un PDF de ETMAN no asigna proveedor por razón social. *(Aplicado el 30/11; ver el bloque del 01/12.)*
 - **Deuda (va también en el cuerpo del PR):** un proveedor en negro no se puede dar de alta ni marcar desde la app: la app no escribe `cuit_simulado` y queda en `false`; hoy se corrige por SQL.
-- **PR #204** abierto el 27/11, esperando revisión de Santi; sin merge. Verificadores corridos: ver abajo.
+- **PR #204** abierto el 27/11, esperando revisión de Santi; sin merge. Verificadores corridos: ver abajo. *(Mergeado el 27/11.)*
 - **Ronda posterior al APTO (26/11/2026):** `f71533e` (prueba de caracterización: `ActualizarAsync` no toca `cuit_simulado`) y `2d008a0` (salen dos cláusulas inalcanzables que ya estaban en `develop`). Suite completa sobre `2d008a0`: `Con error! - Con error:    95, Superado:   769, Omitido:     0, Total:   864, Duración: 1 h 17 m` (89 de Npgsql y 6 «transient failure», #190); reintento de los 95: `Correctas! - Con error:     0, Superado:    95, Omitido:     0, Total:    95`.
 - **Verificadores:** ronda 1, `verificador-tdd` y `auditor-persistencia` APTO. Ronda 2, `verificador-tdd` APTO sobre `f71533e` y `2d008a0`; `auditor-persistencia` sin bloqueantes sobre `782a871`.
 - **Deuda:** el tipo `string` no impide una razón social vacía en un layout nuevo; hay que sumarlo a `CadaLayoutAportaSuRazonSocial`.
@@ -513,7 +629,7 @@ La 032 y la 033 siguen esperando la compuerta C1 (L2 todavía no existe en el es
 - **27/11/2026 · reintento repetido** de los 95, sobre los binarios de `2d008a0` y sin conexiones de otros roles antes ni después: `Correctas! - Con error:     0, Superado:    95, Omitido:     0, Total:    95, Duración: 7 m 42 s`.
 - **27/11/2026 · tres PDF reales por el lector** (`LectorTextoPdf` y `LayoutsPdf`, sin base ni caso de uso completo): presupuesto de Fazio → «Fazio» (texto fijo del layout), tipo B, toma el CUIT del cliente (BOSAC); en `lacentral_demo` ningún proveedor lo tiene (0 de 10, solo lectura). Factura de ETMAN → «ETMAN», tipo A, `descuento4` para revisar. **Factura A de Fazio → ningún layout la reconoce.**
 - **Hallazgo fuera de alcance (no se arregla en este PR):** no hay layout para la factura A de Fazio, solo el del presupuesto. El texto sí se extrae; al escribirlo, el CUIT del proveedor es el primero y el de «cuenta y orden», el último. Issue propuesto, sin abrir: lo decide Javi.
-- **Sin verificar:** si algún proveedor de `lacentral` tiene el CUIT del cliente (BOSAC no tiene que estar cargado como proveedor); si alguna base tiene los CUIT de esos emisores; importes y percepciones contra los PDF; el recorrido de DoD 10 en `lacentral_demo`.
+- **Sin verificar:** si algún proveedor de `lacentral` tiene el CUIT del cliente (BOSAC no tiene que estar cargado como proveedor); si alguna base tiene los CUIT de esos emisores; importes y percepciones contra los PDF; el recorrido de DoD 10 en `lacentral_demo`. *(El recorrido en `lacentral_demo` se hizo el 30/11.)*
 - **Verificación sobre `187ba6a` (26/11/2026):** suite completa `Con error! - Con error:    42, Superado:   821, Omitido:     0, Total:   863, Duración: 1 h 36 m` (los 42, de conexión a la base, #190); reintento filtrado de los 42: 34 superados y 8 fallos; segundo reintento de esos 8: `Correctas! - Con error: 0, Superado: 8, Total: 8`. `dotnet build --no-incremental` en una carpeta de salida limpia: 0 advertencias, 0 errores.
 - **Script de demo (`bb87162`, reemplazado por `782a871`: solo Fazio):** aprobado por Javi; **fuera de la corrida de la suite** (commit posterior, ninguna prueba lo ejecuta) y **sin ejecutar**: lo aplica Javi o Santi. Va así declarado en el cuerpo del PR.
 - **Deuda (script de demo aparte, no va en este PR):** sembrar los gemelos en blanco con CUIT real (Fazio y Expoyer) y ETMAN, según los PDFs de Javi.

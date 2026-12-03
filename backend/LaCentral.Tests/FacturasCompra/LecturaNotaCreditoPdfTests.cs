@@ -59,6 +59,15 @@ public class LecturaNotaCreditoPdfTests
         Assert.Equal(["clase"], leida.ParaRevisar);
     }
 
+    // 058 CA-007: el control del neto usa la alícuota, no un 21 % fijo. Una bonificación va al 21 % (D-S7-27).
+    [Fact]
+    public void Alicuotas_CA007_UnaDevolucionAlDiezComaCinco_ElImporteCierra()
+        => Assert.Equal(["clase"], Leer(PdfSintetico.NotaCreditoExpoyer(clase: "Devoluc", subtotal: "1,000.00", total: "1,105.00")).ParaRevisar);
+
+    [Fact]
+    public void Alicuotas_CA007_UnaBonificacionAlDiezComaCinco_NoCierra_ElImporteQuedaParaRevisar()
+        => Assert.Equal(["importeNeto"], Leer(PdfSintetico.NotaCreditoExpoyer(subtotal: "1,000.00", total: "1,105.00")).ParaRevisar);
+
     [Fact]
     public void Expoyer_SiElTotalNoEsElNetoMasElIva_ElImporteQuedaParaRevisar()
         => Assert.Equal(["importeNeto"], Leer(PdfSintetico.NotaCreditoExpoyer(total: "1,300.00")).ParaRevisar);

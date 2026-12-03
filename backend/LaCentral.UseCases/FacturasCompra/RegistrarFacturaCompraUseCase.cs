@@ -1,3 +1,4 @@
+using LaCentral.UseCases.Iva;
 using LaCentral.UseCases.Articulos;
 using LaCentral.UseCases.Comun;
 using LaCentral.UseCases.Entidades;
@@ -19,14 +20,18 @@ public class RegistrarFacturaCompraUseCase
     private readonly IContextoUsuario _contexto;
     private readonly CalcularPreciosArticuloUseCase _calcularPrecios;
 
+    private readonly AlicuotasIva _alicuotas;
+
     public RegistrarFacturaCompraUseCase(
         IFacturaCompraRepositorio facturas,
         IProveedorRepositorio proveedores,
         IArticuloRepositorio articulos,
         IUnidadDeTrabajo unidadDeTrabajo,
         IContextoUsuario contexto,
-        CalcularPreciosArticuloUseCase calcularPrecios)
+        CalcularPreciosArticuloUseCase calcularPrecios,
+        AlicuotasIva? alicuotas = null)
     {
+        _alicuotas = alicuotas ?? AlicuotasIva.PorDefecto;
         _facturas = facturas;
         _proveedores = proveedores;
         _articulos = articulos;
@@ -99,6 +104,7 @@ public class RegistrarFacturaCompraUseCase
             DesdePdf = request.DesdePdf,
             Lineas = lineas.Select(l => new FacturaCompraDetalle
             {
+                AlicuotaIva = l.AlicuotaIva ?? AlicuotasIva.General,
                 ArticuloId = l.ArticuloId,
                 SucursalId = l.SucursalId,
                 Cantidad = l.Cantidad,
@@ -106,7 +112,8 @@ public class RegistrarFacturaCompraUseCase
                 DescuentoPorcentaje = l.DescuentoPorcentaje,
                 Descuento2Porcentaje = l.Descuento2Porcentaje,
                 Descuento3Porcentaje = l.Descuento3Porcentaje,
-                Descuento4Porcentaje = l.Descuento4Porcentaje
+                Descuento4Porcentaje = l.Descuento4Porcentaje,
+                CodigoProveedor = string.IsNullOrWhiteSpace(l.CodigoProveedor) ? null : NormalizacionArticulo.Codigo(l.CodigoProveedor)
             }).ToList()
         };
 
@@ -137,21 +144,28 @@ public class RegistrarFacturaCompraUseCase
         if (!validacion.IsSuccess)
             return Result<TotalesFacturaCompra>.Failure(validacion.Tipo, validacion.Error);
 
-        var neto = request.Lineas!.Sum(l => Math.Round(l.Cantidad * new FacturaCompraDetalle
-        {
-            PrecioUnitario = l.PrecioUnitario, DescuentoPorcentaje = l.DescuentoPorcentaje,
-            Descuento2Porcentaje = l.Descuento2Porcentaje, Descuento3Porcentaje = l.Descuento3Porcentaje,
-            Descuento4Porcentaje = l.Descuento4Porcentaje
-        }.CostoUnitario, 2, MidpointRounding.AwayFromZero));
-        // CA-014: el IVA sale del tipo de ESTA factura, no del proveedor (D-S6-11).
-        var iva = TipoNormalizado(request.TipoComprobante) == "A"
-            ? Math.Round(neto * TasaIva, 2, MidpointRounding.AwayFromZero)
-            : 0m;
-        var percepciones = request.PercepcionIva + request.PercepcionIibb + request.PercepcionMunicipal + request.PercepcionGanancias;
-        return Result<TotalesFacturaCompra>.Success(new(neto, iva, percepciones, neto + iva + percepciones));
+        return Result<TotalesFacturaCompra>.Success(Totales(TipoNormalizado(request.TipoComprobante)!,
+            request.Lineas!.Select(l => new FacturaCompraDetalle
+            {
+                Cantidad = l.Cantidad, PrecioUnitario = l.PrecioUnitario, DescuentoPorcentaje = l.DescuentoPorcentaje,
+                Descuento2Porcentaje = l.Descuento2Porcentaje, Descuento3Porcentaje = l.Descuento3Porcentaje,
+                Descuento4Porcentaje = l.Descuento4Porcentaje, AlicuotaIva = l.AlicuotaIva ?? AlicuotasIva.General
+            }),
+            request.PercepcionIva + request.PercepcionIibb + request.PercepcionMunicipal + request.PercepcionGanancias));
     }
 
-    private const decimal TasaIva = 0.21m;
+    /// <summary>
+    /// CA-014/CA-015: neto (cada línea redondeada a centavos), IVA y total. El IVA sale del tipo de
+    /// ESTA factura (D-S6-11); 058 CA-004: discriminado por alícuota y sumado; un B no discrimina IVA.
+    /// </summary>
+    internal static TotalesFacturaCompra Totales(string tipo, IEnumerable<FacturaCompraDetalle> lineas, decimal percepciones)
+    {
+        var netos = lineas.Select(l => (l.AlicuotaIva, Neto: Math.Round(l.Cantidad * l.CostoUnitario, 2, MidpointRounding.AwayFromZero))).ToArray();
+        var neto = netos.Sum(n => n.Neto);
+        var alicuotas = tipo == "A" ? AlicuotasIva.Discriminar(netos) : [];
+        var iva = alicuotas.Sum(a => a.Iva);
+        return new(neto, iva, percepciones, neto + iva + percepciones, alicuotas);
+    }
 
     private static string? TipoNormalizado(string? tipo) => tipo?.Trim().ToUpperInvariant() switch
     {
@@ -160,12 +174,15 @@ public class RegistrarFacturaCompraUseCase
         _ => null
     };
 
-    private static Result ValidarDatos(RegistrarFacturaCompraRequest request)
+    private Result ValidarDatos(RegistrarFacturaCompraRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Numero))
             return Result.Failure(TipoError.Invalido, "El número de factura es obligatorio.");
         if (request.Numero.Trim().Length > LargoMaximoNumero)
             return Result.Failure(TipoError.Invalido, $"El número de factura no puede superar los {LargoMaximoNumero} caracteres.");
+        // 054b: factura_compra_detalle.codigo_proveedor es VARCHAR(60).
+        if (request.Lineas?.FirstOrDefault(l => l.CodigoProveedor?.Trim().Length > 60) is { } largo)
+            return Result.Failure(TipoError.Invalido, $"El código del proveedor de la línea del artículo {largo.ArticuloId} no puede superar los 60 caracteres.");
         // HU-FCO-06 (D-S6-10): el tipo es de la factura. El B lleva 99 en el primer tramo; el A
         // se copia tal cual. El 999 no se usa.
         var tipo = TipoNormalizado(request.TipoComprobante);
@@ -201,6 +218,10 @@ public class RegistrarFacturaCompraUseCase
                 return Result.Failure(TipoError.Invalido, $"El precio unitario del artículo {linea.ArticuloId} admite hasta 2 decimales y 12 dígitos enteros.");
             if (!new[] { linea.DescuentoPorcentaje, linea.Descuento2Porcentaje, linea.Descuento3Porcentaje, linea.Descuento4Porcentaje }.All(d => EntraEnColumna(d, Descuento)))
                 return Result.Failure(TipoError.Invalido, $"Los descuentos del artículo {linea.ArticuloId} admiten hasta 2 decimales.");
+            // 058 CA-001: solo las alícuotas de la configuración.
+            if (linea.AlicuotaIva is { } alicuota && !_alicuotas.Admite(alicuota))
+                return Result.Failure(TipoError.Invalido,
+                    $"La alícuota de IVA {alicuota:0.##} % del artículo {linea.ArticuloId} no está habilitada ({string.Join(", ", _alicuotas.Porcentajes.Select(p => $"{p:0.##} %"))}).");
         }
         // Una línea por artículo y sucursal: es la clave primaria del detalle (07). El mismo
         // artículo puede ir a dos sucursales en la misma factura (D9).

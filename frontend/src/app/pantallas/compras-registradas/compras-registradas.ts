@@ -1,6 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ApiLaCentral, FacturaCompraResumen, FiltroFacturasCompra, ProveedorResumen, mensajeDeError } from '../../nucleo/api';
+import { ApiLaCentral, DestinoFacturaCompra, FacturaCompraResumen, FiltroFacturasCompra, ProveedorResumen, mensajeDeError } from '../../nucleo/api';
+import { SesionActual } from '../../nucleo/sesion';
 import type { Pagina } from '../../compartido/listado';
 import { exactoProveedor } from '../../compartido/codigo-exacto';
 import { Modal } from '../../compartido/modal';
@@ -11,14 +12,13 @@ const TAMANO_PAGINA = 20;
 /**
  * HU-FCO-02 (026) · Consulta de facturas de compra registradas: por proveedor, número y
  * rangos de emisión y de vencimiento. Las anuladas se muestran marcadas (CA-005).
- * HU-FCO-04 (028) · Desde cada fila activa se anula, con motivo y la autorización de otro
- * ADMINISTRADOR (doble certificación, CA-006).
+ * HU-FCO-04 (028) · Desde cada fila activa se anula con un motivo. Anula un ADMINISTRADOR solo
+ * (CA-006 y CA-007 v1.2, D-S7-04); a un OPERADOR la API le responde 403 y se muestra su mensaje.
+ * HU-FCO-03 (027) · Un ADMINISTRADOR corrige la sucursal de destino de una factura activa,
+ * de toda la factura o línea por línea (D-S7-26). Solo el destino: nada más es editable (CA-002).
  */
 const CAMPOS_ANULACION: CampoFormulario[] = [
   { nombre: 'motivo', etiqueta: 'Motivo', obligatorio: true },
-  // autocomplete off: el navegador no tiene que completar con la clave de quien está en la sesión.
-  { nombre: 'usuarioAutoriza', etiqueta: 'Usuario de quien autoriza', obligatorio: true, autocompletar: 'off' },
-  { nombre: 'contrasenaAutoriza', etiqueta: 'Contraseña de quien autoriza', tipo: 'password', obligatorio: true, autocompletar: 'new-password' },
 ];
 
 @Component({
@@ -73,7 +73,10 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
                     <td>{{ f.tipoComprobante }}</td>
                     <td>{{ f.fechaVencimiento ?? '—' }}</td>
                     <td>{{ f.anulada ? 'Anulada' : 'Activa' }}</td>
-                    <td>@if (!f.anulada) { <button type="button" class="peligro" (click)="abrirAnulacion(f)">Anular</button> }</td>
+                    <td>@if (!f.anulada) {
+                      @if (esAdministrador()) { <button type="button" class="secundario" (click)="abrirDestino(f)">Corregir destino</button> }
+                      <button type="button" class="peligro" (click)="abrirAnulacion(f)">Anular</button>
+                    }</td>
                   </tr>
                 }
               </tbody>
@@ -87,6 +90,43 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
         </section>
       }
     }
+
+    <app-modal [titulo]="'Corregir destino de ' + (destino()?.numero ?? '')" [(abierto)]="destinoAbierto">
+      @if (destino(); as d) {
+        <div data-destino>
+          <label>Toda la factura a
+            <select name="destinoToda" [(ngModel)]="destinoToda">
+              <option [ngValue]="null">— línea por línea —</option>
+              @for (s of d.sucursales; track s.id) { <option [ngValue]="s.id">{{ s.nombre }}</option> }
+            </select>
+          </label>
+          @if (destinoToda === null) {
+            <div class="tabla-caja">
+              <table>
+                <thead><tr><th>Artículo</th><th>Cantidad</th><th>Destino</th></tr></thead>
+                <tbody>
+                  @for (l of d.lineas; track l.articuloId + '-' + l.sucursalId; let i = $index) {
+                    <tr>
+                      <td><span class="mono">{{ l.codigoInterno }}</span> {{ l.nombre }}</td>
+                      <td>{{ l.cantidad }}</td>
+                      <td><select [name]="'destino' + i" [(ngModel)]="lineasDestino[i].nuevaSucursalId" [attr.aria-label]="'Destino de ' + l.codigoInterno">
+                        @for (s of d.sucursales; track s.id) { <option [ngValue]="s.id">{{ s.nombre }}</option> }
+                      </select></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          <p class="tenue">Mueve el stock de la sucursal de antes a la nueva; puede quedar en negativo.</p>
+          @if (errorDestino()) { <p class="error" role="alert">{{ errorDestino() }}</p> }
+          <div class="fila">
+            <button type="button" class="primario" [disabled]="enviando()" (click)="corregirDestino()">{{ enviando() ? 'Guardando…' : 'Guardar' }}</button>
+            <button type="button" (click)="destinoAbierto.set(false)">Cancelar</button>
+          </div>
+        </div>
+      }
+    </app-modal>
 
     <app-modal [titulo]="'Anular factura ' + (aAnular()?.numero ?? '')" [(abierto)]="anulacionAbierta">
       <app-formulario [campos]="camposAnulacion" [valores]="valoresAnulacion()" varianteEnviar="peligro"
@@ -175,8 +215,7 @@ export class ComprasRegistradas {
     const f = this.aAnular()!;
     this.enviando.set(true);
     this.api.anularFacturaCompra(f.id, {
-      // El caso de uso recorta motivo y usuario; la contraseña va tal cual.
-      motivo: v['motivo'] as string, usuarioAutoriza: v['usuarioAutoriza'] as string, contrasenaAutoriza: v['contrasenaAutoriza'] as string,
+      motivo: v['motivo'] as string,
     }).subscribe({
       next: () => {
         this.enviando.set(false);
@@ -185,6 +224,49 @@ export class ComprasRegistradas {
         this.irA(this.resultado()?.pagina ?? 1);
       },
       error: e => { this.enviando.set(false); this.errorAnulacion.set(mensajeDeError(e)); },
+    });
+  }
+
+  // ---- 027 · corregir el destino ----
+  private readonly sesion = inject(SesionActual);
+  /** Ocultar no es autorizar: la API responde 403 a un OPERADOR igual (CA-007). */
+  readonly esAdministrador = computed(() => this.sesion.sesion()?.rol === 'ADMINISTRADOR');
+  readonly destino = signal<DestinoFacturaCompra | null>(null);
+  readonly destinoAbierto = signal(false);
+  readonly errorDestino = signal<string | null>(null);
+  destinoToda: number | null = null;
+  lineasDestino: { articuloId: number; sucursalId: number; nuevaSucursalId: number }[] = [];
+
+  abrirDestino(f: FacturaCompraResumen) {
+    this.error.set(null);
+    this.api.destinoFacturaCompra(f.id).subscribe({
+      next: d => {
+        this.destino.set(d);
+        this.destinoToda = null;
+        this.lineasDestino = d.lineas.map(l => ({ articuloId: l.articuloId, sucursalId: l.sucursalId, nuevaSucursalId: l.sucursalId }));
+        this.errorDestino.set(null);
+        this.destinoAbierto.set(true);
+      },
+      error: e => this.error.set(mensajeDeError(e)),
+    });
+  }
+
+  corregirDestino() {
+    const d = this.destino()!;
+    const lineas = this.lineasDestino.filter(l => l.nuevaSucursalId !== l.sucursalId);
+    if (this.destinoToda === null && lineas.length === 0) {
+      this.errorDestino.set('No cambiaste ningún destino.');
+      return;
+    }
+    this.enviando.set(true);
+    this.api.corregirDestinoFacturaCompra(d.id, this.destinoToda !== null ? { sucursalId: this.destinoToda } : { lineas }).subscribe({
+      next: () => {
+        this.enviando.set(false);
+        this.destinoAbierto.set(false);
+        this.aviso.set(`Destino de la factura ${d.numero} corregido.`);
+        this.irA(this.resultado()?.pagina ?? 1);
+      },
+      error: e => { this.enviando.set(false); this.errorDestino.set(mensajeDeError(e)); },
     });
   }
 }

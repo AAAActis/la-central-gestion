@@ -152,6 +152,8 @@ public class CrearArticuloPostgreSqlTests
             CancellationToken ct = default) => _real.AgregarCodigosAsync(id, codigos, ct);
         public Task<bool> RetirarCodigoAsync(int id, int proveedorId, string codigo, CancellationToken ct = default)
             => _real.RetirarCodigoAsync(id, proveedorId, codigo, ct);
+        public Task<bool> CambiarAlicuotaIvaAsync(int id, decimal alicuota, CancellationToken ct = default)
+            => _real.CambiarAlicuotaIvaAsync(id, alicuota, ct);
         public Task<bool> DarDeBajaAsync(int id, string motivo, DateTime fechaBaja, CancellationToken ct = default)
             => _real.DarDeBajaAsync(id, motivo, fechaBaja, ct);
         public Task<bool> ReactivarAsync(int id, CancellationToken ct = default) => _real.ReactivarAsync(id, ct);
@@ -230,22 +232,43 @@ public class CrearArticuloPostgreSqlTests
 
         await using (var contexto = fixture.CrearContexto())
         {
-            // Código alternativo de otro artículo, con otro proveedor y otra grafía.
+            // D-S7-06: el código de un proveedor apunta a un solo artículo. Mismo proveedor, otra grafía.
             var porAlternativo = await Caso(contexto).EjecutarAsync(new("Nuevo 1",
-                new CodigoProveedorRequest[] { new(sur, " gn-01 ") }));
+                new CodigoProveedorRequest[] { new(norte, " gn-01 ") }));
             Assert.Equal(TipoError.Conflicto, porAlternativo.Tipo);
             Assert.Contains("MD14753", porAlternativo.Error);
             Assert.Contains("Mouse Genius", porAlternativo.Error);
-
-            // Código interno de otro artículo usado como código de proveedor.
-            var porInterno = await Caso(contexto).EjecutarAsync(new("Nuevo 2",
-                new CodigoProveedorRequest[] { new(sur, "md14753") }));
-            Assert.Equal(TipoError.Conflicto, porInterno.Tipo);
-            Assert.Contains("Mouse Genius", porInterno.Error);
         }
 
         await NoQuedoNadaAsync(fixture, "Nuevo 1");
-        await NoQuedoNadaAsync(fixture, "Nuevo 2");
+    }
+
+    // D-S7-06 (25/11/2026): sin unicidad global. El mismo código con otro proveedor, o el código
+    // interno de otro artículo usado como código de un proveedor, entran (D-S7-19: solo el interno es global).
+    [PostgreSqlFact]
+    public async Task CodigoDeOtroArticuloConOtroProveedor_OIgualAUnInterno_SeGuarda()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var norte = await CrearProveedorAsync(fixture, "PRV-N");
+        var sur = await CrearProveedorAsync(fixture, "PRV-S");
+        await using (var setup = fixture.CrearContexto())
+        {
+            var existente = new Articulo { CodigoInterno = "MD14753", Nombre = "Mouse Genius", Activo = true };
+            existente.ArticuloCodigoAlternativo.Add(new() { Codigo = "GN-01", ProveedorId = norte });
+            setup.Articulo.Add(existente);
+            await setup.SaveChangesAsync();
+        }
+
+        await using (var contexto = fixture.CrearContexto())
+        {
+            var otroProveedor = await Caso(contexto).EjecutarAsync(new("Nuevo 1", new CodigoProveedorRequest[] { new(sur, " gn-01 ") }));
+            Assert.True(otroProveedor.IsSuccess, otroProveedor.Error);
+            var igualAlInterno = await Caso(contexto).EjecutarAsync(new("Nuevo 2", new CodigoProveedorRequest[] { new(sur, "md14753") }));
+            Assert.True(igualAlInterno.IsSuccess, igualAlInterno.Error);
+        }
+
+        await using var relectura = fixture.CrearContexto();
+        Assert.Equal(2, await relectura.ArticuloCodigoAlternativo.CountAsync(c => c.ProveedorId == sur));
     }
 
     [PostgreSqlFact]

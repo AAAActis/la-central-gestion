@@ -126,6 +126,8 @@ export interface LineaFacturaCompra {
   descuento3Porcentaje: number;
   /** D-S6-15: el externo por marca o por artículo. */
   descuento4Porcentaje: number;
+  /** 054b: el código del proveedor con que se compró (el del PDF); opcional. */
+  codigoProveedor?: string;
 }
 
 export interface FacturaCompraNueva {
@@ -184,6 +186,40 @@ export interface TotalesFacturaCompra {
   total: number;
 }
 
+/** 053 · El artículo propio al que ya está vinculada una fila de catálogo (CA4). */
+export interface ArticuloVinculado { id: number; codigoInterno: string; nombre: string; retirado?: boolean; }
+
+/** 054b · Resultado de desvincular: retirado si el código figura en facturas de compra (CA8). */
+export interface Desvinculacion { articuloId: number; proveedorId: number; codigo: string; retirado: boolean; }
+
+/** 053 · Una fila del catálogo de un proveedor. `parecido` (0 a 1) solo en las aproximadas. */
+export interface CandidatoCatalogo {
+  id: number; proveedorId: number; proveedor: string; codigo: string; nombre: string;
+  numeroOriginal: string | null; marca: string | null; parecido: number | null; vinculado: ArticuloVinculado | null;
+}
+
+/** 053 · CA1: exactas y, aparte, aproximadas. CA6: `mensaje` cuando no hay ninguna. */
+export interface ResultadoCandidatos {
+  texto: string; exactas: CandidatoCatalogo[]; aproximadas: CandidatoCatalogo[]; mensaje: string | null;
+}
+
+/** 030 · Una fila del comparador: un código vinculado de un proveedor (D-S7-09). */
+export interface FilaComparador {
+  proveedorId: number; proveedor: string; urlReferencia: string | null; codigo: string; nombre: string; marca: string | null;
+  precioNeto: number | null; precioLista: number | null; diferenciaConMasBarato: number | null;
+  estadoStock: 'HAY' | 'NO_HAY' | 'A_CONFIRMAR' | null; stock: number | null; urlImagen: string | null;
+  ultimaLectura: string; ultimoComprado: boolean;
+  /** 050 CA-003: falló la última corrida terminada del scrape de este proveedor; el precio es el último conocido. */
+  ultimaConsultaFallida: boolean;
+}
+
+/** 030 · El comparador de un artículo; `existenciaPorProveedor` es el máximo entre sus filas (054 CA4). */
+export interface Comparador {
+  articuloId: number; filas: FilaComparador[];
+  existenciaPorProveedor: { proveedorId: number; estadoStock: FilaComparador['estadoStock']; stock: number | null }[];
+  mensaje: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ApiLaCentral {
   private readonly http = inject(HttpClient);
@@ -207,8 +243,37 @@ export class ApiLaCentral {
     return this.http.get<FichaArticulo>(`/api/articulos/${id}`);
   }
 
+  /** 030 · El comparador de precios de un artículo, del más barato al más caro por precio neto. */
+  comparador(id: number): Observable<Comparador> {
+    return this.http.get<Comparador>(`/api/articulos/${id}/comparador`);
+  }
+
   historialCompras(id: number): Observable<RegistroHistorialCompra[]> {
     return this.http.get<RegistroHistorialCompra[]>(`/api/articulos/${id}/historial-compras`);
+  }
+
+  /** 053 · Candidatos de vinculación por texto y, si se indica, también por un artículo propio (CA5). */
+  candidatos(texto: string, articuloId: number | null = null): Observable<ResultadoCandidatos> {
+    let params = new HttpParams().set('texto', texto);
+    if (articuloId !== null) params = params.set('articuloId', articuloId);
+    return this.http.get<ResultadoCandidatos>('/api/catalogo/candidatos', { params });
+  }
+
+  /** 054a · Vincula una fila de catálogo con un artículo propio. 409 si el código ya es de otro (CA6). */
+  vincular(filaId: number, articuloId: number): Observable<{ articuloId: number; proveedorId: number; codigo: string }> {
+    return this.http.post<{ articuloId: number; proveedorId: number; codigo: string }>(
+      `/api/catalogo/filas/${filaId}/vinculacion`, { articuloId });
+  }
+
+  /** 054b · Desvincula un código de proveedor (CA7 borra, CA8 retira). OPERADOR también (CA10). */
+  desvincular(proveedorId: number, codigo: string): Observable<Desvinculacion> {
+    return this.http.delete<Desvinculacion>('/api/catalogo/vinculaciones', { params: { proveedorId, codigo } });
+  }
+
+  /** 054a CA5 · Da de alta el artículo desde la fila de catálogo y lo deja vinculado, en una sola operación. */
+  altaVinculada(filaId: number, nombre: string): Observable<{ articuloId: number; codigoInterno: string; proveedorId: number; codigo: string }> {
+    return this.http.post<{ articuloId: number; codigoInterno: string; proveedorId: number; codigo: string }>(
+      `/api/catalogo/filas/${filaId}/alta-vinculada`, { nombre });
   }
 
   crear(alta: AltaArticulo): Observable<{ id: number; codigoInterno: string }> {
@@ -282,9 +347,18 @@ export class ApiLaCentral {
     return this.http.get<Pagina<FacturaCompraResumen>>('/api/facturas-compra', { params });
   }
 
-  /** HU-FCO-04 (028): quien anula sale de la sesión; autoriza otro ADMINISTRADOR con su usuario y contraseña. */
+  /** HU-FCO-04 (028): quien anula sale de la sesión y tiene que ser ADMINISTRADOR (D-S7-04). */
   anularFacturaCompra(id: number, anulacion: AnulacionFacturaCompra): Observable<void> {
     return this.http.post<void>(`/api/facturas-compra/${id}/anulacion`, anulacion);
+  }
+
+  /** HU-FCO-03 (027): solo ADMINISTRADOR. */
+  destinoFacturaCompra(id: number): Observable<DestinoFacturaCompra> {
+    return this.http.get<DestinoFacturaCompra>(`/api/facturas-compra/${id}/destino`);
+  }
+
+  corregirDestinoFacturaCompra(id: number, correccion: CorreccionDestino): Observable<void> {
+    return this.http.put<void>(`/api/facturas-compra/${id}/destino`, correccion);
   }
 
   registrarFacturaCompra(factura: FacturaCompraNueva): Observable<{ id: number }> {
@@ -317,7 +391,7 @@ export class ApiLaCentral {
     return this.http.get<Pagina<NotaCreditoCompraResumen>>('/api/notas-credito-compra', { params });
   }
 
-  /** 057 CA-012 (D-S6-23): como la factura (028), con motivo y la autorización de otro ADMINISTRADOR. */
+  /** 057 CA-012 (v1.3, D-S7-04): como la factura (028), con motivo; la anula un ADMINISTRADOR solo. */
   anularNotaCreditoCompra(id: number, anulacion: AnulacionFacturaCompra): Observable<void> {
     return this.http.post<void>(`/api/notas-credito-compra/${id}/anulacion`, anulacion);
   }
@@ -399,10 +473,21 @@ export interface TotalesNotaCreditoCompra {
 }
 
 /** HU-FCO-04 (028): el cuerpo de `POST /api/facturas-compra/{id}/anulacion`. */
+/** HU-FCO-03 (027): las líneas con su destino y las sucursales que pueden serlo (sin Reclamos). */
+export interface DestinoFacturaCompra {
+  id: number;
+  numero: string;
+  lineas: { articuloId: number; codigoInterno: string; nombre: string; sucursalId: number; cantidad: number }[];
+  sucursales: { id: number; nombre: string }[];
+}
+
+/** 027: una de dos, toda la factura (`sucursalId`) o solo esas líneas. */
+export type CorreccionDestino =
+  | { sucursalId: number }
+  | { lineas: { articuloId: number; sucursalId: number; nuevaSucursalId: number }[] };
+
 export interface AnulacionFacturaCompra {
   motivo: string;
-  usuarioAutoriza: string;
-  contrasenaAutoriza: string;
 }
 
 /** HU-FCO-02 (026): criterios de `GET /api/facturas-compra`; las fechas en ISO (aaaa-mm-dd). */

@@ -106,6 +106,10 @@ public partial class LaCentralDbContext : DbContext
             entity.Property(e => e.Activo)
                 .HasDefaultValue(true)
                 .HasColumnName("activo");
+            entity.Property(e => e.AlicuotaIva)
+                .HasPrecision(5, 2)
+                .HasComment("Alícuota de IVA por defecto del artículo, en porcentaje (21.00, 10.50, …). Se propone en cada línea de compra (058 CA-002/CA-003, D-S7-02). NULL = sin dato, se lee como 21 %. 0 = exento.")
+                .HasColumnName("alicuota_iva");
             entity.Property(e => e.CodigoBarras)
                 .HasMaxLength(20)
                 .HasComment("EAN/UPC del fabricante. Identificador común de equivalencia entre proveedores: dos proveedores que venden la misma pieza traen el mismo código de barras, así que la equivalencia se deduce sin declararla. No reemplaza a articulo_codigo_alternativo (hay repuestos sin EAN, y marcas distintas tienen EAN distinto). VARCHAR y no numérico: los ceros a la izquierda cuentan. Pedido de la Dirección, 02/11/2026. Alimenta el reporte R-10.")
@@ -150,6 +154,9 @@ public partial class LaCentralDbContext : DbContext
             entity.Property(e => e.Codigo)
                 .HasMaxLength(60)
                 .HasColumnName("codigo");
+            entity.Property(e => e.FechaRetiro)
+                .HasComment("Cuándo se retiró el código al desvincularlo porque figura en una factura de compra (054 CA8). NULL = vigente. Un código retirado no aparece en búsquedas, comparador, candidatos ni compras nuevas, y no se vuelve a vincular (PS-02, 29/11/2026).")
+                .HasColumnName("fecha_retiro");
             entity.Property(e => e.FechaVinculacion)
                 .HasComment("Cuándo se vinculó. NULL si y solo si usuario_id es NULL (aca_vinculacion_coherente).")
                 .HasColumnName("fecha_vinculacion");
@@ -157,6 +164,9 @@ public partial class LaCentralDbContext : DbContext
             entity.Property(e => e.UsuarioId)
                 .HasComment("Quién vinculó este código del proveedor al artículo (054 CA1). NULL en los códigos de antes del 16 y en los cargados desde la ficha del artículo (D-S7-07, 25/11/2026).")
                 .HasColumnName("usuario_id");
+            entity.Property(e => e.UsuarioRetiroId)
+                .HasComment("Quién retiró el código. NULL si y solo si fecha_retiro es NULL (aca_retiro_coherente).")
+                .HasColumnName("usuario_retiro_id");
 
             entity.HasOne(d => d.Articulo).WithMany(p => p.ArticuloCodigoAlternativo)
                 .HasForeignKey(d => d.ArticuloId)
@@ -167,9 +177,13 @@ public partial class LaCentralDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("articulo_codigo_alternativo_proveedor_id_fkey");
 
-            entity.HasOne(d => d.Usuario).WithMany(p => p.ArticuloCodigoAlternativo)
+            entity.HasOne(d => d.Usuario).WithMany(p => p.ArticuloCodigoAlternativoUsuario)
                 .HasForeignKey(d => d.UsuarioId)
                 .HasConstraintName("articulo_codigo_alternativo_usuario_id_fkey");
+
+            entity.HasOne(d => d.UsuarioRetiro).WithMany(p => p.ArticuloCodigoAlternativoUsuarioRetiro)
+                .HasForeignKey(d => d.UsuarioRetiroId)
+                .HasConstraintName("articulo_codigo_alternativo_usuario_retiro_id_fkey");
         });
 
         modelBuilder.Entity<ArticuloHistorialBaja>(entity =>
@@ -512,7 +526,15 @@ public partial class LaCentralDbContext : DbContext
                 .HasDefaultValue(0m)
                 .HasComment("Percepción municipal. Dato transcripto.")
                 .HasColumnName("percepcion_municipal");
+            entity.Property(e => e.ProveedorCodigo)
+                .HasMaxLength(20)
+                .HasComment("Código del proveedor tal como estaba al registrar la compra (054 CA9, D-S7-25). Lo escribe el registro.")
+                .HasColumnName("proveedor_codigo");
             entity.Property(e => e.ProveedorId).HasColumnName("proveedor_id");
+            entity.Property(e => e.ProveedorRazonSocial)
+                .HasMaxLength(120)
+                .HasComment("Razón social del proveedor tal como estaba al registrar la compra (054 CA9, D-S7-25). La escribe el registro; las de antes del 17 se completaron con la del 29/11/2026.")
+                .HasColumnName("proveedor_razon_social");
             entity.Property(e => e.TipoComprobante)
                 .HasMaxLength(1)
                 .HasComment("Tipo de ESTA factura (A o B). El A suma 21 % de IVA y se copia su número tal cual; el B no suma IVA y lleva 99 en el primer tramo del número (Sergio, 13/11/2026). NULL solo en facturas anteriores al script 09.")
@@ -550,14 +572,24 @@ public partial class LaCentralDbContext : DbContext
 
             entity.HasIndex(e => e.SucursalId, "ix_fc_detalle_sucursal");
 
+            entity.HasIndex(e => e.CodigoProveedor, "ix_fcd_codigo_proveedor").HasFilter("(codigo_proveedor IS NOT NULL)");
+
             entity.Property(e => e.FacturaCompraId).HasColumnName("factura_compra_id");
             entity.Property(e => e.ArticuloId).HasColumnName("articulo_id");
             entity.Property(e => e.SucursalId)
                 .HasComment("Destino de la mercadería de ESTA línea. Una factura puede repartirse entre Fragueiro y San Vicente, y el sistema anterior lo carga por línea (APS-005, columna «Dep.»). El stock se incrementa contra esta sucursal, no contra una del comprobante.")
                 .HasColumnName("sucursal_id");
+            entity.Property(e => e.AlicuotaIva)
+                .HasPrecision(5, 2)
+                .HasComment("Alícuota de IVA de la línea, la elegida al registrar (058 CA-003). No cambia si después cambia la del artículo (CA-008). NULL = línea sin dato, se lee como 21 %.")
+                .HasColumnName("alicuota_iva");
             entity.Property(e => e.Cantidad)
                 .HasPrecision(12, 3)
                 .HasColumnName("cantidad");
+            entity.Property(e => e.CodigoProveedor)
+                .HasMaxLength(60)
+                .HasComment("Código del proveedor con que se compró la línea, normalizado como en articulo_codigo_alternativo (054 CA7/CA8, 29/11/2026). NULL en las líneas de antes del 17 y en las cargadas sin código.")
+                .HasColumnName("codigo_proveedor");
             entity.Property(e => e.CostoPrevio)
                 .HasPrecision(14, 2)
                 .HasComment("Costo del artículo justo antes de registrar esta línea. NULL = no tenía costo (desconocido, nunca cero). Al anular la factura, el costo vuelve a este valor si nadie lo cambió después (D-S7-03, 23/11/2026).")
@@ -785,6 +817,10 @@ public partial class LaCentralDbContext : DbContext
             entity.Property(e => e.SucursalId)
                 .HasComment("Origen de la mercadería de ESTA línea: la sucursal que la devuelve o el depósito Reclamos, elegido por línea como el destino de la factura (D9). El stock baja contra esta ubicación.")
                 .HasColumnName("sucursal_id");
+            entity.Property(e => e.AlicuotaIva)
+                .HasPrecision(5, 2)
+                .HasComment("En una devolución, la alícuota de la línea de la factura de ese artículo (058 CA-005, D-S7-27, Sergio 30/11/2026). NULL = sin dato, se lee como 21 %.")
+                .HasColumnName("alicuota_iva");
             entity.Property(e => e.Cantidad)
                 .HasPrecision(12, 3)
                 .HasColumnName("cantidad");
