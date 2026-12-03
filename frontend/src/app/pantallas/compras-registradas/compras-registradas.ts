@@ -1,6 +1,10 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ApiLaCentral, DestinoFacturaCompra, FacturaCompraResumen, FiltroFacturasCompra, ProveedorResumen, mensajeDeError } from '../../nucleo/api';
+import {
+  ApiLaCentral, DestinoFacturaCompra, FacturaCompraResumen, FiltroFacturasCompra, ProveedorResumen, TotalesFacturaCompra, mensajeDeError,
+  textoAlicuota,
+} from '../../nucleo/api';
 import { SesionActual } from '../../nucleo/sesion';
 import type { Pagina } from '../../compartido/listado';
 import { exactoProveedor } from '../../compartido/codigo-exacto';
@@ -23,7 +27,7 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
 
 @Component({
   selector: 'app-compras-registradas',
-  imports: [FormsModule, Modal, Formulario],
+  imports: [FormsModule, Modal, Formulario, DecimalPipe],
   template: `
     <section class="tarjeta">
       <h2>Buscar facturas</h2>
@@ -73,15 +77,34 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
                     <td>{{ f.tipoComprobante }}</td>
                     <td>{{ f.fechaVencimiento ?? '—' }}</td>
                     <td><span class="etiqueta" [class.activa]="!f.anulada">{{ f.anulada ? 'Anulada' : 'Activa' }}</span></td>
-                    <td>@if (!f.anulada) {
-                      @if (esAdministrador()) { <button type="button" class="secundario chico" (click)="abrirDestino(f)">Corregir destino</button> }
-                      <button type="button" class="peligro-borde chico" (click)="abrirAnulacion(f)">Anular</button>
-                    }</td>
+                    <td class="acciones">
+                      <button type="button" class="secundario chico" (click)="verTotales(f)">Totales</button>
+                      @if (!f.anulada) {
+                        @if (esAdministrador()) { <button type="button" class="secundario chico" (click)="abrirDestino(f)">Corregir destino</button> }
+                        <button type="button" class="peligro-borde chico" (click)="abrirAnulacion(f)">Anular</button>
+                      }
+                    </td>
                   </tr>
                 }
               </tbody>
             </table>
           </div>
+          @if (errorTotales()) { <p class="error" role="alert">{{ errorTotales() }}</p> }
+          @if (totales(); as t) {
+            <h2>Total de la factura {{ t.numero }}</h2>
+            <table class="sin-seleccion" data-totales>
+              <tbody>
+                <tr><td>Neto (con descuentos)</td><td>$ {{ t.neto | number: '1.2-2' }}</td></tr>
+                @for (a of t.alicuotas ?? []; track a.alicuota) {
+                  <tr><td>IVA {{ textoAlicuota(a.alicuota) }} sobre $ {{ a.neto | number: '1.2-2' }}</td><td>$ {{ a.iva | number: '1.2-2' }}</td></tr>
+                } @empty {
+                  <tr><td>IVA</td><td>$ {{ t.iva | number: '1.2-2' }}</td></tr>
+                }
+                <tr><td>Percepciones</td><td>$ {{ t.percepciones | number: '1.2-2' }}</td></tr>
+                <tr><th>Total</th><th>$ {{ t.total | number: '1.2-2' }}</th></tr>
+              </tbody>
+            </table>
+          }
           <div class="listado-pie">
             <p class="tenue">Mostrando {{ (r.pagina - 1) * r.tamanoPagina + 1 }}–{{ (r.pagina - 1) * r.tamanoPagina + r.items.length }} de {{ r.total }}</p>
             <div class="listado-paginas">
@@ -203,6 +226,20 @@ export class ComprasRegistradas {
     this.api.facturasCompra(this.buscado, pagina, TAMANO_PAGINA).subscribe({
       next: r => this.resultado.set(r),
       error: e => { this.resultado.set(null); this.error.set(mensajeDeError(e)); },
+    });
+  }
+
+  /** 058 CA-004: los totales de la factura registrada, con la alícuota que guardó cada línea. */
+  readonly totales = signal<(TotalesFacturaCompra & { numero: string }) | null>(null);
+  readonly errorTotales = signal<string | null>(null);
+  readonly textoAlicuota = textoAlicuota;
+
+  verTotales(f: FacturaCompraResumen) {
+    this.totales.set(null);
+    this.errorTotales.set(null);
+    this.api.totalesFacturaCompra(f.id).subscribe({
+      next: t => this.totales.set({ ...t, numero: f.numero }),
+      error: e => this.errorTotales.set(mensajeDeError(e)),
     });
   }
 

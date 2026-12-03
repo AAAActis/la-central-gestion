@@ -54,6 +54,8 @@ export interface FichaArticulo {
   totalExistencias: number;
   precios: PrecioFicha[];
   motivoBaja: string | null;
+  /** 058 CA-002: la alícuota de IVA por defecto, en porcentaje; sin dato, 21 (D-S7-29). */
+  alicuotaIva?: number;
 }
 
 /** 016 · un registro del historial de compras (solo lectura: lo escribe la factura de compra). */
@@ -126,6 +128,8 @@ export interface LineaFacturaCompra {
   descuento3Porcentaje: number;
   /** D-S6-15: el externo por marca o por artículo. */
   descuento4Porcentaje: number;
+  /** 058 CA-003: la de la línea; sin dato, la API usa 21 %. */
+  alicuotaIva?: number;
   /** 054b: el código del proveedor con que se compró (el del PDF); opcional. */
   codigoProveedor?: string;
 }
@@ -158,6 +162,8 @@ export interface LineaPdfInterpretada {
   descuento3Porcentaje: number;
   /** D-S6-15: el externo por marca o por artículo. */
   descuento4Porcentaje: number;
+  /** 058 CA-007: la del artículo, para revisar; sin artículo, null. */
+  alicuotaIva?: number | null;
 }
 
 /** HU-FCO-05 (029): lo que devuelve `POST /api/facturas-compra/pdf`. Nada quedó guardado. */
@@ -184,6 +190,18 @@ export interface TotalesFacturaCompra {
   iva: number;
   percepciones: number;
   total: number;
+  /** 058 CA-004: el IVA por alícuota, de la mayor a la menor. Una factura B no lo discrimina. */
+  alicuotas?: IvaPorAlicuota[];
+}
+
+/** 058: una alícuota como se lee en pantalla, «10,5 %». */
+export const textoAlicuota = (alicuota: number) => `${alicuota.toLocaleString('es-AR')} %`;
+
+/** 058: el neto y el IVA de una alícuota. */
+export interface IvaPorAlicuota {
+  alicuota: number;
+  neto: number;
+  iva: number;
 }
 
 /** 053 · El artículo propio al que ya está vinculada una fila de catálogo (CA4). */
@@ -374,6 +392,21 @@ export class ApiLaCentral {
     return this.http.post<FacturaPdfInterpretada>('/api/facturas-compra/pdf', formulario);
   }
 
+  /** 058 CA-001: las alícuotas de IVA habilitadas (configuración, D-S7-29). */
+  alicuotasIva(): Observable<number[]> {
+    return this.http.get<number[]>('/api/iva/alicuotas');
+  }
+
+  /** 058 CA-002: la alícuota por defecto del artículo. */
+  cambiarAlicuotaIva(id: number, alicuotaIva: number): Observable<void> {
+    return this.http.put<void>(`/api/articulos/${id}/alicuota-iva`, { alicuotaIva });
+  }
+
+  /** 058 CA-004: los totales de una factura registrada, con lo que guardó cada línea. */
+  totalesFacturaCompra(id: number): Observable<TotalesFacturaCompra> {
+    return this.http.get<TotalesFacturaCompra>(`/api/facturas-compra/${id}/totales`);
+  }
+
   calcularFacturaCompra(factura: FacturaCompraNueva): Observable<TotalesFacturaCompra> {
     return this.http.post<TotalesFacturaCompra>('/api/facturas-compra/calculo', factura);
   }
@@ -403,7 +436,7 @@ export class ApiLaCentral {
     return this.http.post<NotaCreditoPdfInterpretada>('/api/notas-credito-compra/pdf', formulario);
   }
 
-  /** 057 CA-007: neto, 21 % de IVA y percepciones, sin guardar nada. */
+  /** 057 CA-007: neto, IVA (058: discriminado por alícuota) y percepciones, sin guardar nada. */
   calcularNotaCreditoCompra(nota: NotaCreditoCompraNueva): Observable<TotalesNotaCreditoCompra> {
     return this.http.post<TotalesNotaCreditoCompra>('/api/notas-credito-compra/calculo', nota);
   }
@@ -470,6 +503,8 @@ export interface TotalesNotaCreditoCompra {
   iva: number;
   percepciones: number;
   total: number;
+  /** 058 CA-005 y CA-006 (D-S7-27): la devolución, con las de la factura; la bonificación, 21 %. */
+  alicuotas?: IvaPorAlicuota[];
 }
 
 /** HU-FCO-04 (028): el cuerpo de `POST /api/facturas-compra/{id}/anulacion`. */

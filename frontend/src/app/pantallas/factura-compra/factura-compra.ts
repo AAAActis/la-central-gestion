@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, NgModel } from '@angular/forms';
 import { Subject, catchError, debounceTime, defaultIfEmpty, filter, forkJoin, map, of, switchMap } from 'rxjs';
 import {
-  ApiLaCentral, ArticuloResultado, FacturaCompraNueva, FichaArticulo, LineaPdfInterpretada, ProveedorResumen, TotalesFacturaCompra,
+  ApiLaCentral, ArticuloResultado, textoAlicuota, FacturaCompraNueva, FichaArticulo, LineaPdfInterpretada, ProveedorResumen, TotalesFacturaCompra,
   mensajeDeError,
 } from '../../nucleo/api';
 import { SesionActual } from '../../nucleo/sesion';
@@ -26,6 +26,10 @@ interface LineaEnCarga {
   revisar?: boolean;
   /** 049 CA-002: el cuarto descuento lo propuso el PDF sin traerlo. */
   revisarDescuento4?: boolean;
+  /** 058 CA-003: la de la línea; se propone la del artículo. */
+  alicuotaIva: number;
+  /** 058 CA-007: la propuso el PDF, que no la discrimina por línea. */
+  revisarAlicuota?: boolean;
   /** 054b: el código del proveedor con que se compró, si la línea vino del PDF. */
   codigoProveedor?: string;
 }
@@ -39,7 +43,10 @@ const destinos = (f: FichaArticulo): Sucursal[] =>
   f.existencias.filter(e => !e.esReclamos).map(e => ({ id: e.sucursalId, nombre: e.sucursal }));
 
 /** HU-UI-11 (049) CA-003: una línea del PDF cuyo código no tiene artículo. No se registra hasta resolverla. */
-interface LineaSinResolver extends Omit<LineaPdfInterpretada, 'articuloId'> { revisar: boolean; revisarDescuento4: boolean; }
+interface LineaSinResolver extends Omit<LineaPdfInterpretada, 'articuloId'> { revisar: boolean; revisarDescuento4: boolean; revisarAlicuota?: boolean; }
+
+/** D-S7-29: sin dato, 21 %, la tasa única anterior al 058. */
+const ALICUOTA_GENERAL = 21;
 
 /**
  * HU-FCO-01 · carga manual de la factura de compra. La pantalla no calcula costos ni
@@ -148,7 +155,7 @@ interface LineaSinResolver extends Omit<LineaPdfInterpretada, 'articuloId'> { re
           } @else {
             <div class="tabla-caja">
             <table class="sin-seleccion lineas">
-              <thead><tr><th>Artículo</th><th>Destino</th><th>Cantidad</th><th>Precio unitario</th><th>Desc. 1 %</th><th>Desc. 2 %</th><th>Desc. 3 %</th><th>Desc. 4 %</th><th></th></tr></thead>
+              <thead><tr><th>Artículo</th><th>Destino</th><th>Cantidad</th><th>Precio unitario</th><th>Desc. 1 %</th><th>Desc. 2 %</th><th>Desc. 3 %</th><th>Desc. 4 %</th><th>IVA</th><th></th></tr></thead>
               <tbody>
                 @for (l of lineas; track $index; let i = $index) {
                   <tr [class.elegido]="reemplazando() === i">
@@ -168,6 +175,10 @@ interface LineaSinResolver extends Omit<LineaPdfInterpretada, 'articuloId'> { re
                     <td>@if (l.revisarDescuento4) { <span class="etiqueta revisar">Revisar</span> }
                       <input type="number" min="0" max="100" step="0.01" class="corto" aria-label="Descuento 4 %" [name]="'descuento4' + i" [(ngModel)]="l.descuento4Porcentaje"
                         [attr.aria-invalid]="l.revisarDescuento4 || null" /></td>
+                    <td>@if (l.revisarAlicuota) { <span class="etiqueta revisar">Revisar</span> }
+                      <select [name]="'alicuota' + i" aria-label="Alícuota de IVA" [(ngModel)]="l.alicuotaIva" [attr.aria-invalid]="l.revisarAlicuota || null">
+                        @for (a of opcionesAlicuota(l); track a) { <option [ngValue]="a">{{ textoAlicuota(a) }}</option> }
+                      </select></td>
                     <td class="acciones">
                       <button type="button" class="secundario" (click)="reemplazar(i)" [attr.aria-pressed]="reemplazando() === i">Reemplazar</button>
                       <button type="button" class="secundario" (click)="quitarLinea(i)">Quitar</button>
@@ -247,7 +258,11 @@ interface LineaSinResolver extends Omit<LineaPdfInterpretada, 'articuloId'> { re
             <table class="sin-seleccion totales">
               <tbody>
                 <tr><td>Neto (con descuentos)</td><td>$ {{ t.neto | number: '1.2-2' }}</td></tr>
-                <tr><td>IVA</td><td>$ {{ t.iva | number: '1.2-2' }}</td></tr>
+                @for (a of t.alicuotas ?? []; track a.alicuota) {
+                  <tr><td>IVA {{ textoAlicuota(a.alicuota) }} sobre $ {{ a.neto | number: '1.2-2' }}</td><td>$ {{ a.iva | number: '1.2-2' }}</td></tr>
+                } @empty {
+                  <tr><td>IVA</td><td>$ {{ t.iva | number: '1.2-2' }}</td></tr>
+                }
                 <tr><td>Percepciones</td><td>$ {{ t.percepciones | number: '1.2-2' }}</td></tr>
                 <tr><th>Total</th><th>$ {{ t.total | number: '1.2-2' }}</th></tr>
               </tbody>
@@ -324,7 +339,19 @@ export class FacturaCompra {
   /** Cada formulario nuevo cambia la versión: un total pedido para el anterior no se muestra. */
   private version = 0;
 
+  /** 058 CA-001: las habilitadas, de la configuración. */
+  readonly alicuotas = signal<number[]>([]);
+  readonly textoAlicuota = textoAlicuota;
+
+  /** Las configuradas; si la de la línea no está entre ellas, también, para no perderla. */
+  opcionesAlicuota(l: LineaEnCarga): number[] {
+    const a = this.alicuotas();
+    return a.includes(l.alicuotaIva) ? a : [...a, l.alicuotaIva];
+  }
+
   constructor() {
+    // Si la lista no llega, cada línea conserva la suya (opcionesAlicuota) y la API valida al calcular.
+    this.api.alicuotasIva().subscribe({ next: a => this.alicuotas.set(a), error: () => {} });
     // CA-008: con tres caracteres o más, coincidencias aproximadas mientras se escribe.
     this.escrito.pipe(
       debounceTime(250),
@@ -402,7 +429,7 @@ export class FacturaCompra {
         if (fichas.length > 0 && this.sucursales().length === 0)
           this.sucursales.set(destinos(fichas[0]));
         const porId = new Map(fichas.map(x => [x.id, x]));
-        this.sinResolver = this.sinResolver.filter(({ revisar, revisarDescuento4, ...l }) => {
+        this.sinResolver = this.sinResolver.filter(({ revisar, revisarDescuento4, revisarAlicuota: _, ...l }) => {
           const ficha = porId.get(halladas.get(l.codigoProveedor)!);
           if (!ficha) return true;
           this.lineas.push({
@@ -410,6 +437,7 @@ export class FacturaCompra {
             sucursalId: this.sucursalCabecera, cantidad: l.cantidad, precioUnitario: l.precioUnitario,
             descuentoPorcentaje: l.descuentoPorcentaje, descuento2Porcentaje: l.descuento2Porcentaje,
             descuento3Porcentaje: l.descuento3Porcentaje, descuento4Porcentaje: l.descuento4Porcentaje, revisar, revisarDescuento4,
+            alicuotaIva: ficha.alicuotaIva ?? ALICUOTA_GENERAL, revisarAlicuota: true,
             codigoProveedor: l.codigoProveedor,
           });
           return false;
@@ -480,6 +508,7 @@ export class FacturaCompra {
       descuentoPorcentaje: p?.descuentoPorcentaje ?? 0, descuento2Porcentaje: p?.descuento2Porcentaje ?? 0,
       descuento3Porcentaje: p?.descuento3Porcentaje ?? 0, descuento4Porcentaje: p?.descuento4Porcentaje ?? 0,
       revisar: p?.revisar, revisarDescuento4: p?.revisarDescuento4, codigoProveedor: p?.codigoProveedor,
+      alicuotaIva: p?.alicuotaIva ?? ALICUOTA_GENERAL, revisarAlicuota: p?.revisarAlicuota,
     };
     linea.articulo = articulo;
     if (reemplazo === null) this.lineas.push(linea);
@@ -488,6 +517,8 @@ export class FacturaCompra {
         this.sucursales.set(destinos(f));
       // CA-011: se propone el costo vigente; sin costo no se propone nada (nunca cero, D1).
       if (linea.precioUnitario === null && linea.articulo.id === articulo.id) linea.precioUnitario = f.costoVigente;
+      // 058 CA-003: se propone la del artículo, salvo que la haya propuesto el PDF.
+      if (p?.alicuotaIva == null && linea.articulo.id === articulo.id) linea.alicuotaIva = f.alicuotaIva ?? ALICUOTA_GENERAL;
     });
   }
 
@@ -598,6 +629,7 @@ export class FacturaCompra {
         descuento2Porcentaje: Number(l.descuento2Porcentaje) || 0,
         descuento3Porcentaje: Number(l.descuento3Porcentaje) || 0,
         descuento4Porcentaje: Number(l.descuento4Porcentaje) || 0,
+        alicuotaIva: Number(l.alicuotaIva),
         ...(l.codigoProveedor ? { codigoProveedor: l.codigoProveedor } : {}),
       })),
       ...(this.desdePdf ? { desdePdf: true } : {}),
@@ -686,9 +718,10 @@ export class FacturaCompra {
         f.lineas.forEach(({ articuloId, ...l }, i) => {
           const revisar = f.paraRevisar.includes(`lineas[${i}]`);
           const revisarDescuento4 = f.paraRevisar.includes(`lineas[${i}].descuento4`);
+          const revisarAlicuota = f.paraRevisar.includes(`lineas[${i}].alicuotaIva`);
           const ficha = articuloId === null ? undefined : porId.get(articuloId);
           if (!ficha) {
-            this.sinResolver.push({ ...l, revisar, revisarDescuento4 });
+            this.sinResolver.push({ ...l, revisar, revisarDescuento4, revisarAlicuota });
             return;
           }
           this.lineas.push({
@@ -696,6 +729,7 @@ export class FacturaCompra {
             sucursalId: this.sucursalCabecera, cantidad: l.cantidad, precioUnitario: l.precioUnitario,
             descuentoPorcentaje: l.descuentoPorcentaje, descuento2Porcentaje: l.descuento2Porcentaje,
             descuento3Porcentaje: l.descuento3Porcentaje, descuento4Porcentaje: l.descuento4Porcentaje, revisar, revisarDescuento4,
+            alicuotaIva: l.alicuotaIva ?? ficha.alicuotaIva ?? ALICUOTA_GENERAL, revisarAlicuota,
             codigoProveedor: l.codigoProveedor,
           });
         });
