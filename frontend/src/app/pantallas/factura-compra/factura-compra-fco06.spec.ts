@@ -149,6 +149,25 @@ describe('FacturaCompra · HU-FCO-06', () => {
     expect(c.numero).toBe('99-00001234');
   });
 
+  // ---- Obs. 5 del cierre del Sprint 7 · el habitual solo se propone con el tipo vacío ----
+
+  it('CA-004: con un tipo ya elegido, el habitual del proveedor no lo pisa', () => {
+    c.cambiarTipo('A');
+    c.numero = '0001-00001234';
+
+    elegirProveedor(proveedor('00035', 'B'));
+
+    expect([c.tipoComprobante, c.numero]).toEqual(['A', '0001-00001234']);
+  });
+
+  it('CA-004: un proveedor sin habitual no borra el tipo elegido ni su 99', () => {
+    c.cambiarTipo('B');
+
+    elegirProveedor(proveedor('00035'));
+
+    expect([c.tipoComprobante, c.numero]).toEqual(['B', '99-']);
+  });
+
   // ---- CA-008 y CA-009 · artículos ----
 
   it('CA-008: con tres caracteres o más busca aproximado mientras se escribe', fakeAsync(() => {
@@ -473,16 +492,16 @@ describe('FacturaCompra · HU-FCO-06', () => {
     expect(raiz().querySelector('[data-totales]')).toBeNull();
   });
 
-  it('CA-004 y CA-015: elegir otro proveedor cambia el tipo propuesto y obliga a recalcular el total', () => {
+  it('CA-004 y CA-015: elegir otro proveedor no pisa el tipo y obliga a recalcular el total', () => {
     cargarFactura();
     c.registrar();
     servidor.expectOne('/api/facturas-compra/calculo').flush({ neto: 166.73, iva: 0, percepciones: 12.5, total: 179.23 });
     fixture.detectChanges();
 
-    // Elegir el proveedor (Enter o click en la opción) no dispara el (change) del formulario: solo cambiarTipo() borra el total.
+    // Elegir el proveedor (Enter o click en la opción) no dispara el (change) del formulario: lo borra elegirProveedor().
     elegirProveedor(proveedor('00040', 'A', 9));
 
-    expect(c.tipoComprobante).toBe('A');
+    expect(c.tipoComprobante).toBe('B');
     expect(raiz().querySelector('[data-totales]')).toBeNull();
   });
 
