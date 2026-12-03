@@ -145,6 +145,67 @@ public class NotaCreditoAlicuotasApiPostgreSqlTests : IClassFixture<WebApplicati
         Assert.Equal((21m, 21m), (alicuotas.GetValueOrDefault(s.Reducido), alicuotas.GetValueOrDefault(s.General)));
     }
 
+    // D-S7-33 (02/12/2026): «el mismo IVA que tenía en la factura». Si el artículo está en varias
+    // facturas de la nota, manda la de fecha de emisión más reciente, no la última cargada.
+    [PostgreSqlFact]
+    public async Task CA005_ConDosFacturas_TomaLaDeEmisionMasReciente_AunqueSeHayaCargadoAntes()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var (s, http) = await SembrarAsync(fixture);
+        using var _ = http;
+        var anterior = await http.PostAsJsonAsync("/api/facturas-compra", new
+        {
+            proveedorId = s.Proveedor, numero = "A-0058-00000099", fechaEmision = "2026-11-01", tipoComprobante = "A",
+            lineas = new[] { new { articuloId = s.Reducido, sucursalId = s.Sucursal, cantidad = 1m, precioUnitario = 100m, descuentoPorcentaje = 0m, alicuotaIva = 21m } },
+        });
+        Assert.Equal(HttpStatusCode.Created, anterior.StatusCode);
+        var facturaAnterior = (await anterior.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        Assert.True(facturaAnterior > s.Factura);
+
+        var respuesta = await http.PostAsJsonAsync("/api/notas-credito-compra", new
+        {
+            proveedorId = s.Proveedor, numero = "0010-00000104", fechaEmision = "2026-12-01", clase = "DEVOLUCION", importeNeto = 100m,
+            facturaIds = new[] { facturaAnterior, s.Factura },
+            lineas = new[] { new { articuloId = s.Reducido, sucursalId = s.Sucursal, cantidad = 1m } },
+        });
+
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        var id = (await respuesta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        await using var relectura = fixture.CrearContexto();
+        Assert.Equal(10.5m, await relectura.NotaCreditoCompraDetalle.AsNoTracking()
+            .Where(d => d.NotaCreditoCompraId == id).Select(d => d.AlicuotaIva).SingleAsync());
+    }
+
+    // D-S7-33: con la misma fecha de emisión, manda la última cargada.
+    [PostgreSqlFact]
+    public async Task CA005_ConDosFacturasDelMismoDia_TomaLaUltimaCargada()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var (s, http) = await SembrarAsync(fixture);
+        using var _ = http;
+        var mismoDia = await http.PostAsJsonAsync("/api/facturas-compra", new
+        {
+            proveedorId = s.Proveedor, numero = "A-0058-00000098", fechaEmision = "2026-11-30", tipoComprobante = "A",
+            lineas = new[] { new { articuloId = s.Reducido, sucursalId = s.Sucursal, cantidad = 1m, precioUnitario = 100m, descuentoPorcentaje = 0m, alicuotaIva = 21m } },
+        });
+        Assert.Equal(HttpStatusCode.Created, mismoDia.StatusCode);
+        var ultima = (await mismoDia.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        Assert.True(ultima > s.Factura);
+
+        var respuesta = await http.PostAsJsonAsync("/api/notas-credito-compra", new
+        {
+            proveedorId = s.Proveedor, numero = "0010-00000105", fechaEmision = "2026-12-01", clase = "DEVOLUCION", importeNeto = 100m,
+            facturaIds = new[] { s.Factura, ultima },
+            lineas = new[] { new { articuloId = s.Reducido, sucursalId = s.Sucursal, cantidad = 1m } },
+        });
+
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        var id = (await respuesta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+        await using var relectura = fixture.CrearContexto();
+        Assert.Equal(21m, await relectura.NotaCreditoCompraDetalle.AsNoTracking()
+            .Where(d => d.NotaCreditoCompraId == id).Select(d => d.AlicuotaIva).SingleAsync());
+    }
+
     [PostgreSqlFact]
     public async Task CA005_CA006_ElCalculo_DevolucionPorAlicuotaDeLaFactura_BonificacionAl21()
     {

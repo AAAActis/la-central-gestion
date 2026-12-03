@@ -13,7 +13,7 @@ namespace LaCentral.UseCases.FacturasCompra;
 /// </summary>
 public static class LayoutsPdf
 {
-    private static readonly Func<IReadOnlyList<string>, string?, ComprobanteLeido?>[] Layouts = [LeerEtman, LeerFazio, LeerExpoyer];
+    private static readonly Func<IReadOnlyList<string>, string?, ComprobanteLeido?>[] Layouts = [LeerEtman, LeerFazio, LeerFazioFacturaA, LeerExpoyer];
 
     private static readonly Regex Cuit = new(@"\b\d{2}-\d{8}-\d\b");
     private static readonly Regex Fecha = new(@"\b\d{2}/\d{2}/\d{4}\b");
@@ -118,16 +118,78 @@ public static class LayoutsPdf
         revisar.Add("numero");
         Revisar(revisar, ("fechaEmision", emision));
         return new ComprobanteLeido(Cuits(texto), "B", numero, emision, null, null, null, null, null, lineas, revisar,
-            "Fazio", DestinatarioFazio(renglones));
+            "Fazio", DestinatarioFazio(renglones, "Tipo Oper"));
     }
 
-    // Fix E: el cliente y su domicilio, entre «Cliente:» y «Tipo Operación»; después ya no es el destinatario.
-    private static string? DestinatarioFazio(IReadOnlyList<string> renglones)
+    // Fix E: el cliente y su domicilio, desde «Cliente:» hasta el rótulo que sigue («Tipo Operación» en el
+    // presupuesto, «Condición de Venta» en la factura); después ya no es el destinatario.
+    private static string? DestinatarioFazio(IReadOnlyList<string> renglones, string fin)
     {
         var cliente = Indice(renglones, r => r.StartsWith("Cliente:"));
         if (cliente < 0)
             return null;
-        return string.Join(' ', renglones.Skip(cliente).Take(6).TakeWhile((r, i) => i == 0 || !r.StartsWith("Tipo Oper")));
+        return string.Join(' ', renglones.Skip(cliente).Take(6).TakeWhile((r, i) => i == 0 || !r.StartsWith(fin)));
+    }
+
+    // Fazio, factura A (el presupuesto en negro es el lector de arriba); números en formato argentino.
+    // El costo sale del precio de lista con los descuentos sucesivos («28+10+5»), no de la columna Neto,
+    // y el descuento por plazo de la condición de venta no se carga (Javi, 01/12/2026). La fecha del
+    // remito y la continuación del detalle quedan en renglones aparte, que no son línea.
+    private const string EncabezadoFazioA = "Cant Remito Detalle IVA P.Lista Dto. Neto Total";
+    private static readonly Regex LineaFazioA = new(
+        @"^(.+?) (\d+(?:,\d+)?) \S+ - (.+?) (\d{1,2},\d{2}) ([\d.]+,\d{2}) (\d+(?:,\d+)?(?:\+\d+(?:,\d+)?)*) ([\d.]+,\d{2}) ([\d.]+,\d{2})$");
+    private static readonly Regex PieFazioA = new(
+        @"(?m)^Subtotal 21% IIBB Total\n([\d.]+,\d{2}) ([\d.]+,\d{2}) ([\d.]+,\d{2}) \$ ([\d.]+,\d{2})$");
+
+    private static ComprobanteLeido? LeerFazioFacturaA(IReadOnlyList<string> renglones, string? _)
+    {
+        var encabezado = Indice(renglones, r => r.Contains(EncabezadoFazioA));
+        if (encabezado < 0)
+            return null;
+        var texto = string.Join('\n', renglones);
+        var revisar = new List<string>();
+
+        // Código de comprobante de ARCA: 1 factura A, 6 factura B.
+        var codigo = Regex.Match(texto, @"C.digo n\S* (\d{1,2})\b");
+        var tipo = codigo.Success ? codigo.Groups[1].Value switch { "1" => "A", "6" => "B", _ => null } : null;
+        var numero = Regex.Match(texto, @"Factura N\S*: (\d{4}-\d{8})") is { Success: true } n ? n.Groups[1].Value : null;
+        var emision = Regex.Match(texto, @"Fecha: (\d{2}/\d{2}/\d{4})") is { Success: true } f ? AFecha(f.Groups[1].Value) : null;
+        Revisar(revisar, ("tipoComprobante", tipo), ("numero", numero), ("fechaEmision", emision));
+
+        var lineas = new List<LineaLeida>();
+        var sumaDeTotales = 0m;
+        foreach (var renglon in renglones.Skip(encabezado + 1))
+        {
+            var m = LineaFazioA.Match(renglon);
+            if (!m.Success)
+                continue;
+            var partes = m.Groups[6].Value.Split('+').Select(Argentino).ToArray();
+            var linea = new LineaLeida(m.Groups[1].Value, m.Groups[3].Value, Argentino(m.Groups[2].Value), Argentino(m.Groups[5].Value),
+                partes[0], partes.ElementAtOrDefault(1), partes.ElementAtOrDefault(2), AlicuotaIva: Argentino(m.Groups[4].Value));
+            var neto = Math.Round(linea.PrecioUnitario * (1 - linea.Descuento1 / 100) * (1 - linea.Descuento2 / 100)
+                * (1 - linea.Descuento3 / 100), 2, MidpointRounding.AwayFromZero);
+            var total = Argentino(m.Groups[8].Value);
+            // Del proveedor entran tres descuentos. La alícuota va con la línea (058 CA-007).
+            var afirmable = partes.Length <= 3 && neto == Argentino(m.Groups[7].Value);
+            Agregar(lineas, linea, total, afirmable, revisar);
+            sumaDeTotales += total;
+        }
+
+        // Si Subtotal + 21 % + IIBB no da el total, hay algo que el lector no vio (otra percepción).
+        var pie = PieFazioA.Match(texto);
+        var importes = pie.Success ? pie.Groups.Values.Skip(1).Select(g => Argentino(g.Value)).ToArray() : null;
+        if (importes is null || importes[0] + importes[1] + importes[2] != importes[3])
+            revisar.AddRange(["percepcionIva", "percepcionIibb"]);
+        // Una línea que no se leyó no deja rastro: si la suma no da el Subtotal, se revisan todas. Cada total
+        // viene redondeado, así que se admite medio centavo por línea.
+        if (importes is null || Math.Abs(sumaDeTotales - importes[0]) > 0.005m * (lineas.Count + 1))
+            revisar.AddRange(lineas.Select((_, i) => $"lineas[{i}]").Except(revisar).ToList());
+
+        // Solo el CUIT del emisor, que va antes del cliente: el del cliente y el de «cuenta y orden» no son
+        // del proveedor. El único vencimiento del texto es el del CAE: no es el del pago.
+        var cuits = Cuits(string.Join('\n', renglones.Take(Indice(renglones, r => r.StartsWith("Cliente:")))));
+        return new ComprobanteLeido(cuits, tipo, numero, emision, null, null, importes?[2], null, null, lineas, revisar,
+            "Fazio", DestinatarioFazio(renglones, "Condici"));
     }
 
     /// <summary>

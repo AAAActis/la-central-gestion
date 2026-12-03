@@ -363,11 +363,24 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
+
 - **02/12 · #216 en develop (`643ee0d`).**
   - Quedan abiertos:
     - #224 y #225: review de Javi.
     - #220 y #219: aprobados. El #219 choca con develop en `compras-registradas.ts`; la resolución está en `feature/034-adapta-219`.
     - #226, #227 y #228: APTO, esperan su base.
+
+- **03/12 · #227:** develop (`12c37d5`, con el #226) traído con merge; PDF|Fazio 165/165. Base `develop`, falta el merge.
+
+- **03/12 · #226:** develop (`f1806fb`) traído con merge; NotaCredito|Alicuota 133/133. Base `develop`, falta el merge.
+
+- **03/12 · #225:** develop (`aa646ec`) traído con merge. FE 488/488; bundle 533,59 kB contra 500. Falta el OK de Javi para pushearlo.
+
+- **03/12 · #219:** develop (`89385de`, con el #220) traído con merge; conflictos solo en docs.
+
+- **03/12 · #220:** develop (`9adc67a`) traído con merge; build sin errores y PDF/Fazio 162/162.
+- **03/12 · #219:** develop (`9adc67a`) traído con merge. FE 475/475; bundle 527,82 kB contra 500. «Totales» llega con el #225, con la resolución de `feature/194-pantallas-adapta-219`.
 
 - **02/12 · PR de Javi revisados:** #218 aprobado, #220 aprobado, #219 con cambios pedidos (íconos de `vinculacion` y `comparador`; si no, develop queda 1 FAILED).
   - Orden de merge: #218 → #222 → #221 → #220 → #219 → #216 → #223 → #224 → #225.
@@ -382,11 +395,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
   - #225: verificador ronda 3, solo frontend, 438/438 FE.
   - Se mergean en ese orden; cada uno pasa a develop cuando entra el de abajo.
   - Pregunta para el equipo (#224): «la factura más reciente» hoy es la última cargada (id), no la de fecha de emisión.
-- **02/12 · 058a #223:** listo para mergear. Deuda que dejó el auditor:
-  - C7-09: `Iva:Alicuotas` no se valida (un valor fuera de 0..100 da 23514, un 500);
-  - el alta de artículo deja `alicuota_iva` en NULL, que se lee al 21 %;
-  - `lacentral_santi` no tiene SELECT sobre `nota_credito_compra_detalle` en `lacentral_demo` (42501).
-- **#217:** su commit de código `c7a9a99` ya está en develop, así que solo le agrega docs; se puede cerrar o mergear.
+
 - **02/12 · Estado de la cola:**
   - En develop: #221 y #229. **develop compila.**
   - Listo para mergear: **#216**.
@@ -480,6 +489,10 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
     - 058a: artículo, factura y totales.
     - 058b: nota de crédito y PDF.
     - 058c: pantallas.
+- **D-S7-33 · decisión de negocio (02/12/2026, Sergio vía Santi), 058:**
+  - **La devolución toma el IVA que la línea tenía en la factura** («el mismo IVA que tenía en la factura»).
+  - **Si el artículo está en varias facturas de la nota, manda la de fecha de emisión más reciente.** Si dos tienen la misma fecha, manda la última cargada.
+  - **Nota sin factura:** no hay. CA-001 exige al menos una factura (`SinFacturas_Invalido`), así que no se programa ese caso.
 
 - **Avance 30/11/2026:**
   - Re-verificaciones: **#214 APTO** (ronda 2, `3ba3279`) y **#213 APTO** (ronda 2, `4f225a7`).
@@ -525,75 +538,6 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
   - Se aparta de la nota de la proforma de la 058, que proponía un catálogo.
 - **Script 15:** escrito, probado (`Script15PostgreSql` 9/9) y ensayado en `feature/194-script-15`. Lo aplica Santi en test y en demo.
 - **El 15 está aplicado en `lacentral_test` y en `lacentral_demo`** («15: TODO OK.», Santi, 30/11/2026). **D-S7-29 aprobada** (Santi, 30/11/2026). El 15 y el 17 van a la real cuando se mergeen sus PR, con backup.
-### 30/11/2026 · el 17 en test, P7-02 respondida y reparto de la 058
-
-- **El 17 está aplicado en `lacentral_test`** («17: TODO OK.», Santi, 30/11/2026). Ya estaba en demo desde el 29/11. A la real va cuando se mergee el #212.
-- **P7-02 cerrada (D-S7-27, 30/11/2026).** Respuesta de Sergio: «Si la nota de crédito es por una devolución va a tener el mismo IVA y las mismas retenciones que tenía en la factura; si es un descuento o una bonificación, el IVA es del 21 % siempre.» «Retenciones» son las percepciones de la factura (D8).
-  - **Devolución:** cada línea hereda la alícuota de la línea de la factura, y las percepciones son las de la factura.
-  - **Bonificación o descuento:** el IVA es siempre del 21 %.
-  - **La E15 (script 15) queda destrabada.**
-- **D-S7-28 · reparto (Santi, 30/11/2026):** la 058 (#194) y el script 15 pasan de Javi a Santi y su asistente. Santi le avisa a Javi.
-- **Repuesto del guion para Sergio:** la correa Poly-V 6PK1200, LC-000017. Está en los cuatro catálogos de la demo:
-  - Expoyer: F000KR9838 (Bosch)
-  - Autocor: 448V483 (Dayco)
-  - Fazio: DEXPV06PK1200 (DEX)
-  - ETMAN: 6PK1200 (SKF)
-
-### 30/11/2026 · novedades de Santi
-
-- **#207 y #208:** los aprobó y mergeó Javi a propósito (29/11). No se revierte nada.
-  - **#207 es re-scaffold puro: no lleva verificadores**, igual que el #201.
-  - **#208 tiene lógica.** Después de los verificadores de las pilas van `verificador-tdd` y `auditor-persistencia`, acotados a los commits del #208 que no son re-scaffold, con la suite de una pila cuya punta lo contenga. Si da NO APTO, el arreglo va en un PR nuevo desde `develop`.
-- **Base real:** el 13 y el 16 están aplicados en `lacentral`, con backup antes (`~/dev/TESIS/backups/lacentral-antes-13-16.dump`), los dos con «TODO OK.». El 17 va a la real cuando se mergee el #212.
-- **#206:** mergeado en `develop` (`7d908f2`), con «Accept both» en BITACORA y ESTADO. Revisado el 30/11: no quedan marcadores ni encabezados duplicados. Los bloques del 26 y el 27/11 quedaron al final, sin orden cronológico.
-- **#217 (nuevo):** solo pruebas. Desde el #208, `develop` daba rojo en 2 pruebas del alta que esperaban la unicidad global (D-S7-06). Se mergeó en la base de cada pila.
-- **Javi aprobó todos los PR, pero no se mergea nada sin APTO.** El orden:
-  1. suites de las pilas C y B;
-  2. aviso «test libre» a Santi;
-  3. Santi aplica el 17 en `lacentral_test`;
-  4. verificadores, de a uno;
-  5. terminar el #212;
-  6. lista de merges en orden.
-
-### 30/11/2026 · retomo tras el corte
-
-- `develop` trae **#207 y #208 mergeados** (Santi, 29/11, 19:42 y 19:44). El **#206 sigue OPEN**. Las tres pilas tienen `develop` mergeado (sin rebase). #209 y #210 tienen base `develop`.
-- Las suites de las pilas C y B del 29/11 se cortaron sin resumen. Se corren de nuevo sobre las puntas nuevas: C `d7677f7` y B `d429ccc`.
-- **027 (#34):** #216 → develop, **listo para mergear** (02/12). Tiene verificador APTO (ronda 5), auditor APTO (ronda 2), suite 992/992 sobre `0704d92` y FE 432/432. Sin script 18. Cuando se junte con la 058, `MismasCondiciones` tiene que comparar también `alicuota_iva`.
-  - Unitarias 610/610 y frontend 427/427.
-  - `CorregirDestinoFacturaCompraApiPostgreSqlTests` (11) está escrita y **falta correrla**.
-- Después de las suites de C y B: frenar, avisar «test libre» a Santi, esperar el 17 en `lacentral_test` y recién ahí seguir con los verificadores y el #212.
-- **02/12 · 058a #223:** listo para mergear. Deuda que dejó el auditor:
-  - C7-09: `Iva:Alicuotas` no se valida (un valor fuera de 0..100 da 23514, un 500);
-  - el alta de artículo deja `alicuota_iva` en NULL, que se lee al 21 %;
-  - `lacentral_santi` no tiene SELECT sobre `nota_credito_compra_detalle` en `lacentral_demo` (42501).
-- **#217:** su commit de código `c7a9a99` ya está en develop, así que solo le agrega docs; se puede cerrar o mergear.
-
-### 30/11/2026 · cierre del código del Sprint 7 (en curso)
-
-- **D-S7-30 · decisión técnica (30/11/2026, D-S7-13):**
-  - El comparador también tiene que excluir los códigos retirados (D-S7-25). Ese filtro va en un PR propio, `fix/comparador-retirados`, sobre el #212 y el #214.
-  - **Por qué no va en el #213:** el #213 no tiene el re-scaffold del 17.
-  - **Merge:** después de los dos.
-- **D-S7-31 · decisión técnica (30/11/2026, D-S7-13), 058:**
-  - **Una línea sin alícuota va al 21 %** (D-S7-29). La pantalla y la lectura del PDF proponen la alícuota del artículo (CA-003), y el servidor no la busca.
-  - **Cambio de alícuota del artículo:** tiene su propio endpoint, `PUT /api/articulos/{id}/alicuota-iva`. Lo pueden usar ADMINISTRADOR y OPERADOR, porque es un dato común.
-  - **Lista de alícuotas:** `GET /api/iva/alicuotas`, que la lee de la configuración `Iva:Alicuotas`. Si la configuración no la trae, son 21 y 10,5.
-  - **La 058 va en tres PR:**
-    - 058a: artículo, factura y totales.
-    - 058b: nota de crédito y PDF.
-    - 058c: pantallas.
-
-### 30/11/2026 · script 15 y D-S7-29
-
-- **D-S7-29 · decisión técnica (30/11/2026, D-S7-13):**
-  - **Dónde se guarda:** la alícuota de IVA es una columna `alicuota_iva NUMERIC(5,2)` en `articulo`, `factura_compra_detalle` y `nota_credito_compra_detalle`. Admite NULL, con CHECK 0..100, y lo que ya existía queda en 21 %.
-  - **NULL** es «sin dato» y se lee como 21 %. **0** es exento.
-  - **Sin tabla catálogo:** el fixture de pruebas aborta si `public` tiene una tabla que el modelo no conoce, y una tabla nueva dejaría sin pruebas PostgreSQL a todas las ramas sin el re-scaffold del 15.
-  - **Lista de alícuotas:** sale de la configuración `Iva:Alicuotas`, así que una nueva no cambia código (058 CA-001).
-  - Se aparta de la nota de la proforma de la 058, que proponía un catálogo.
-- **Script 15:** escrito, probado (`Script15PostgreSql` 9/9) y ensayado en `feature/194-script-15`. Lo aplica Santi en test y en demo.
-- **El 15 está aplicado en `lacentral_test` y en `lacentral_demo`** («15: TODO OK.», Santi, 30/11/2026). **D-S7-29 aprobada** (Santi, 30/11/2026). El 15 y el 17 van a la real cuando se mergeen sus PR, con backup.
 **01/12/2026 · recorrido de DoD 10 de #204 y #205 (hecho por Javi el 30/11; reportado, sin captura; el asistente no vio la pantalla).**
 - Es posterior al merge: #204 (`1176af0`) y #205 (`80ede7a`) entraron el 27/11.
 - Sobre `fab2773` (rama local, sin push): `767fe2d` y `950916b` sobre `develop` `bda2692`. **No se repitió sobre el `develop` actual**, y la demo ya tenía aplicados scripts posteriores a esa base (13 y 16, `b339557`; 17, `62ff2a1`).
@@ -601,6 +545,30 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 - **#204, tres PDF:** presupuesto de Fazio → `DEMO-07` con «Revisar»; ETMAN → sin proveedor (esperado: `DEMO-06` no tiene CUIT en la demo; va en el script de demo aparte); factura A de Fazio → formato no reconocido (hallazgo ya declarado).
 - **#205, nota de crédito de proveedor, compras registradas y notas de crédito registradas:** todo bien. **No registrado:** el código de artículo usado en la nota de crédito, y si Expoyer mostró facturas o el aviso de que no tiene. **Sin verificar:** Firefox y Safari.
 - **Sin verificar:** los importes contra los PDF; los datos de `lacentral`. **Sin hacer:** el script de demo aparte (ETMAN y Fazio blanco).
+### 01/12/2026 · lector de la factura A de Fazio (D-S7-32): verificadores APTO, PR listo para review
+
+- **Hecho** (rama `fix/fco-factura-a-fazio`, desde `7d908f2`): `fcbdb30` (pruebas en rojo) y `680da80` (`LeerFazioFacturaA` en `LayoutsPdf.cs`), `db43853` (más pruebas) y `caf28c4` (limpieza). Cierra el hallazgo «no hay layout para la factura A de Fazio» del 27/11. Sin cambios de esquema, de caso de uso ni de pantalla. **PR en borrador** contra `develop` desde esa rama (Javi autorizó push y PR el 01/12), sin merge.
+- **D-S7-32 · 01/12/2026 (Javi):** en la factura A de Fazio el costo sale del **P.Lista con los tres descuentos**, no de la columna Neto, y el descuento por plazo de la condición de venta **no se carga**. D-S6-17 («P. Final») sigue valiendo solo para el presupuesto.
+- **Qué lee:** tipo (código `1` → A, `6` → B), número, fecha de emisión, líneas, percepción de IIBB, sucursal sugerida y **solo el CUIT del emisor**. Sin vencimiento (el del texto es el del CAE).
+- **Qué queda «Revisar»:** la línea cuyo cálculo no da la columna Neto, con IVA distinto de 21,00 o con más de tres descuentos; las dos percepciones si Subtotal + 21 % + IIBB no da el total o el pie no se reconoce; todas las líneas si su suma no da el Subtotal (una línea que no se leyó).
+- **Conocido, sin decidir:** el sistema redondea el costo unitario antes de multiplicar (`CostoUnitario`) y Fazio no: en el PDF real, el total del sistema queda 2 centavos arriba del impreso.
+- **Límite:** de la descripción se toma el primer renglón, como en los otros lectores. Hay un solo PDF real de este layout (una hoja, sin percepción de IIBB).
+- **Pruebas:** lectura de PDF, `FacturasCompra` y notas de crédito sin PostgreSQL, 329/329, sobre `caf28c4`. PDF real por el lector, fuera del repo: 3 líneas, nada para revisar. Suite completa del backend sobre `50eb81b` (12:13–12:35, rol `lacentral_javi`, build 0/0): `Con error! - Con error:     2, Superado:   918, Omitido:     0, Total:   920, Duración: 20 m 49 s`. Las 2 son del alta de artículo (`CodigoDeOtroArticulo_ConflictoInformandoCual` y `Post_CodigoDeOtroArticulo_409InformandoCual`), ya rojas en `develop` desde el #208 y corregidas en el #217, abierto; repetidas filtradas, fallan igual.
+- **Verificadores (02/12):** `verificador-tdd` **APTO** sobre `7d908f2..caf28c4`: 18 mutaciones, ninguna sobrevive salvo la M7b, equivalente (tolerancia de 0,02 a 0,025 con importes en centavos). `auditor-persistencia` **APTO**: el diff no toca persistencia (`LayoutsPdf.cs` es un lector de PDF sin base). Declarado: `db43853` entró después de la producción (sus pruebas no tienen rojo previo verificable); 2 de los 20 rojos de `fcbdb30` son `NullReferenceException` y no fallos de aserción (`LecturaPdfTests.cs:364` y `:387`); `LeerFazioFacturaA` recibe un parámetro `string? _` sin usar; el verificador no comparó el hash `50eb81b` con el HEAD, lo comprobé yo: `git diff --stat 50eb81b..7e003a0` solo toca `docs/sprint07/BITACORA.md` y `docs/sprint07/ESTADO.md`. Las 2 rojas de la suite son heredadas de `develop` y las corrige el #217, sin mergear.
+- **Falta antes del merge:** el recorrido DoD 10 en `lacentral_demo` con la factura A real (lo hace Javi; puede mostrar el proveedor sin asignar si el CUIT de la fila 00037 de la demo no coincide), la suite sobre el HEAD final (solo documentación) y review.
+
+**01/12/2026 · rediseño «Mostrador» del frontend (pedido por Javi), claro y oscuro: PR en borrador contra `develop`, sin merge.**
+- Rama `feature/rediseño-frontend` desde `develop` `7d908f2`. Solo frontend y documentación. Commit y PR pedidos por Javi el 01/12.
+- La corrida de la suite de frontend sobre el último commit, con su hash, va en el cuerpo del PR. Solo Chromium. `ng build` completa con una advertencia: inicial 507 kB contra un presupuesto de 500 kB.
+- Recorrido en Chrome headless con una API inventada en memoria, sin base: 112 combinaciones de pantalla, tamaño y tema.
+- **Recorrido contra `lacentral_demo` (DoD 10), 01/12, hecho por Javi y reportado («Sí, todo bien»):** el total de una factura cargada a mano coincidió y las demás pantallas funcionaron; el asistente no vio la pantalla. La factura A de Fazio da «formato no reconocido», hallazgo ya declarado.
+- **Logo (01/12):** puesto el original, recortado de la pieza con panal que pasó Javi. Posterior al recorrido contra la demo.
+- **`verificador-tdd` (02/12):** ronda 1 NO APTO (`7d908f2..c4c85e8`, 17 mutaciones; sobrevivieron M15, M12 y M16: la guarda `if (!panel.open) return;`, el `height` del logo y el `removeEventListener` al destruir). Ronda 2 APTO sobre `5b24062..883aabb`: tres pruebas de caracterización (la producción ya era correcta; eran huecos de cobertura, por eso no hay rojo previo), 7 mutaciones, ninguna sobrevive. Suite de frontend sobre `883aabb`: `TOTAL: 445 SUCCESS`. `ng build`: inicial 507,42 kB contra 500 kB, igual que antes. Sigue declarado: las pruebas del rediseño (`98c09b1`) se escribieron después del código y el orden test→producción no es verificable. `auditor-persistencia`: no aplica.
+- **Merge de `develop` `b0a570b` en la rama (02/12):** conflictos solo de documentación. La suite de frontend dio 1 rojo de 468: «Vincular catálogo» y «Comparador de precios» entraron sin ícono de menú. Arreglado en `db9cc4d`; sobre ese commit `TOTAL: 468 SUCCESS`, `ng build` 523,71 kB contra 500 kB (advertencia). Ese commit no pasó por `verificador-tdd`. Las pantallas nuevas de `develop` no se revisaron a la vista con este diseño. Backend sin correr (según el #229, `develop` no compila desde el #223).
+- **Falta:** review y merge.
+- **Sin hacer:** Firefox y Safari, favicon, `fondo-hex.jpg`.
+- No incluye los PR abiertos: al mergear el #214 y el resto hay que sumarles este diseño.
+
 
 **27/11/2026 · #206 (base_completa con el CHECK de la D10) listo.** Los dos verificadores dieron APTO y la suite sobre `737e4d4` dio 865/865. Deuda C7-06 sin cambios.
 

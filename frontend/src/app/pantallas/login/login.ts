@@ -3,6 +3,7 @@ import { Component, ElementRef, afterNextRender, inject, signal } from '@angular
 import { Aviso, AvisoFlotante } from '../../compartido/aviso-flotante';
 import { CampoFormulario, Formulario, ValoresFormulario } from '../../compartido/formulario/formulario';
 import { Marca } from '../../diseno/marca';
+import { BotonTema } from '../../diseno/tema';
 import { ApiLaCentral, mensajeDeError } from '../../nucleo/api';
 import { SesionActual } from '../../nucleo/sesion';
 
@@ -20,12 +21,13 @@ const CAMPOS: CampoFormulario[] = [
  */
 @Component({
   selector: 'app-login',
-  imports: [AvisoFlotante, Formulario, Marca],
+  imports: [AvisoFlotante, BotonTema, Formulario, Marca],
   styles: `
     :host {
       position: fixed; inset: 0; overflow-y: auto;
-      display: grid; place-items: center; padding: var(--esp-20) var(--esp-16);
+      display: grid; place-items: center; padding: calc(2 * var(--esp-32)) var(--esp-16) var(--esp-20);
     }
+    app-boton-tema { position: absolute; top: var(--esp-16); right: var(--esp-16); }
     .acceso-tarjeta {
       display: grid; grid-template-columns: 1fr 1fr; width: min(var(--ancho-form), 100%);
       margin: 0; overflow: hidden; color: var(--tinta); box-shadow: var(--sombra);
@@ -42,9 +44,11 @@ const CAMPOS: CampoFormulario[] = [
     .acceso-marca h2 { margin: auto 0 0; font-size: var(--t-acceso); }
     .acceso-marca .bajada { margin: 0; color: var(--linea-2); }
     .acceso-marca .acceso-pie { margin-top: auto; padding: 0; border: 0; color: var(--linea-2); }
+    /* Celular: una columna, la marca arriba y sin la presentación decorativa. */
     @media (max-width: 760px) {
       .acceso-tarjeta { grid-template-columns: 1fr; }
-      .acceso-marca { border-left: 0; border-top: var(--filete-marca) solid var(--rojo); }
+      .acceso-marca { order: -1; padding: var(--esp-16); border-left: 0; border-bottom: var(--filete-marca) solid var(--rojo); }
+      .acceso-marca > :not(app-marca) { display: none; }
     }
   `,
   host: { class: 'fondo-hex' },
@@ -65,6 +69,7 @@ const CAMPOS: CampoFormulario[] = [
         <p class="acceso-pie">La Central Repuestos</p>
       </div>
     </div>
+    <app-boton-tema />
     <app-aviso-flotante [(mensaje)]="aviso" tipo="error" />
   `,
 })

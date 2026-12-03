@@ -4,8 +4,10 @@
 > `frontend/` se hace con este sistema: colores, tipografía, espaciado, fondos, íconos,
 > estados y animaciones. No se inventan valores nuevos.
 >
-> - **Fuente de verdad visual:** las 13 capturas de `docs/diseno/referencias/`.
-> - **Origen de los valores:** el bloque `:root` de `docs/diseno/prototipo/index.html`.
+> - **Dirección vigente: «Mostrador»** (`docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md`, pedido de Javi
+>   del 01/12/2026, con tema claro y oscuro). Donde difiera de las capturas o del prototipo, manda
+>   este documento (norma aprobada por Javi el 01/12/2026). Las 13 capturas de `docs/diseno/referencias/` y el prototipo quedan como
+>   referencia de textos y de composición de las pantallas.
 > - **Implementación:** los tokens viven en `frontend/src/styles.css`. Un componente usa
 >   `var(--token)`, **nunca** un color, tamaño o duración escrito a mano.
 > - **Cambiar este documento** (un token nuevo, otra variante de botón) lo aprueba Javi
@@ -33,50 +35,49 @@ nadie la explique:
 
 ---
 
-## 2 · Color · tema claro únicamente
+## 2 · Color · temas claro y oscuro
 
-| Token | Valor | Uso |
-|---|---|---|
-| `--rojo-marca` | `#e82217` | **Solo la marca**: la «C» del logo y piezas de identidad. Es el rojo de la imagen de marca de La Central. |
-| `--rojo` | `#c4211b` | Botón primario, filete del encabezado, acento, enlaces |
-| `--rojo-osc` | `#931510` | Relleno del primario al apoyar el cursor |
-| `--rojo-tinte` | `#fbebe9` | Relleno de botones blancos al apoyar el cursor, fondo de aviso de error |
-| `--rojo-borde` | `#e3a6a2` | Borde de `peligro-borde` y foco de botones blancos |
-| `--rojo-foco` | `rgba(196,33,27,.32)` | Contorno de foco (3 px) |
-| `--peligro` | `#a91c16` | Botón `peligro` |
-| `--peligro-osc` | `#7c110d` | Relleno del botón `peligro` al apoyar el cursor |
-| `--error-texto` | `#7d1410` | Texto del aviso de error |
-| `--tinta` | `#1c1c1f` | Texto principal |
-| `--texto-2` | `#5b5c62` | Texto secundario, íconos en reposo |
-| `--texto-3` | `#7b7c83` | Texto terciario, ayudas |
-| `--grafito` | `#2a2a2e` | Encabezado |
-| `--grafito-2` | `#1f1f22` | Pie, superficies oscuras |
-| `--fondo` | `#f2f2f3` | Fondo de la aplicación |
-| `--superficie` | `#ffffff` | Tarjetas, modales, tablas |
-| `--superficie-2` | `#f7f7f8` | Filas alternas, zonas secundarias |
-| `--chip` | `#f0f0f2` | Chips de código, hover de botón-ícono, aviso info |
-| `--linea` | `#e3e3e6` | Bordes y separadores |
-| `--linea-2` | `#c9c9cf` | Bordes de campos y botón secundario |
-| `--aviso-fondo` / `--aviso-texto` / `--aviso-chip` | `#fcf4e7` / `#6b4a0e` / `#f8ead2` | Alertas, dato vencido |
-| `--ok-fondo` / `--ok-texto` | `#e8f3ec` / `#1e6a3b` | Éxito, estado Activo |
-| `--deshab-fondo` / `--deshab-texto` | `#e7e7ea` / `#8b8c92` | Deshabilitado |
-| `--blanco` | `#ffffff` | Texto sobre rojo y grafito |
-| `--sombra` | `0 18px 48px rgba(0,0,0,.35)` | Solo modales |
-| `--borde-oscuro` | `rgba(255,255,255,.32)` | Borde del botón `oscuro` (sale de la §7) |
-| `--velo` | `rgba(14,14,16,.12)` | Velo detrás del modal (sale de la §5) |
-| `--fondo-hex-respaldo` | `#2b2b2e` | Color de respaldo del fondo hexagonal (sale de la §5) |
-| `--grosor-foco` | `3px` | Grosor del contorno de foco (sale de la §7.3) |
-| `--dur-giro` | `800ms` | Una vuelta del indicador de carga (sale de la §9; valor decidido el 28/10/2026) |
+Un solo juego de nombres. El claro está en `:root` y el oscuro lo redefine en
+`:root[data-tema='oscuro']`. El atributo lo pone `diseno/tema.ts`: arranca con el tema del sistema,
+el botón del encabezado y del acceso lo alterna, y la elección se guarda en el navegador.
+
+| Token | Claro | Oscuro | Uso |
+|---|---|---|---|
+| `--rojo` | `#c91d18` | igual | Botón primario, módulo activo, filete |
+| `--rojo-osc` | `#a51713` | igual | Relleno del primario al apoyar el cursor |
+| `--rojo-tinte` | `#fceceb` | `#3b2022` | Selección suave, aviso de error, hover de botones blancos |
+| `--rojo-borde` | `#e3a6a2` | `#9a4a47` | Borde de `peligro-borde` y foco de botones blancos |
+| `--rojo-foco` | `rgba(201,29,24,.45)` | `rgba(255,128,120,.75)` | Contorno de foco (3 px) |
+| `--enlace` | `#c91d18` | `#ff958f` | Texto rojo: enlaces, `peligro-borde`, campo inválido |
+| `--peligro` / `--peligro-osc` | `#a91c16` / `#7c110d` | `#b3221c` / `#8c1712` | Botón `peligro` |
+| `--error-texto` | `#7d1410` | `#ffbab5` | Texto del aviso de error |
+| `--tinta` | `#202124` | `#ececee` | Texto principal |
+| `--texto-2` | `#5b5c62` | `#b9bbc3` | Texto secundario |
+| `--texto-3` | `#6b6c73` | `#a2a4ad` | Ayudas |
+| `--grafito` | `#252529` | `#0f1012` | Menú lateral y barra superior angosta |
+| `--fondo` | `#f5f6f8` | `#17181b` | Fondo de la aplicación |
+| `--superficie` / `--superficie-2` | `#ffffff` / `#f8f9fa` | `#202126` / `#25262c` | Tarjetas, modales, tablas / filas alternas |
+| `--chip` | `#eef0f3` | `#2f3138` | Chips de código, hover de filas, aviso info |
+| `--linea` / `--linea-2` | `#d9dce2` / `#c3c7cf` | `#373942` / `#4d505a` | Separadores / borde del botón secundario |
+| `--borde-campo` | `#888c96` | `#777a85` | Borde de campos (contraste de control) |
+| `--aviso-fondo` / `--aviso-texto` / `--aviso-chip` | `#fcf4e7` / `#6b4a0e` / `#f8ead2` | `#342a12` / `#f2d28c` / `#4b3b16` | Alertas |
+| `--ok-fondo` / `--ok-texto` | `#e8f3ec` / `#1e6a3b` | `#163121` / `#95dbab` | Éxito, estado Activo |
+| `--deshab-fondo` / `--deshab-texto` | `#e7e7ea` / `#8b8c92` | `#2d2e34` / `#7f818a` | Deshabilitado |
+| `--blanco` | `#ffffff` | igual | Texto sobre rojo y grafito |
+| `--texto-lateral` / `--lateral-hover` | `#c9cad0` / blanco 8 % | igual | Menú lateral |
+| `--sombra` / `--sombra-suave` | negro 35 % / 8 % | negro 60 % / 40 % | Modales / tarjetas |
+| `--borde-oscuro` | blanco 32 % | igual | Borde de botones sobre grafito |
+| `--velo` / `--velo-menu` | negro 24 % / 55 % | 55 % / 65 % | Detrás del modal / del panel de menú |
+| `--fondo-hex-respaldo` | `#2b2b2e` | igual | Fondo del acceso (§5) |
+| `--grosor-foco` | `3px` | igual | Contorno de foco |
+| `--dur-giro` | `800ms` | igual | Una vuelta del indicador de carga |
 
 Reglas:
-- **Dos rojos, y no se mezclan.** `--rojo-marca` (`#e82217`) es el de la identidad y va solo
-  en el logo. Para la interfaz se usa `--rojo` (`#c4211b`): con texto blanco encima da un
-  contraste de ~5,9:1 (cumple AA), mientras que el rojo de marca da ~4,5:1 y queda justo en el
-  límite para texto chico. Por eso un botón nunca usa `--rojo-marca`.
-- **Rojo = marca y acción**, no decoración. Para errores se usa el aviso de error
-  (`--rojo-tinte` con texto `--error-texto`), no texto rojo suelto.
-- Un valor negativo (por ejemplo, stock) se marca con el estilo de error, no con otro rojo.
-- No hay tema oscuro. `color-scheme: light`.
+- **El rojo del logo viene en la imagen** y no se recolorea; la interfaz usa `--rojo` (blanco
+  encima: ~5,8:1, AA). El texto rojo usa `--enlace`, que cambia con el tema.
+- **Rojo = marca y acción**, no decoración. Para errores se usa el aviso de error.
+- Un valor negativo (por ejemplo, stock) se marca con el estilo de error.
+- Un color nuevo se define en los dos temas. `botones.spec.ts` mide el contraste AA en ambos.
 
 ---
 
@@ -88,13 +89,13 @@ Reglas:
 | `--f-texto` | *Noto Sans*, `system-ui, 'Segoe UI', Roboto, Arial, sans-serif` | Todo el texto |
 | `--f-mono` | *JetBrains Mono*, `ui-monospace, Consolas, 'Courier New', monospace` | Códigos (interno, de proveedor), números de comprobante |
 
-Pesos que existen: Barlow 500, 600, 700 y 800 itálica (solo la marca); Noto Sans 400, 500, 600;
+Pesos que existen: Barlow 500, 600 y 700; Noto Sans 400, 500, 600;
 JetBrains Mono 400, 500. **No se usan otros.**
 
 | Elemento | Tamaño | Notas |
 |---|---|---|
-| Texto base (`body`) | 14 px / 1.5 | `-webkit-font-smoothing: antialiased` |
-| `h1` | 30 px / 1.15 | Uno por pantalla |
+| Texto base (`body`) | 14 px / 1.5 | `-webkit-font-smoothing: antialiased`. Campos: 16 px hasta 760 px |
+| `h1` | 30 px / 1.15 (26 px hasta 760 px) | Uno por pantalla |
 | `h2` | 19 px (17 px dentro de tarjeta) | |
 | Tabla | 13.5 px | |
 | Etiqueta de campo, aviso | 13 px | |
@@ -102,8 +103,7 @@ JetBrains Mono 400, 500. **No se usan otros.**
 | Chip, etiqueta de estado | 11.5–12 px | |
 | Título de la pantalla de acceso | `clamp(34px, 4.3vw, 52px)` | Solo ahí |
 
-Títulos con `letter-spacing: .005em` y `text-wrap: balance`. «REPUESTOS» de la marca con
-`letter-spacing: .32em`. Las fuentes se cargan como se decidió en la Fase 1 del rediseño
+Títulos con `letter-spacing: .005em` y `text-wrap: balance`. Las fuentes se cargan como se decidió en la Fase 1 del rediseño
 (ver `docs/sprint04/ESTADO.md`), **siempre** con la pila de respaldo.
 
 **Números:** montos con `Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })`
@@ -114,32 +114,42 @@ redondea por su cuenta ni recalcula.
 
 ## 4 · Espaciado, bordes y layout
 
-- **Escala de espacios:** 6, 8, 10, 12, 14, 16, 18, 20, 24 px. Lo más común: `gap: 12px`
-  entre elementos, 8 px entre etiqueta y campo, 16–20 px entre bloques.
-- **Radios:** 2–3 px en botones, campos, chips y avisos; 4 px en tarjetas; 5 px en modales.
-  Nada redondeado más que eso, salvo indicadores circulares (`50%`).
-- **Tarjeta:** cabecera `18px 22px`, cuerpo `22px 24px`, pie `14px 22px`, separadas por
-  `1px solid var(--linea)`.
-- **Ancho máximo del contenido:** 1440 px; formularios y fichas, ~1020 px.
-- **Cortes:** 980 px y 760 px. **Ninguna pantalla tiene desplazamiento horizontal a
-  1024, 768 ni 480 px** (CA4 de HU-UI-01). Una tabla ancha puede desplazarse **dentro de su
-  caja** (`.tabla-caja { overflow-x: auto }`), nunca la página.
+- **Escala de espacios:** 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 32 px.
+- **Radios:** 6 px en botones, campos, chips y avisos; 8 px en tarjetas y modales.
+- **Tarjeta:** cabecera `18px 22px`, cuerpo `22px 24px`, pie `14px 22px` (16 px hasta 760 px).
+- **Ancho máximo del contenido:** 1440 px; formularios y fichas, 1020 px (`.ancho-form`).
+- **Cortes:** 1200 px (marco) y 760 px (celular: una columna, 16 px de margen, controles de 44 px;
+  también con puntero táctil). **Ninguna pantalla tiene desplazamiento horizontal.** Una tabla
+  ancha se desplaza **dentro de su caja** (`.tabla-caja`), nunca la página.
+
+### Marco y navegación
+
+- **Desde 1200 px:** menú lateral fijo de 256 px sobre `--grafito`, marca compacta arriba, cada
+  módulo con ícono y nombre completo; el activo, en `--rojo` con `aria-current`. Barra superior
+  clara de 60 px con usuario, rol, botón de tema y Salir.
+- **Debajo de 1200 px:** barra superior sobre grafito con «Abrir menú», marca, usuario y rol, tema y
+  Salir. El menú es un `<dialog>` modal: se cierra al elegir destino, con Escape, con «Cerrar menú»
+  o tocando el fondo; bloquea el scroll. Al cerrar a mano el foco vuelve al botón; al navegar, va al
+  título de la pantalla.
+- Hay **un solo** `<nav>`: el mismo `<dialog>` es la barra fija en escritorio.
+- «Saltar al contenido» es el primer elemento enfocable.
+- Un título por pantalla (el del módulo). Las tarjetas llevan nombres de sección, no lo repiten.
+- La acción «Nuevo …» de un listado va arriba de la búsqueda, secundaria.
+- Antes de la primera búsqueda el listado muestra qué hacer; durante la carga lo dice; «sin
+  resultados» solo con la respuesta.
 
 ---
 
 ## 5 · Fondos
 
 - **Aplicación:** `--fondo` liso.
-- **Hexagonal:** solo en la pantalla de acceso y detrás de los modales. Es el panal de la
+- **Hexagonal:** solo en la pantalla de acceso. **Pendiente:** `public/fondo-hex.jpg` no está en el
+  repositorio; se ve el color de respaldo. Es el panal de la
   imagen de marca de La Central: hexágonos en relieve, grises oscuros (de `#131313` a `#4e4c52`),
   con luz que aclara hacia abajo. Imagen estática `public/fondo-hex.jpg` (1600×1100, JPEG,
   < 250 KB) con color de respaldo `#2b2b2e`. **No** se dibuja con canvas ni JavaScript.
   Sobre el panal, el texto va en blanco y con peso alto, como en la imagen de marca.
 - Detrás del modal: velo `--velo`, sobre la pantalla, que sigue a la vista.
-  **Ambigüedad, a confirmar contra la captura de referencia:** el punto anterior dice que el
-  panal va "detrás de los modales", y este define un velo de 0,12 que deja ver la pantalla.
-  Se implementó el velo (28/10/2026): reemplazar el contenido por el panal mientras hay un
-  modal abierto le saca al usuario el contexto que necesita para decidir.
 - No se agregan degradados, imágenes ni texturas que no estén en las referencias.
 
 ---
@@ -150,19 +160,18 @@ redondea por su cuenta ni recalcula.
   `stroke-width="1.8"`, puntas y uniones redondeadas, `aria-hidden="true"` y
   `focusable="false"`. Toman el color del texto. **Sin librerías de íconos.**
 - Un botón que es solo ícono lleva `aria-label`.
-- **Marca:** la identidad de La Central es «REPUESTOS» arriba y «LA CENTRAL» abajo, en
-  blanco, letra pesada e itálica, con la «C» de CENTRAL como un arco rojo (`--rojo-marca`).
-  Va en un solo componente, `diseno/marca.ts`, con dos variantes: completa (pantalla de acceso)
-  y compacta (encabezado). No se redibuja ni se recolorea fuera de ese componente.
-- **El logo es provisorio:** el del prototipo se va a reemplazar. Como vive en un único
-  componente, cambiarlo es tocar `diseno/marca.ts` y nada más. Ninguna pantalla dibuja su
-  propia versión del logo.
+- **Marca:** el logo original, «REPUESTOS» arriba y «LA CENTRAL» abajo, con la «C» roja.
+  `public/logo-la-central.png` es un recorte de la pieza con panal que pasó Javi (01/12/2026):
+  los mismos píxeles sin el fondo, nada redibujado. Va en un solo componente, `diseno/marca.ts`,
+  con dos variantes: completa (acceso) y compacta (marco). Es blanco y rojo: **solo sobre fondo
+  oscuro**. No se estira ni se recolorea, y ninguna pantalla dibuja su propia versión. Si aparece
+  el archivo vectorial o transparente del diseñador, reemplaza a este recorte.
 
 ---
 
 ## 7 · Botones
 
-Alto 40 px (`chico`: 32 px, `padding: 0 12px`, 13 px). Un `button` **sin clase es
+Alto 40 px, 44 px en celular y puntero táctil (`chico`: 32 px / 44 px, `padding: 0 12px`, 13 px). Un `button` **sin clase es
 `secundario`**: el `primario` se declara con la clase `.primario` (§1, una sola acción
 principal). Variantes:
 
@@ -220,6 +229,7 @@ crear uno nuevo, buscá si ya está.
 | Modal | 200–220 ms | opacidad + `translateY(10px) scale(.985) → none` |
 | Contenido que aparece | `aparecer` | opacidad + `translateY(8px) → none` |
 | Toast | `subir` | opacidad + `translateY(10px) → none` |
+| Panel de menú | 220 ms | opacidad + `translateX(-16px) → none` |
 | Toast a la vista | `--dur-aviso` (5 s) | Éxito, información y alerta. El error no se va solo (§8). |
 | Carga | `girar`, `--dur-giro` (800 ms) | `rotate(360deg)` en bucle |
 

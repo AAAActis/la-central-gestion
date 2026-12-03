@@ -77,10 +77,12 @@ describe('Articulos · listado', () => {
     servidor.expectOne('/api/articulos/6');
   });
 
-  it('«Nuevo artículo» sigue al lado de la búsqueda y no es la acción principal', () => {
-    const nuevo = Array.from(raiz().querySelectorAll<HTMLButtonElement>('form button'))
+  it('«Nuevo artículo» es la acción de la pantalla, antes de la búsqueda, y no la principal', () => {
+    const nuevo = Array.from(raiz().querySelectorAll<HTMLButtonElement>('button'))
       .find(b => b.textContent?.includes('Nuevo artículo'));
     expect(nuevo).toBeDefined();
+    expect(nuevo!.type).toBe('button');
+    expect(nuevo!.compareDocumentPosition(raiz().querySelector('form')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(nuevo!.classList).not.toContain('primario');
     expect(raiz().querySelectorAll('button.primario').length).toBe(1);
   });
