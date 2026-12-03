@@ -46,6 +46,42 @@ describe('FacturaCompra · fechas abreviadas', () => {
     return campo(nombre).value;
   }
 
+  describe('el 400 de la API por emisión futura', () => {
+    const mensaje = 'La fecha de emisión (22/04/2066) no puede ser posterior a hoy.';
+
+    function enviar(accion: 'registrar' | 'confirmar', detail: string) {
+      c().proveedor.set({ id: 7, codigo: 'P7', razonSocial: 'P7', cuit: null, activo: true, tipoComprobanteHabitual: null });
+      c()[accion]();
+      servidor.expectOne(r => r.method === 'POST').flush({ detail }, { status: 400, statusText: 'Bad Request' });
+      fixture.detectChanges();
+    }
+
+    for (const accion of ['registrar', 'confirmar'] as const) {
+      it(`al ${accion}, se muestra y marca el campo emisión`, () => {
+        enviar(accion, mensaje);
+
+        expect(c().errorRegistro()).toBe(mensaje);
+        expect(campo('emision').getAttribute('aria-invalid')).toBe('true');
+        expect((fixture.nativeElement as HTMLElement).querySelector('#error-emision')?.textContent).toContain(mensaje);
+      });
+    }
+
+    it('otro 400 no marca la emisión', () => {
+      enviar('registrar', 'La factura tiene que tener al menos una línea de detalle.');
+
+      expect(campo('emision').getAttribute('aria-invalid')).toBeNull();
+    });
+
+    it('al corregir la fecha, la marca se va', () => {
+      enviar('registrar', mensaje);
+
+      tipear('emision', '5');
+      enter('emision');
+
+      expect(campo('emision').getAttribute('aria-invalid')).toBeNull();
+    });
+  });
+
   it('la imputación arranca en hoy, según el reloj', async () => {
     expect(c().fechaImputacion).toBe('2026-11-19');
     expect(await mostrado('imputacion')).toBe('19/11/2026');

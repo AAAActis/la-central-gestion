@@ -190,6 +190,9 @@ public class RegistrarFacturaCompraUseCase
             return Result.Failure(TipoError.Invalido, "El tipo de comprobante es obligatorio: A o B.");
         if (tipo == "B" && request.Numero.Trim().Split('-')[0] != "99")
             return Result.Failure(TipoError.Invalido, "El comprobante B lleva 99 en el primer tramo del número (por ejemplo, 99-00001234).");
+        // No se registra una compra todavía no emitida. «Hoy» es el de Argentina: UTC-3, sin horario de verano.
+        if (request.FechaEmision > DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3)))
+            return Result.Failure(TipoError.Invalido, $"La fecha de emisión ({request.FechaEmision:dd/MM/yyyy}) no puede ser posterior a hoy.");
         if (request.FechaVencimiento < request.FechaEmision)
             return Result.Failure(TipoError.Invalido, "El vencimiento no puede ser anterior a la emisión.");
         // CA4/D8: las percepciones se guardan como datos; solo se exige que no sean negativas

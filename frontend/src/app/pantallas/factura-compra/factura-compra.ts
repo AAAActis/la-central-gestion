@@ -648,10 +648,7 @@ export class FacturaCompra {
         this.registrando.set(false);
         if (version === this.version) this.totales.set(t);
       },
-      error: e => {
-        this.registrando.set(false);
-        this.errorRegistro.set(mensajeDeError(e));
-      },
+      error: e => this.alRechazar(e),
     });
   }
 
@@ -668,11 +665,16 @@ export class FacturaCompra {
           this.registrada.set({ numero: factura.numero, fichas: fichas.map((f, i) => ({ ficha: f, sucursalId: lineas[i].sucursalId })) });
         });
       },
-      error: e => {
-        this.registrando.set(false);
-        this.errorRegistro.set(mensajeDeError(e));
-      },
+      error: e => this.alRechazar(e),
     });
+  }
+
+  private alRechazar(e: unknown) {
+    this.registrando.set(false);
+    const mensaje = mensajeDeError(e);
+    this.errorRegistro.set(mensaje);
+    // La API no dice qué campo rechazó: la regla de la emisión futura se reconoce por cómo empieza su mensaje.
+    if (mensaje.startsWith('La fecha de emisión')) this.errorFecha.update(x => ({ ...x, fechaEmision: mensaje }));
   }
 
   elegirPdf(evento: Event) {

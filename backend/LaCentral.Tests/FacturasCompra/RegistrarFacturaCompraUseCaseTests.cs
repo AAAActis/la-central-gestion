@@ -131,6 +131,38 @@ public class RegistrarFacturaCompraUseCaseTests
         NoSeEscribioNada();
     }
 
+    // ---- Emisión futura ----
+
+    // «Hoy» es el de Argentina (UTC-3, sin horario de verano).
+    private static DateOnly Hoy => DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task EmisionDeHoyOAyer_Registra(int dias)
+    {
+        var emision = Hoy.AddDays(dias);
+
+        var resultado = await Caso().EjecutarAsync(Request(emision: emision, vencimiento: emision));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal(emision, _registrada!.FechaEmision);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(14_385)] // el caso de la demo: una emisión en 2066
+    public async Task EmisionFutura_Invalido(int dias)
+    {
+        var emision = Hoy.AddDays(dias);
+
+        var resultado = await Caso().EjecutarAsync(Request(emision: emision, vencimiento: emision));
+
+        AssertFallo(resultado, TipoError.Invalido);
+        Assert.StartsWith("La fecha de emisión", resultado.Error);
+        NoSeEscribioNada();
+    }
+
     [Fact]
     public async Task VencimientoElMismoDiaDeLaEmision_Registra()
     {
