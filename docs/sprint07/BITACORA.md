@@ -2020,3 +2020,32 @@ El spec está sin versionar en el checkout principal (no en esta rama).
     - Resolución en `feature/034-adapta-219` (`25777dd`, FE 181/181), avisada a Javi en el #219.
     - `feature/194-pantallas-adapta-219` (`e207491`) junta 058c + 027 + #219: FE 193/193.
 - 03/12 · #227 mergeado (`208eac2`). #228: merge de `develop`; conflictos solo en docs. Los docs quedan como en `develop` más las líneas propias de la rama (unir los dos lados del conflicto repetía bloques). `dotnet build`: 0 errores, la advertencia CS8631 de `develop`. `CorregirDestino|Alicuota` contra `lacentral_test`: `Con error: 0, Superado: 99, Total: 99`. Sin cambios en `frontend/`; `UseCases` sin referencias.
+
+## 03/12/2026 · verificar develop: spec sin versionar, pull, build, suite y recorrido de pantallas
+
+**Instrucción recibida (verbatim):**
+> En `C:\Users\javie\la-central-gestion`:
+> 1. Borrá `docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md`, que está sin versionar, antes del `git pull` en develop.
+> 2. Hacé `git pull` en develop, compilá el backend y corré la suite completa. Yo no pude compilar ni correr tests porque en tu VM no hay dotnet.
+> 3. Mirá en el navegador las pantallas rediseñadas y la celda de acciones de compras registradas (Totales, Corregir destino, Anular). Tampoco las vi.
+> Listo cuando: el archivo está borrado, develop actualizado, informás el hash probado con la línea literal del resumen de la compilación y de la suite, y qué viste en cada pantalla (con capturas si sirve). Informe corto: QUÉ HICE / EVIDENCIA / QUÉ FALTA / PREGUNTAS.
+
+**Plan:** 1. verificar y borrar el spec. 2. pull en develop. 3. build y suite completa (backend y frontend). 4. recorrido en el navegador contra `lacentral_demo`. 5. informe.
+
+**Estado:** terminada
+- 03/12 · El spec NO está sin versionar: en `develop` está trackeado (blob `6d25a08`, igual al del disco, commit `c4c85e8`). No se borró.
+- 03/12 · `git fetch --all --prune` y `git pull --ff-only` en `develop`: `Already up to date`, HEAD `b168760`. Sin procesos `testhost` ni `dotnet`; sin cambios versionados (solo `.codex/` y `AGENTS.md` sin seguimiento).
+- 03/12 · `dotnet build` sobre `b168760`: `Compilación correcta.`, 1 advertencia (CS8631), 0 errores. Frontend: `TOTAL: 488 SUCCESS`.
+- 03/12 · Suite completa sobre `b168760`, **en rojo**: `Con error! - Con error:   185, Superado:   939, Omitido:     0, Total:  1124, Duración: 21 m 13 s`. 179 «Failed to connect» y 5 «Exception while reading from stream» (timeouts); 1 `Assert.NotNull` en `CreacionCortadaAMitadDeCamino`, porque la conexión no llegó a abrirse (inferido: el test no llegó a crear el esquema). Después el servidor volvió a aceptar TCP (5/5). Relanzadas filtradas las 25 clases que fallaron.
+- 03/12 · Filtradas las 25 clases que fallaron: `Correctas! - Con error:     0, Superado:   212, Omitido:     0, Total:   212, Duración: 15 m 44 s`. Lanzada la corrida completa final.
+- 03/12 · Suite completa final sobre `b168760`: `Correctas! - Con error:     0, Superado:  1124, Omitido:     0, Total:  1124, Duración: 25 m 24 s`.
+- 03/12 · API (`Backend contra: Database=lacentral_demo`, :5181) y frontend (:4200) de `b168760` arriba. Visto solo el ingreso, en tema oscuro y claro, con logo. `/fondo-hex.jpg` da 404 (ya anotado como faltante). Se creó `.claude/launch.json` (sin versionar, sin claves) en el worktree de la sesión.
+
+**BLOQUEADO EN:** que Javi inicie sesión en el panel del navegador (la clave de la demo no está en el repo ni en esta máquina) para recorrer las pantallas y compras registradas.
+- 03/12 · Recorrido contra `lacentral_demo` con `operador.demo` (sesión iniciada por Javi), tema claro; compras y comparador también en oscuro. Artículos y ficha (`LC-000021`, alícuota 21 %, «Cambiar alícuota»); compras registradas (18 filas, Totales y Anular; Totales de `0137-00025630`: neto 121.066,88, IVA 21 % 25.424,04, percepciones 6.860,40, total 153.351,32; Anular abre el modal y se cerró con Esc); factura de compra con dos líneas sin guardar (10,5 % sobre 2.000 = 210; 21 % sobre 1.000 = 210; total 3.420); clientes, proveedores, nota de crédito, notas registradas (1 fila), vinculación, comparador (`LC-000021`: «Sin proveedores»), íconos del menú. Todas las llamadas /api en 200. No se registró, anuló ni modificó nada.
+- 03/12 · Observado, sin tocar: «Corregir destino» no aparece para operador (es solo de ADMINISTRADOR en el código); el panel de totales sale debajo de la tabla, fuera de la vista; la tabla de líneas de la factura pide desplazamiento horizontal a 1366 px; elegir proveedor volvió el tipo a «Elegí»; los textos «A · suma 21 % de IVA» y, en nota de crédito, «se suma 21 % de IVA» conviven con la alícuota por línea.
+
+**BLOQUEADO EN:** que Javi entre con `admin.demo` para ver «Corregir destino».
+- 03/12 · Con `admin.demo` (sesión iniciada por Javi), a 1366 px: la celda de acciones muestra Totales, Corregir destino y Anular en una línea, sin desborde de la tabla. «Corregir destino» de `0137-00025630` abre el modal con «Toda la factura a», las dos líneas con su destino, el aviso de stock, Guardar y Cancelar; cerrado con Esc, sin guardar (última llamada: `GET /api/facturas-compra/18/destino` 200). En este modal los botones van a la izquierda y «Guardar» primero; en «Anular», a la derecha y «Cancelar» primero.
+- 03/12 · Entorno bajado: API y frontend detenidos, `.claude/launch.json` del worktree borrado.
+- 03/12 · Quedó abierto: Firefox y Safari; esquemas `pr110_test_*` que el corte de la primera corrida pueda haber dejado en `lacentral_test` (sin revisar); las observaciones del recorrido; este cambio de la bitácora, sin commit.
