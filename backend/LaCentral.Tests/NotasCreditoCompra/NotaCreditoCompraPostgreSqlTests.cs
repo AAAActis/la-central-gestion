@@ -235,8 +235,9 @@ public class NotaCreditoCompraPostgreSqlTests
         Assert.True(primera.IsSuccess, primera.Error);
         // En F1 y F2 se compraron 8 de X: ya se devolvieron 3 (la NC-1 referencia F1).
         await using (var c = fixture.CrearContexto())
-            Assert.Equal(new[] { new CompradoYDevuelto(e.X, 8m, 3m), new CompradoYDevuelto(e.Y, 2m, 0m) }.OrderBy(x => x.ArticuloId),
-                (await new NotaCreditoCompraRepositorio(c).ObtenerCompradoYDevueltoAsync([e.F1, e.F2])).OrderBy(x => x.ArticuloId));
+            Assert.Equal(new[] { (e.X, 8m, 3m), (e.Y, 2m, 0m) }.OrderBy(x => x.Item1),
+                (await new NotaCreditoCompraRepositorio(c).ObtenerCompradoYDevueltoAsync([e.F1, e.F2]))
+                    .Select(x => (x.ArticuloId, x.Comprado, x.Devuelto)).OrderBy(x => x.ArticuloId));
 
         var excedida = await RegistrarAsync(e, Devolucion(e, "NC-2", [e.F1], new LineaNotaCreditoCompraRequest(e.X, e.S1, 2.5m)));
         Assert.Equal(TipoError.Invalido, excedida.Tipo);
@@ -269,7 +270,7 @@ public class NotaCreditoCompraPostgreSqlTests
 
         var repositorio = new NotaCreditoCompraRepositorio(primera);
         await using var transaccion = await primera.Database.BeginTransactionAsync();
-        Assert.Contains(new CompradoYDevuelto(e.X, 5m, 0m), await repositorio.ObtenerCompradoYDevueltoAsync([e.F1]));
+        Assert.Contains((e.X, 5m, 0m), (await repositorio.ObtenerCompradoYDevueltoAsync([e.F1])).Select(x => (x.ArticuloId, x.Comprado, x.Devuelto)));
 
         var enEspera = CasoRegistrar(e, segunda).EjecutarAsync(Devolucion(e, "NC-B", [e.F1], new LineaNotaCreditoCompraRequest(e.X, e.S1, 4m)));
         await EsperarBloqueoAsync(fixture, pidSegunda, enEspera);

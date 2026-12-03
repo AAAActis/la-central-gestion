@@ -352,6 +352,15 @@ export class ApiLaCentral {
     return this.http.post<void>(`/api/facturas-compra/${id}/anulacion`, anulacion);
   }
 
+  /** HU-FCO-03 (027): solo ADMINISTRADOR. */
+  destinoFacturaCompra(id: number): Observable<DestinoFacturaCompra> {
+    return this.http.get<DestinoFacturaCompra>(`/api/facturas-compra/${id}/destino`);
+  }
+
+  corregirDestinoFacturaCompra(id: number, correccion: CorreccionDestino): Observable<void> {
+    return this.http.put<void>(`/api/facturas-compra/${id}/destino`, correccion);
+  }
+
   registrarFacturaCompra(factura: FacturaCompraNueva): Observable<{ id: number }> {
     return this.http.post<{ id: number }>('/api/facturas-compra', factura);
   }
@@ -464,6 +473,19 @@ export interface TotalesNotaCreditoCompra {
 }
 
 /** HU-FCO-04 (028): el cuerpo de `POST /api/facturas-compra/{id}/anulacion`. */
+/** HU-FCO-03 (027): las líneas con su destino y las sucursales que pueden serlo (sin Reclamos). */
+export interface DestinoFacturaCompra {
+  id: number;
+  numero: string;
+  lineas: { articuloId: number; codigoInterno: string; nombre: string; sucursalId: number; cantidad: number }[];
+  sucursales: { id: number; nombre: string }[];
+}
+
+/** 027: una de dos, toda la factura (`sucursalId`) o solo esas líneas. */
+export type CorreccionDestino =
+  | { sucursalId: number }
+  | { lineas: { articuloId: number; sucursalId: number; nuevaSucursalId: number }[] };
+
 export interface AnulacionFacturaCompra {
   motivo: string;
 }

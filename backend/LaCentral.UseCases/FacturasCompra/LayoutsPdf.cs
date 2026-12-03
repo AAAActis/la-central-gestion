@@ -1,3 +1,4 @@
+using LaCentral.UseCases.Iva;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using LaCentral.UseCases.FacturasCompra.Dtos;
@@ -214,13 +215,15 @@ public static class LayoutsPdf
         => renglones.Select((r, i) => (r, i)).FirstOrDefault(x => condicion(x.r), (r: "", i: -1)).i;
 
     /// <summary>HU-FCO-07 (057) CA-010: la nota de crédito leída por el primer layout que la reconoce, o null.</summary>
-    public static NotaCreditoLeida? LeerNotaCredito(IReadOnlyList<string> renglones) => LeerNotaCreditoExpoyer(renglones);
+    /// <param name="alicuotas">058 CA-007: las habilitadas, para el control del neto; sin dato, las de siempre.</param>
+    public static NotaCreditoLeida? LeerNotaCredito(IReadOnlyList<string> renglones, IReadOnlyCollection<decimal>? alicuotas = null)
+        => LeerNotaCreditoExpoyer(renglones, alicuotas ?? AlicuotasIva.PorDefecto.Porcentajes);
 
     // Expoyer, nota de crédito A (V20261105NCBA0010-00021495): «[ A ] 0010 - 00021495», la clase
     // cortada a continuación de «Nota de crédito», las facturas en «Doc.Asoc.:», números de EE. UU.
     private const string EncabezadoNotaCreditoExpoyer = "Partida Pr. Unitario %Desc. Importe";
 
-    private static NotaCreditoLeida? LeerNotaCreditoExpoyer(IReadOnlyList<string> renglones)
+    private static NotaCreditoLeida? LeerNotaCreditoExpoyer(IReadOnlyList<string> renglones, IReadOnlyCollection<decimal> alicuotas)
     {
         var texto = string.Join('\n', renglones);
         if (!texto.Contains(EncabezadoNotaCreditoExpoyer) || !Regex.IsMatch(texto, @"Nota de cr[eé]dito"))
@@ -237,8 +240,10 @@ public static class LayoutsPdf
 
         var neto = Monto(texto, @"(?m)^Subtotal ([\d,]+\.\d{2})$", Eeuu);
         var total = Monto(texto, @"(?m)^Total ([\d,]+\.\d{2})$", Eeuu);
-        // Es A: el total es el neto más el 21 %. Si no cierra, hay algo que el lector no vio.
-        var importe = neto is { } x && total == x + Math.Round(x * 0.21m, 2, MidpointRounding.AwayFromZero) ? neto : null;
+        // Es A: el total es el neto más su IVA. 058 CA-007: una bonificación va al 21 % (D-S7-27); otra
+        // clase, a una de las alícuotas habilitadas. Si no cierra, hay algo que el lector no vio.
+        var posibles = clase == "BONIFICACION" ? [AlicuotasIva.General] : alicuotas;
+        var importe = neto is { } x && posibles.Any(a => total == x + Math.Round(x * a / 100m, 2, MidpointRounding.AwayFromZero)) ? neto : null;
 
         Revisar(revisar, ("numero", numero), ("fechaEmision", emision), ("clase", clase), ("importeNeto", importe));
         if (asociadas.Length == 0)

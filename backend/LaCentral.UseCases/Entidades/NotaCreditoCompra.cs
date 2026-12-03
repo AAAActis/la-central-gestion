@@ -35,4 +35,6 @@ public class LineaNotaCreditoCompra
     public int ArticuloId { get; set; }
     public short SucursalId { get; set; }
     public decimal Cantidad { get; set; }
+    /// <summary>058 CA-005 (D-S7-27): la de la línea de la factura de ese artículo.</summary>
+    public decimal AlicuotaIva { get; set; } = 21m;
 }

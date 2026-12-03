@@ -17,13 +17,17 @@ public class FacturasCompraController : ControllerBase
     private readonly ConsultarFacturasCompraUseCase _consultar;
     private readonly AnularFacturaCompraUseCase _anular;
     private readonly InterpretarFacturaPdfUseCase _interpretar;
+    private readonly CorregirDestinoFacturaCompraUseCase _corregirDestino;
+    private readonly ConsultarDestinoFacturaCompraUseCase _consultarDestino;
 
     // Una factura de un par de páginas pesa decenas de KB; 10 MB deja margen sin aceptar cualquier cosa.
     private const long TamanoMaximoPdf = 10 * 1024 * 1024;
 
     public FacturasCompraController(RegistrarFacturaCompraUseCase registrar, ConsultarFacturasCompraUseCase consultar,
-        AnularFacturaCompraUseCase anular, InterpretarFacturaPdfUseCase interpretar)
-        => (_registrar, _consultar, _anular, _interpretar) = (registrar, consultar, anular, interpretar);
+        AnularFacturaCompraUseCase anular, InterpretarFacturaPdfUseCase interpretar, CorregirDestinoFacturaCompraUseCase corregirDestino,
+        ConsultarDestinoFacturaCompraUseCase consultarDestino)
+        => (_registrar, _consultar, _anular, _interpretar, _corregirDestino, _consultarDestino)
+            = (registrar, consultar, anular, interpretar, corregirDestino, consultarDestino);
 
     /// <summary>
     /// HU-FCO-05 (029). Interpreta el PDF del proveedor (campo de formulario «archivo») y
@@ -76,6 +80,33 @@ public class FacturasCompraController : ControllerBase
     public async Task<IActionResult> Anular(int id, [FromBody] DtosNucleo.AnularFacturaCompraRequest request, CancellationToken ct)
         => this.AResultadoHttp(await _anular.EjecutarAsync(id, request, ct));
 
+    /// <summary>HU-FCO-03 (027): las líneas con su destino y las sucursales que pueden serlo. Solo ADMINISTRADOR.</summary>
+    [HttpGet("{id}/destino")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ConsultarDestino(int id, CancellationToken ct)
+        => this.AResultadoHttp(await _consultarDestino.EjecutarAsync(id, ct));
+
+    /// <summary>
+    /// HU-FCO-03 (027) v1.1 · corrige la sucursal de destino, de toda la factura o por línea, y
+    /// mueve el stock (puede quedar negativo). Solo ADMINISTRADOR (D-S7-26). 204; 400 si el cuerpo
+    /// trae algo que no es el destino, o una sucursal o línea que no existe; 403 para un OPERADOR;
+    /// 404 si la factura no existe; 409 si está anulada, tiene notas vigentes o dos líneas no se pueden juntar.
+    /// </summary>
+    [HttpPut("{id}/destino")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CorregirDestino(int id, [FromBody] CorregirDestinoFacturaCompraRequest request, CancellationToken ct)
+        => this.AResultadoHttp(await _corregirDestino.EjecutarAsync(id, new DtosNucleo.CorregirDestinoFacturaCompraRequest(
+            request.SucursalId,
+            request.Lineas?.Select(l => new DtosNucleo.CambioDestinoLinea(l.ArticuloId, l.SucursalId, l.NuevaSucursalId)).ToList()), ct));
+
     /// <summary>
     /// Registro manual de factura de compra. HU-FCO-01. En una sola operación: factura,
     /// stock del destino de cada línea, costo, último proveedor e historial. 201 con el Id;
@@ -125,8 +156,7 @@ public class FacturasCompraController : ControllerBase
         request.PercepcionGanancias,
         request.Lineas?.Select(l => new DtosNucleo.LineaFacturaCompraRequest(
             l.ArticuloId, l.SucursalId, l.Cantidad, l.PrecioUnitario, l.DescuentoPorcentaje,
-            l.Descuento2Porcentaje, l.Descuento3Porcentaje, l.Descuento4Porcentaje, l.AlicuotaIva)).ToList(),
-            l.Descuento2Porcentaje, l.Descuento3Porcentaje, l.Descuento4Porcentaje, l.CodigoProveedor)).ToList(),
+            l.Descuento2Porcentaje, l.Descuento3Porcentaje, l.Descuento4Porcentaje, l.AlicuotaIva, l.CodigoProveedor)).ToList(),
         request.TipoComprobante,
         request.FechaImputacion,
         request.DesdePdf);

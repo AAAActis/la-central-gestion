@@ -81,14 +81,14 @@ builder.Services.AddScoped<RegistrarFacturaCompraUseCase>();
 builder.Services.AddScoped<ConsultarTotalesFacturaCompraUseCase>();
 builder.Services.AddScoped<ConsultarFacturasCompraUseCase>();
 builder.Services.AddScoped<AnularFacturaCompraUseCase>();
+builder.Services.AddScoped<CorregirDestinoFacturaCompraUseCase>();
+builder.Services.AddScoped<ConsultarDestinoFacturaCompraUseCase>();
 builder.Services.AddScoped<RegistrarNotaCreditoCompraUseCase>();
 builder.Services.AddScoped<AnularNotaCreditoCompraUseCase>();
 builder.Services.AddScoped<ConsultarNotasCreditoCompraUseCase>();
 builder.Services.AddScoped<InterpretarFacturaPdfUseCase>();
 builder.Services.AddScoped<InterpretarNotaCreditoPdfUseCase>();
 builder.Services.AddScoped<ILectorTextoPdf, LaCentral.Api.Pdf.LectorTextoPdf>();
-builder.Services.AddScoped<IComparadorRepositorio, ComparadorRepositorio>();
-builder.Services.AddScoped<ObtenerComparadorUseCase>();
 // 053 · D-S7-11: el umbral de parecido es configurable (Catalogo:UmbralParecido); 0,3 por defecto.
 builder.Services.AddSingleton(sp => new OpcionesCandidatos(
     sp.GetRequiredService<IConfiguration>().GetValue("Catalogo:UmbralParecido", 0.3)));
@@ -98,6 +98,8 @@ builder.Services.AddScoped<ICatalogoVinculacionRepositorio, CatalogoVinculacionR
 builder.Services.AddScoped<VincularFilaCatalogoUseCase>();
 builder.Services.AddScoped<CrearYVincularArticuloUseCase>();
 builder.Services.AddScoped<DesvincularCodigoUseCase>();
+builder.Services.AddScoped<IComparadorRepositorio, ComparadorRepositorio>();
+builder.Services.AddScoped<ObtenerComparadorUseCase>();
 
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
