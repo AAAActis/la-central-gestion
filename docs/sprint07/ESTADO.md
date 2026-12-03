@@ -363,6 +363,14 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
+
+- **02/12 · #216 en develop (`643ee0d`).**
+  - Quedan abiertos:
+    - #224 y #225: review de Javi.
+    - #220 y #219: aprobados. El #219 choca con develop en `compras-registradas.ts`; la resolución está en `feature/034-adapta-219`.
+    - #226, #227 y #228: APTO, esperan su base.
+
 - **03/12 · #227:** develop (`12c37d5`, con el #226) traído con merge; PDF|Fazio 165/165. Base `develop`, falta el merge.
 
 - **03/12 · #226:** develop (`f1806fb`) traído con merge; NotaCredito|Alicuota 133/133. Base `develop`, falta el merge.

@@ -50,8 +50,8 @@ public class CorregirDestinoFacturaCompraUseCaseTests
     }
 
     private static LineaParaCorregirDestino Linea(int articulo, short sucursal, decimal cantidad, decimal precio = 100m, decimal descuento = 0m,
-            decimal descuento2 = 0m, decimal descuento3 = 0m, decimal descuento4 = 0m, string? codigo = null) =>
-        new(articulo, sucursal, cantidad, precio, descuento, descuento2, descuento3, descuento4, codigo);
+            decimal descuento2 = 0m, decimal descuento3 = 0m, decimal descuento4 = 0m, string? codigo = null, decimal? alicuota = null) =>
+        new(articulo, sucursal, cantidad, precio, descuento, descuento2, descuento3, descuento4, codigo, alicuota);
 
     private CorregirDestinoFacturaCompraUseCase Caso() =>
         new(_facturas.Object, _articulos.Object, _unidad.Object, _contexto.Object, _notas.Object);
@@ -151,6 +151,30 @@ public class CorregirDestinoFacturaCompraUseCaseTests
         _lineas = [Linea(100, Fragueiro, 5m, codigo: origen), Linea(100, SanVicente, 3m, codigo: destino)];
 
         AssertFallo(await Caso().EjecutarAsync(Activa, Toda(SanVicente)), TipoError.Conflicto);
+    }
+
+    // 058: cada línea lleva su alícuota; juntar dos con alícuotas distintas cambiaría el IVA de la factura.
+    [Theory]
+    [InlineData(10.5, 21.0)]
+    [InlineData(10.5, null)]
+    [InlineData(null, 10.5)]   // sin dato es 21 % (D-S7-29), no la alícuota de la otra línea
+    public async Task CA001_ConElMismoArticuloEnLaSucursalNuevaConOtraAlicuota_EsConflicto_YNoCambiaNada(double? origen, double? destino)
+    {
+        _lineas = [Linea(100, Fragueiro, 5m, alicuota: (decimal?)origen), Linea(100, SanVicente, 3m, alicuota: (decimal?)destino)];
+
+        AssertFallo(await Caso().EjecutarAsync(Activa, Toda(SanVicente)), TipoError.Conflicto);
+    }
+
+    // D-S7-29: una línea sin alícuota se lee al 21 %; es la misma que una al 21 %.
+    [Fact]
+    public async Task CA001_UnaLineaSinAlicuotaYOtraAl21_LasJunta()
+    {
+        _lineas = [Linea(100, Fragueiro, 5m, alicuota: null), Linea(100, SanVicente, 3m, alicuota: 21m)];
+
+        var resultado = await Caso().EjecutarAsync(Activa, Toda(SanVicente));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal([new MovimientoDestino(100, Fragueiro, SanVicente, 5m, true)], _movimientos!);
     }
 
     [Fact]

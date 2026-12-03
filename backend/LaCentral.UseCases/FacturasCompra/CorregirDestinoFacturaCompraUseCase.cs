@@ -2,6 +2,7 @@ using LaCentral.UseCases.Comun;
 using LaCentral.UseCases.FacturasCompra.Dtos;
 using LaCentral.UseCases.Puertos;
 
+using LaCentral.UseCases.Iva;
 namespace LaCentral.UseCases.FacturasCompra;
 
 /// <summary>
@@ -107,7 +108,7 @@ public class CorregirDestinoFacturaCompraUseCase
             var junta = lineas.TryGetValue(destino, out var existente);
             if (junta && !MismasCondiciones(linea, existente!))
                 return Result<IReadOnlyList<MovimientoDestino>>.Failure(TipoError.Conflicto,
-                    $"El artículo {cambio.ArticuloId} ya tiene una línea con destino {cambio.NuevaSucursalId} con otro precio, descuento o código del proveedor: no se pueden juntar.");
+                    $"El artículo {cambio.ArticuloId} ya tiene una línea con destino {cambio.NuevaSucursalId} con otro precio, descuento, código del proveedor o alícuota: no se pueden juntar.");
             // factura_compra_detalle.cantidad es NUMERIC(12,3): cada línea entra, la suma puede no entrar.
             if (junta && existente!.Cantidad + linea.Cantidad > 999_999_999.999m)
                 return Fallo($"Las líneas del artículo {cambio.ArticuloId} juntas en la sucursal {cambio.NuevaSucursalId} pasan de la cantidad máxima de una línea.");
@@ -125,7 +126,9 @@ public class CorregirDestinoFacturaCompraUseCase
         && a.Descuento2Porcentaje == b.Descuento2Porcentaje && a.Descuento3Porcentaje == b.Descuento3Porcentaje
         && a.Descuento4Porcentaje == b.Descuento4Porcentaje
         // 054b: la línea juntada se queda con un solo código del proveedor.
-        && a.CodigoProveedor == b.CodigoProveedor;
+        && a.CodigoProveedor == b.CodigoProveedor
+        // 058: juntar alícuotas distintas cambiaría el IVA de la factura. Sin dato, 21 % (D-S7-29).
+        && (a.AlicuotaIva ?? AlicuotasIva.General) == (b.AlicuotaIva ?? AlicuotasIva.General);
 
     private static Result<IReadOnlyList<MovimientoDestino>> Fallo(string mensaje) =>
         Result<IReadOnlyList<MovimientoDestino>>.Failure(TipoError.Invalido, mensaje);

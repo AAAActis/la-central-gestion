@@ -2009,3 +2009,14 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 **Estado:** en curso
 - 03/12 · #226: merge de `develop` (`f1806fb`). Conflicto solo en `BITACORA.md` (los dos lados). `dotnet build`: 0 errores, la advertencia CS8631 que ya está en `develop`. `NotaCredito|Alicuota` contra `lacentral_test`: `Con error: 0, Superado: 133, Total: 133`. Sin cambios en `frontend/`. Commit, push y base `develop`.
 - 03/12 · #226 mergeado (`12c37d5`). #227: merge de `develop`; conflictos solo en docs. En la bitácora el bloque del lector de Fazio venía en los dos lados (ya entró con el #220): queda una sola vez, más las dos líneas del #227. `dotnet build`: 0 errores, la advertencia CS8631 de `develop`. `Pdf|Fazio` contra `lacentral_test`: `Con error: 0, Superado: 165, Total: 165`. Sin cambios en `frontend/`; `UseCases` sin referencias.
+- 02/12 · **#228:** primera suite sobre `a11bc99`: 5 fallos de 1092 en clases ajenas (ArticulosApi, ComparadorApi, VinculacionApi, PoolLimpieza, PrecioModalidad), de 30 a 39 s cada uno, en 47 min: lentitud de la base de la netbook. Filtrados, 5/5 en 7 s. **Segunda corrida completa: backend 1092/1092 (9 m 44 s); FE 463/463 (de la primera).** Sigue el verificador.
+- 02/12 · **#228:** ronda 1 del verificador: NO APTO, sobrevivía M10 (la línea sin alícuota tomaba la del destino). Test `0b9bd3e` con InlineData(null, 10.5): pasa sin mutación (36/36) y da rojo con M10.
+- 02/12 · **#228: verificador APTO (ronda 2), auditor APTO.** Fuera de borrador; espera el #216 y el #225.
+- 02/12 · **El #216 entró a develop (`643ee0d`).** Develop llevado a mis ramas, sin suites:
+  - 058b `324bc6c`.
+  - 058c `00b44d3`, con conflicto en `compras-registradas.ts` (058c contra 027). Resuelto con el archivo ya resuelto del #228: Totales + Corregir destino + Anular. FE compras-registradas 30/30.
+  - #226 `7242a2a`, #227 `701db19`, #228 `b9b9c72`. Todos compilan backend y `tsc`.
+  - El #219 ahora choca con develop en `compras-registradas.ts`.
+    - Resolución en `feature/034-adapta-219` (`25777dd`, FE 181/181), avisada a Javi en el #219.
+    - `feature/194-pantallas-adapta-219` (`e207491`) junta 058c + 027 + #219: FE 193/193.
+- 03/12 · #227 mergeado (`208eac2`). #228: merge de `develop`; conflictos solo en docs. Los docs quedan como en `develop` más las líneas propias de la rama (unir los dos lados del conflicto repetía bloques). `dotnet build`: 0 errores, la advertencia CS8631 de `develop`. `CorregirDestino|Alicuota` contra `lacentral_test`: `Con error: 0, Superado: 99, Total: 99`. Sin cambios en `frontend/`; `UseCases` sin referencias.

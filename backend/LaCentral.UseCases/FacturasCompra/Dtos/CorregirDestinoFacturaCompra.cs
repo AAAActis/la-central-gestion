@@ -13,7 +13,7 @@ public sealed record CambioDestinoLinea(int ArticuloId, short SucursalId, short 
 /// <summary>Una línea de la factura tal como está, con lo que decide si dos líneas se pueden juntar.</summary>
 public sealed record LineaParaCorregirDestino(
     int ArticuloId, short SucursalId, decimal Cantidad, decimal PrecioUnitario, decimal DescuentoPorcentaje,
-    decimal Descuento2Porcentaje, decimal Descuento3Porcentaje, decimal Descuento4Porcentaje, string? CodigoProveedor = null);
+    decimal Descuento2Porcentaje, decimal Descuento3Porcentaje, decimal Descuento4Porcentaje, string? CodigoProveedor = null, decimal? AlicuotaIva = null);
 
 public sealed record FacturaCompraParaCorregirDestino(int Id, string Numero, bool Activa, IReadOnlyList<LineaParaCorregirDestino> Lineas);
 

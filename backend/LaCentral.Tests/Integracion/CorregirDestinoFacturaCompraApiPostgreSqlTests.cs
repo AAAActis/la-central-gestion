@@ -298,6 +298,26 @@ public class CorregirDestinoFacturaCompraApiPostgreSqlTests : IClassFixture<WebA
         Assert.Equal([(e.A, 4m, "C-1"), (e.B, 2m, "C-2")], lineas.Select(l => (l.SucursalId, l.Cantidad, l.CodigoProveedor)));
     }
 
+    // 058: cada línea guarda su alícuota; juntar dos distintas cambiaría el IVA de la factura.
+    [PostgreSqlFact]
+    public async Task CA001_ConElMismoArticuloEnLaSucursalNuevaConOtraAlicuota_409_YNoCambiaNada()
+    {
+        var e = await SembrarAsync((x, _, a, b) =>
+        [
+            new { articuloId = x, sucursalId = a, cantidad = 4m, precioUnitario = 50m, descuentoPorcentaje = 0m, alicuotaIva = 10.5m },
+            new { articuloId = x, sucursalId = b, cantidad = 2m, precioUnitario = 50m, descuentoPorcentaje = 0m, alicuotaIva = 21m },
+        ]);
+        await using var _ = e.Fixture;
+
+        var respuesta = await CorregirAsync(e.Admin, e, new { sucursalId = e.B });
+
+        Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
+        await using var c = e.Fixture.CrearContexto();
+        var lineas = await c.FacturaCompraDetalle.AsNoTracking().Where(d => d.FacturaCompraId == e.Factura)
+            .OrderBy(d => d.SucursalId).Select(d => new { d.SucursalId, d.Cantidad, d.AlicuotaIva }).ToListAsync();
+        Assert.Equal([(e.A, 4m, (decimal?)10.5m), (e.B, 2m, 21m)], lineas.Select(l => (l.SucursalId, l.Cantidad, l.AlicuotaIva)));
+    }
+
     [PostgreSqlFact]
     public async Task CA004_UnaFacturaAnulada_409_YNoCambiaNada()
     {

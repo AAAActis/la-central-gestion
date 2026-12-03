@@ -167,7 +167,7 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
             .Select(f => new FacturaCompraParaCorregirDestino(f.Id, f.Numero, f.Estado == EstadoActiva,
                 f.FacturaCompraDetalle.OrderBy(d => d.ArticuloId).ThenBy(d => d.SucursalId)
                     .Select(d => new LineaParaCorregirDestino(d.ArticuloId, d.SucursalId, d.Cantidad, d.PrecioUnitario,
-                        d.DescuentoPorcentaje, d.Descuento2Porcentaje, d.Descuento3Porcentaje, d.Descuento4Porcentaje, d.CodigoProveedor))
+                        d.DescuentoPorcentaje, d.Descuento2Porcentaje, d.Descuento3Porcentaje, d.Descuento4Porcentaje, d.CodigoProveedor, d.AlicuotaIva))
                     .ToList()))
             .FirstOrDefaultAsync(ct);
 
