@@ -363,6 +363,8 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **03/12 · #226:** develop (`f1806fb`) traído con merge; NotaCredito|Alicuota 133/133. Base `develop`, falta el merge.
+
 - **03/12 · #225:** develop (`aa646ec`) traído con merge. FE 488/488; bundle 533,59 kB contra 500. Falta el OK de Javi para pushearlo.
 
 - **03/12 · #219:** develop (`89385de`, con el #220) traído con merge; conflictos solo en docs.
@@ -476,6 +478,10 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
     - 058a: artículo, factura y totales.
     - 058b: nota de crédito y PDF.
     - 058c: pantallas.
+- **D-S7-33 · decisión de negocio (02/12/2026, Sergio vía Santi), 058:**
+  - **La devolución toma el IVA que la línea tenía en la factura** («el mismo IVA que tenía en la factura»).
+  - **Si el artículo está en varias facturas de la nota, manda la de fecha de emisión más reciente.** Si dos tienen la misma fecha, manda la última cargada.
+  - **Nota sin factura:** no hay. CA-001 exige al menos una factura (`SinFacturas_Invalido`), así que no se programa ese caso.
 
 - **Avance 30/11/2026:**
   - Re-verificaciones: **#214 APTO** (ronda 2, `3ba3279`) y **#213 APTO** (ronda 2, `4f225a7`).

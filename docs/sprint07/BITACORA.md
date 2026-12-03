@@ -1499,6 +1499,8 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
     - 058c, `1754306`: propiedades repetidas en `factura-compra.ts`. FE factura-compra|articulos|compras-registradas|nota-credito|vinculacion 215/215.
   - El 027 y el #221 compilan, en backend y en `tsc`.
   - Pendiente: al juntar líneas, el 027 pierde el `codigo_proveedor` de la línea de origen (con el #222 en develop). Se arregla en el #216: no se juntan líneas con distinto código, igual que con distinta alícuota (punto 2).
+- 02/12 · **#226:** suite sobre `36e2286`: backend 1036/1036, FE 443/443. Ronda 1 del verificador: NO APTO, sobrevivían M2 y M3 (el desempate por Id no tenía test). Test `6a21d14` con dos facturas del mismo día: pasa sin mutación y da rojo con M2 y M3 («Expected: 21 / Actual: 10,50»).
+- 02/12 · **#226: verificador APTO (ronda 2), auditor APTO.** Fuera de borrador; espera el #224.
 - 02/12 · Avance de «cerrar en código el Sprint 7» (el bloque está en la rama de la 058c; en esta rama van las líneas):
   - **#216 (027) + 054b:** al corregir el destino, no se juntan líneas con distinto código del proveedor (si se juntaran, se perdería uno). Rojo `690df7b` (3 rojos por aserción), verde `2844044`; CorregirDestinoFacturaCompra 47/47. **Suite sobre `2844044`: backend 1039/1039, FE 450/450.**
   - **Punto 1 (D-S7-33)**, `feature/194-alicuota-devolucion` sobre la 058b. Rojo `fa298dc`: tomaba la alícuota de la factura cargada última, no la de emisión más reciente. Verde `bb7d7ff`. NotaCreditoAlicuotas|RegistrarNotaCreditoCompra 59/59. Sin código para la «nota sin factura»: CA-001 la rechaza (`SinFacturas_Invalido`).
@@ -1960,9 +1962,47 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 
 **Plan:** paso 0; por cada PR, `git merge --no-commit --no-ff origin/develop`, resolver, verificar, mostrar y esperar el OK; commit, push y base `develop`.
 
-**Estado:** en curso
+**Estado:** terminada
 - 03/12 · Paso 0: `develop` en `aa646ec` (con #219 y #220).
 - 03/12 · #225: `git merge --no-commit --no-ff origin/develop` (`aa646ec`). `articulos.ts`, `compras-registradas.ts` y `factura-compra.ts` tomados de `feature/194-pantallas-adapta-219` (`frontend/` queda igual a esa rama). `ESTADO.md` con los dos lados; sin marcadores. `backend/` igual a `develop`; `dotnet build`: 0 errores, la advertencia CS8631 que ya está en `develop`. Frontend completo: `TOTAL: 488 SUCCESS`. `ng build`: 533,59 kB contra 500 (warning).
 **BLOQUEADO EN:** OK de Javi para commitear, pushear el #225 y pasarlo a base `develop`.
 - 03/12 · Javi confirmó commit y push del #225; el PR pasa a base `develop`. No lo mergeo yo.
 **BLOQUEADO EN:** que Javi apruebe y mergee el #225, para seguir con el #226.
+- 03/12 · El #225 quedó mergeado (`f1806fb`). Lo que sigue (#226 a #228) va en el bloque de abajo, que trae otra instrucción.
+
+## 03/12/2026 00:44 · #226, #227 y #228 de corrido
+
+**Instrucción recibida (verbatim):**
+> Dale con #226, #227 y #228 de corrido, sin esperar mi OK entre pasos. Esta noche
+> tenés mi autorización para commitear, pushear (nunca force) y cambiar la base de cada
+> PR a develop con `gh pr edit <N> --base develop`. #225 ya está mergeado en develop
+> (f1806fb). Yo (la otra sesión) apruebo y mergeo cada uno desde GitHub a medida que lo
+> dejes MERGEABLE/CLEAN, con chequeos programados cada ~30 min.
+>
+> Orden estricto: #226 → #227 → #228. Para cada uno:
+> 1. git fetch origin; git checkout <rama>; git merge origin/develop (sin rebase).
+> 2. Resolver igual que antes: docs conservando los dos lados; frontend (#228) con
+>    feature/194-pantallas-adapta-219 como referencia; backend manteniendo las firmas de
+>    develop (línea de factura con alícuota y código de proveedor; LineaPdfInterpretada
+>    con AlicuotaIva) y sumando lo propio del PR.
+> 3. Verificar: dotnet build; lo filtrado que toque el PR (#226 nota de crédito/alícuotas,
+>    #227 PDF/Fazio, #228 corregir destino y alícuotas) contra lacentral_test; frontend
+>    completo solo si cambió frontend/. Nunca la base `lacentral` ni suite completa.
+> 4. grep de marcadores de conflicto en docs/sprint07/ = vacío. Línea en BITACORA y ESTADO.
+> 5. Commit del merge, push, cambiar base a develop, confirmar MERGEABLE/CLEAN con gh pr view.
+> 6. Esperar a que el PR esté MERGEADO (gh pr view <N> --json state, cada 5 min) antes del
+>    siguiente. Si pasan más de 90 min sin merge, parate y dejá el aviso en la bitácora.
+>
+> PARATE Y NO SIGAS (dejalo anotado en la bitácora y en tu mensaje final) si:
+> - hay un conflicto de BACKEND que no sea trivial;
+> - una verificación falla y no la podés arreglar a la primera;
+> - algo pide tocar `lacentral`, credenciales o hacer force-push.
+>
+> AL FINAL: git checkout develop; git pull; restaurar mi entorno (untracked: AGENTS.md,
+> .codex/). Dejame un resumen: qué quedó mergeado, qué verificaciones corriste (números
+> exactos), qué no se verificó y qué queda pendiente del Sprint 7.
+
+**Plan:** por cada PR, en orden: merge sin commitear, docs, build y filtradas, commit, push, base `develop`, esperar el merge. Al final, `develop` y resumen.
+
+**Estado:** en curso
+- 03/12 · #226: merge de `develop` (`f1806fb`). Conflicto solo en `BITACORA.md` (los dos lados). `dotnet build`: 0 errores, la advertencia CS8631 que ya está en `develop`. `NotaCredito|Alicuota` contra `lacentral_test`: `Con error: 0, Superado: 133, Total: 133`. Sin cambios en `frontend/`. Commit, push y base `develop`.
