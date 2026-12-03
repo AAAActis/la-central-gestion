@@ -64,7 +64,7 @@ function obligatorio(control: AbstractControl): ValidationErrors | null {
     .campo-item > input { flex: 1; min-width: 0; }
     .campo-agregar { align-self: flex-start; }
     .formulario-avisos > p { margin: 0 0 var(--esp-16); }
-    .formulario-pie { display: flex; justify-content: flex-end; gap: var(--esp-12); }
+    .formulario-pie { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--esp-12); }
     .formulario-pie > .ancho-completo { flex: 1; }
     .formulario-pie svg { width: 18px; height: 18px; }
   `,

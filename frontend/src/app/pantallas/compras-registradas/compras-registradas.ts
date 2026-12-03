@@ -1,6 +1,10 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ApiLaCentral, DestinoFacturaCompra, FacturaCompraResumen, FiltroFacturasCompra, ProveedorResumen, mensajeDeError } from '../../nucleo/api';
+import {
+  ApiLaCentral, DestinoFacturaCompra, FacturaCompraResumen, FiltroFacturasCompra, ProveedorResumen, TotalesFacturaCompra, mensajeDeError,
+  textoAlicuota,
+} from '../../nucleo/api';
 import { SesionActual } from '../../nucleo/sesion';
 import type { Pagina } from '../../compartido/listado';
 import { exactoProveedor } from '../../compartido/codigo-exacto';
@@ -23,17 +27,17 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
 
 @Component({
   selector: 'app-compras-registradas',
-  imports: [FormsModule, Modal, Formulario],
+  imports: [FormsModule, Modal, Formulario, DecimalPipe],
   template: `
     <section class="tarjeta">
-      <h2>Compras registradas</h2>
+      <h2>Buscar facturas</h2>
       <form class="filtros" (ngSubmit)="buscar()">
         @if (proveedor(); as p) {
           <p>Proveedor: <strong>{{ p.razonSocial }}</strong> <span class="tenue mono">({{ p.codigo }})</span>
             <button type="button" class="secundario" (click)="proveedor.set(null)">Quitar</button></p>
         } @else {
-          <div class="fila">
-            <label>Proveedor (código o nombre)
+          <div class="fila de-campos">
+            <label class="ancho">Proveedor (código o nombre)
               <input name="textoProveedor" [(ngModel)]="textoProveedor" (keydown.enter)="$event.preventDefault(); enterProveedor()" autocomplete="off" />
             </label>
             <button type="button" class="secundario" (click)="buscarProveedor()">Buscar proveedor</button>
@@ -43,26 +47,26 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
           }
         }
         <div class="campos">
-          <label>Número <input name="numero" [(ngModel)]="numero" maxlength="30" class="mono" /></label>
-          <label>Emisión desde <input type="date" name="emisionDesde" [(ngModel)]="emisionDesde" /></label>
-          <label>Emisión hasta <input type="date" name="emisionHasta" [(ngModel)]="emisionHasta" /></label>
-          <label>Vencimiento desde <input type="date" name="vencimientoDesde" [(ngModel)]="vencimientoDesde" /></label>
-          <label>Vencimiento hasta <input type="date" name="vencimientoHasta" [(ngModel)]="vencimientoHasta" /></label>
+          <label>Número <input name="numero" [(ngModel)]="numero" maxlength="30" class="mono" [class.con-valor]="numero" /></label>
+          <label>Emisión desde <input type="date" name="emisionDesde" [(ngModel)]="emisionDesde" [class.con-valor]="emisionDesde" /></label>
+          <label>Emisión hasta <input type="date" name="emisionHasta" [(ngModel)]="emisionHasta" [class.con-valor]="emisionHasta" /></label>
+          <label>Vencimiento desde <input type="date" name="vencimientoDesde" [(ngModel)]="vencimientoDesde" [class.con-valor]="vencimientoDesde" /></label>
+          <label>Vencimiento hasta <input type="date" name="vencimientoHasta" [(ngModel)]="vencimientoHasta" [class.con-valor]="vencimientoHasta" /></label>
         </div>
         <button type="submit" class="primario">Buscar</button>
       </form>
     </section>
 
-    @if (aviso()) { <p class="aviso" role="status">{{ aviso() }}</p> }
+    @if (aviso()) { <p class="aviso ok" role="status">{{ aviso() }}</p> }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     } @else if (resultado(); as r) {
       @if (r.items.length === 0) {
-        <div class="estado-vacio vacio" role="status"><h2>Sin resultados</h2><p>Probá con otro proveedor, número o rango de fechas.</p></div>
+        <div class="tarjeta estado-vacio vacio" role="status"><h2>Sin resultados</h2><p>Probá con otro proveedor, número o rango de fechas.</p></div>
       } @else {
         <section class="tarjeta">
           <div class="tabla-caja">
-            <table>
+            <table class="sin-seleccion registros">
               <thead><tr><th>Emisión</th><th>Proveedor</th><th>Número</th><th>Tipo</th><th>Vencimiento</th><th>Estado</th><th>Acción</th></tr></thead>
               <tbody>
                 @for (f of r.items; track f.id) {
@@ -72,20 +76,41 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
                     <td class="mono">{{ f.numero }}</td>
                     <td>{{ f.tipoComprobante }}</td>
                     <td>{{ f.fechaVencimiento ?? '—' }}</td>
-                    <td>{{ f.anulada ? 'Anulada' : 'Activa' }}</td>
-                    <td>@if (!f.anulada) {
-                      @if (esAdministrador()) { <button type="button" class="secundario" (click)="abrirDestino(f)">Corregir destino</button> }
-                      <button type="button" class="peligro" (click)="abrirAnulacion(f)">Anular</button>
-                    }</td>
+                    <td><span class="etiqueta" [class.activa]="!f.anulada">{{ f.anulada ? 'Anulada' : 'Activa' }}</span></td>
+                    <td class="acciones">
+                      <button type="button" class="secundario chico" (click)="verTotales(f)">Totales</button>
+                      @if (!f.anulada) {
+                        @if (esAdministrador()) { <button type="button" class="secundario chico" (click)="abrirDestino(f)">Corregir destino</button> }
+                        <button type="button" class="peligro-borde chico" (click)="abrirAnulacion(f)">Anular</button>
+                      }
+                    </td>
                   </tr>
                 }
               </tbody>
             </table>
           </div>
-          <p class="tenue">Mostrando {{ (r.pagina - 1) * r.tamanoPagina + 1 }}–{{ (r.pagina - 1) * r.tamanoPagina + r.items.length }} de {{ r.total }}</p>
-          <div class="fila">
-            <button type="button" class="secundario" [disabled]="r.pagina <= 1" (click)="irA(r.pagina - 1)">Anterior</button>
-            <button type="button" class="secundario" [disabled]="r.pagina * r.tamanoPagina >= r.total" (click)="irA(r.pagina + 1)">Siguiente</button>
+          @if (errorTotales()) { <p class="error" role="alert">{{ errorTotales() }}</p> }
+          @if (totales(); as t) {
+            <h2>Total de la factura {{ t.numero }}</h2>
+            <table class="sin-seleccion" data-totales>
+              <tbody>
+                <tr><td>Neto (con descuentos)</td><td>$ {{ t.neto | number: '1.2-2' }}</td></tr>
+                @for (a of t.alicuotas ?? []; track a.alicuota) {
+                  <tr><td>IVA {{ textoAlicuota(a.alicuota) }} sobre $ {{ a.neto | number: '1.2-2' }}</td><td>$ {{ a.iva | number: '1.2-2' }}</td></tr>
+                } @empty {
+                  <tr><td>IVA</td><td>$ {{ t.iva | number: '1.2-2' }}</td></tr>
+                }
+                <tr><td>Percepciones</td><td>$ {{ t.percepciones | number: '1.2-2' }}</td></tr>
+                <tr><th>Total</th><th>$ {{ t.total | number: '1.2-2' }}</th></tr>
+              </tbody>
+            </table>
+          }
+          <div class="listado-pie">
+            <p class="tenue">Mostrando {{ (r.pagina - 1) * r.tamanoPagina + 1 }}–{{ (r.pagina - 1) * r.tamanoPagina + r.items.length }} de {{ r.total }}</p>
+            <div class="listado-paginas">
+              <button type="button" class="secundario" [disabled]="r.pagina <= 1" (click)="irA(r.pagina - 1)">Anterior</button>
+              <button type="button" class="secundario" [disabled]="r.pagina * r.tamanoPagina >= r.total" (click)="irA(r.pagina + 1)">Siguiente</button>
+            </div>
           </div>
         </section>
       }
@@ -102,7 +127,7 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
           </label>
           @if (destinoToda === null) {
             <div class="tabla-caja">
-              <table>
+              <table class="sin-seleccion">
                 <thead><tr><th>Artículo</th><th>Cantidad</th><th>Destino</th></tr></thead>
                 <tbody>
                   @for (l of d.lineas; track l.articuloId + '-' + l.sucursalId; let i = $index) {
@@ -122,7 +147,7 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
           @if (errorDestino()) { <p class="error" role="alert">{{ errorDestino() }}</p> }
           <div class="fila">
             <button type="button" class="primario" [disabled]="enviando()" (click)="corregirDestino()">{{ enviando() ? 'Guardando…' : 'Guardar' }}</button>
-            <button type="button" (click)="destinoAbierto.set(false)">Cancelar</button>
+            <button type="button" class="secundario" (click)="destinoAbierto.set(false)">Cancelar</button>
           </div>
         </div>
       }
@@ -201,6 +226,20 @@ export class ComprasRegistradas {
     this.api.facturasCompra(this.buscado, pagina, TAMANO_PAGINA).subscribe({
       next: r => this.resultado.set(r),
       error: e => { this.resultado.set(null); this.error.set(mensajeDeError(e)); },
+    });
+  }
+
+  /** 058 CA-004: los totales de la factura registrada, con la alícuota que guardó cada línea. */
+  readonly totales = signal<(TotalesFacturaCompra & { numero: string }) | null>(null);
+  readonly errorTotales = signal<string | null>(null);
+  readonly textoAlicuota = textoAlicuota;
+
+  verTotales(f: FacturaCompraResumen) {
+    this.totales.set(null);
+    this.errorTotales.set(null);
+    this.api.totalesFacturaCompra(f.id).subscribe({
+      next: t => this.totales.set({ ...t, numero: f.numero }),
+      error: e => this.errorTotales.set(mensajeDeError(e)),
     });
   }
 

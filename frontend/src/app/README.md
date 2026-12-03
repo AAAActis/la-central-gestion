@@ -4,7 +4,8 @@
 - `modulos.ts` · la lista de módulos con los roles que los habilitan. De ahí salen el menú y
   las rutas: un módulo nuevo se agrega ahí.
 - `nucleo/` · lo que no es pantalla: sesión, cliente de la API, acceso por rol.
-- `diseno/` · el marco visual compartido: el menú y la marca (`marca.ts`, provisoria).
+- `diseno/` · el marco visual compartido: el menú, la marca (`marca.ts`, el logo original) y el tema
+  claro u oscuro (`tema.ts`).
 - `compartido/` · componentes con comportamiento que usan varias pantallas: botón en carga,
   modal y aviso flotante (después, el listado de HU-UI-04). Lo puramente visual (avisos,
   chips, etiquetas, tarjeta, tabla) son clases globales de `src/styles.css`.

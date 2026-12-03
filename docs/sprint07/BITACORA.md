@@ -1093,6 +1093,138 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
     - 058b: nota de crédito y PDF.
     - 058c: pantallas.
   - Las pruebas de la 058a ya están escritas: las unitarias dan rojo (15 por aserción) y las de PostgreSQL esperan a que la base quede libre.
+- **Re-verificaciones (ronda 2), las dos APTO:**
+  - #214, alcance `3ba3279`: las 3 mutaciones mueren y el test sigue en verde sin ellas.
+  - #213, alcance `4f225a7`: las 4 mutaciones mueren y el test sigue en verde sin ellas.
+- **058b, verde en `8d88da0`:**
+  - Unitarias 608/608.
+  - Contra PostgreSQL, 117 pruebas sobre la nota de crédito y el PDF: 115 en verde y 2 en rojo. Las 2 rojas comparaban el registro `CompradoYDevuelto` entero, que ahora trae 2 campos más. Las ajusté a artículo, comprado y devuelto: 12/12.
+- **058c**, en `feature/194-alicuotas-pantallas`: `63378f5` rojo (11 specs, todas por aserción) y `56a8046` verde. Frontend 431/431.
+- **PS-06 en el ESTADO:** las percepciones de una devolución parcial. Mientras no se conteste, se cargan a mano.
+- **`fix/comparador-retirados` (solo local, sin push):**
+  - `07d9316`: merge del #214 sobre el #212. Resolví los conflictos dejando los dos módulos: vinculación y comparador. Frontend 447/447.
+  - `CA8_054b_UnCodigoRetirado_NoApareceEnElComparador`: el test está commiteado, pero todavía no lo vi en rojo.
+  - Falta el filtro `c.FechaRetiro == null` en `ComparadorRepositorio`.
+- **#213 y #214:** les agregué al cuerpo la ronda 2 (APTO) y la suite C.
+- **BLOQUEADO EN:** se alcanzó el límite de uso de la sesión. El `verificador-tdd` del #209 quedó en curso; su resultado se lee al retomar.
+  - **Pendiente:**
+    - el veredicto del #209;
+    - el rojo y el verde del comparador de retirados;
+    - la suite completa de la 058b + 058c;
+    - los PR de la 058a, la 058b y la 058c;
+    - los verificadores de #215, #208, #210–#212, #216, la 058 y `fix/comparador-retirados`;
+    - el `auditor-persistencia` del #213;
+    - #216: sus pruebas HTTP contra PostgreSQL y su suite;
+    - el mensaje final con el guion para Sergio.
+
+## 01/12/2026 · retomar tras el corte por límite de uso · cola del 30/11
+
+**Instrucción recibida (verbatim):**
+> Se cortó por límite de tokens. Retomá sin rehacer nada de lo que ya figura hecho:
+> 1. Leé el último bloque «en curso» de docs/sprint07/BITACORA.md y la PRÓXIMA SESIÓN del ESTADO. Ahí está dónde quedaste.
+> 2. git fetch --all --prune y la comparación con origin/develop. Si entró algo, mergealo en las ramas que lo necesiten, sin rebase.
+> 3. git worktree list: sacá los que hayan quedado (git worktree remove, sin --force) y git worktree prune.
+> 4. Si una suite o un verificador quedó cortado sin su resumen final, ese no cuenta: se corre de nuevo, una sola vez.
+>
+> Lo que ya está y no cambia:
+> - El 13 y el 16 están en las tres bases. El 15 y el 17, en lacentral_test y lacentral_demo.
+> - D-S7-29 aprobada (alícuotas en configuración).
+> - P7-02 respondida: la 058 es tuya.
+> - Repuesto del guion: LC-000017, la correa 6PK1200, con Expoyer F000KR9838, Autocor 448V483, Fazio DEXPV06PK1200 y ETMAN 6PK1200.
+> - Suites ya válidas: pila C sobre 45141b2 (909/909) y pila B sobre 7e6baa2 (897/897), si sus puntas no cambiaron.
+>
+> Seguí la cola del 30/11 desde donde quedó: #214 (3 mutaciones) → verificadores de #213, #209, #215 y #208 → #212 (054b) completo → #216 (027) → 058 sobre el 15. Cada NO APTO lo arreglás vos y re-verificás solo el arreglo, hasta 3 rondas. Nunca dos suites ni dos verificadores a la vez.
+>
+> Para que no se vuelva a cortar: graphify antes de abrir archivos, salidas largas filtradas (grep/tail), y no vuelvas a leer lo que ya está en la bitácora.
+>
+> Primero pasame en 5 líneas en qué estado encontraste todo, y seguí sin esperarme. Al final, un solo mensaje con la lista de merges en orden (cada PR con su APTO y su suite) y el guion para Sergio. Bitácora y ESTADO antes de cada push. No mergees nada.
+
+**Plan:**
+1. Verificador del #209 (el del 30/11 quedó cortado, no cuenta), después #215.
+2. `auditor-persistencia` del #213.
+3. `fix/comparador-retirados`: rojo, filtro, verde, PR.
+4. #212: verificadores de #210, #211 y #212.
+5. #216: HTTP contra PostgreSQL, suite y verificadores.
+6. 058: suite de la 058c, PR de 058a/b/c y verificadores.
+7. Mensaje final.
+
+**Estado:** terminada
+- Retomado. `develop` en `7d908f2`, ninguna rama de la cola le debe commits. #207 y #208 ya mergeados (el verificador del #208 no aplica). Sin worktrees extra.
+
+## 01/12/2026 · aviso por PR listo, en vez de lista al final
+
+**Instrucción recibida (verbatim):**
+> No esperes al final para la lista de merges: cada vez que un PR quede en APTO y el de abajo de su pila ya esté en develop, avisame en una línea «#NNN listo para mergear» y seguí trabajando. Yo lo mergeo en el momento. Cuando yo mergee, traé develop a las ramas que siguen (merge, sin rebase); si eso cambia la punta de una pila, no relances la suite por eso: la suite final de cada PR es la del último commit antes del merge.
+
+**Plan:** 1. Al quedar un PR con sus verificadores APTO y su base en develop, aviso «#NNN listo para mergear». 2. Tras cada merge de Santi: `git merge origin/develop` en las ramas que siguen, sin relanzar suites. 3. Sigue la cola del bloque anterior.
+
+**Estado:** terminada
+- Por ahora ninguno listo: #213 tiene `verificador-tdd` APTO pero le falta el `auditor-persistencia` (toca backend).
+- **verificador-tdd #209: NO APTO, ronda 1.** Sobrevive M14: `FacturaCompraRepositorio.cs:220` (rama `else` de `CambiaCosto`) escribiendo `UltimoProveedorId = null`. Caso alcanzable: costo cambiado a mano después de la factura y registro anterior válido de otro proveedor. Suite completa sobre `c96bcaa`: 901/906, 5 fallos por timeout de base saturada (fuera del diff, pasan filtrados 6/6); no cuenta como verde. Arreglo: test PostgreSQL F1 de P1, F2 de P2, costo a mano, anular F2 → `UltimoProveedorId == P1`.
+- **#209 arreglo ronda 1:** `63046ce` (solo test) mata M14: con la mutación «Con error: 1, Superado: 3, Total: 4» (Expected 1, Actual null); sin ella 4/4. Suite completa sobre `63046ce`: `Correctas! - Con error: 0, Superado: 907, Omitido: 0, Total: 907, Duración: 8 m 7 s`. Re-verificación ronda 2 lanzada, alcance `63046ce`.
+- **#209 ronda 2 (alcance `63046ce`): verificador-tdd APTO.** M14 muere (Expected 1, Actual null en `CostoPrevioPostgreSqlTests.cs:155`) y el test es verde sin ella. `auditor-persistencia` del #209 lanzado.
+- **#209 auditor-persistencia: APTO.** Observaciones no bloqueantes, anotadas como deuda C7-07 en el ESTADO: costo previo leído sin bloqueo (dos facturas simultáneas del mismo artículo) y anulación que lee y escribe el costo en dos sentencias. 3 esquemas `pr110_test_*` huérfanos en lacentral_test, de corridas viejas: no los borro. **#209 avisado como listo para mergear.**
+- **#213:** la suite C (`45141b2`) no es ancestro de su punta, así que corrí la completa sobre `4f225a7`: `Correctas! - Con error: 0, Superado: 910, Omitido: 0, Total: 910, Duración: 8 m 39 s`. `auditor-persistencia` del #213 lanzado.
+- **#213 auditor-persistencia: APTO.** No bloqueantes: desempate por Id en la última corrida y `btrim` solo de espacios en el JOIN. **#213 avisado como listo para mergear.** #214 es solo frontend (auditor no aplica); queda listo cuando el #213 esté en develop.
+- **#215 verificador-tdd: APTO** (alcance d25cb96, 88801e2, df6c8d7, bfbaa36). 14 mutaciones, todas muertas. Suite backend 897/897 sobre `7e6baa2`; frontend «TOTAL: 416 SUCCESS» sobre `7e6baa2`. `auditor-persistencia` del #215 lanzado.
+- **#215 auditor-persistencia: APTO.** Queda listo cuando el #209 esté en develop. Sigue la pila A: suite sobre la punta del #210 (`89782a3`), que no tiene una propia.
+- **#210:** suite completa sobre `89782a3`: `Correctas! - Con error: 0, Superado: 915, Omitido: 0, Total: 915, Duración: 7 m 57 s`. `verificador-tdd` del #210 lanzado.
+- **#210 verificador-tdd: NO APTO, ronda 1.** Sobreviven M8 (`BuscarCandidatosUseCase.cs:51` `&&`→`||` en el mensaje), M15 (sin `translate` de acentos del lado del catálogo), M16 (sin `codigo_barras` en el IN de exactas), M17 (sin `similarity` sobre `numero_original`), M20 (sin `[Authorize]` en `CatalogoController`). Frontend sobre `89782a3`: 425/425. Arreglo: tests que los maten.
+- **#210 arreglo ronda 1:** `3da9e89` (solo tests). Cada mutación da rojo: M8 2 fallos, M15/M16/M17 1 cada una (aserciones distintas del test nuevo de CA2), M20 1 (`SinSesion_Es401`); sin mutaciones 23/23. Suite completa sobre `3da9e89`: `Correctas! - Con error: 0, Superado: 919, Omitido: 0, Total: 919, Duración: 8 m 41 s`. Ronda 2 lanzada, alcance `3da9e89`.
+- **#210 ronda 2 (alcance `3da9e89`): verificador-tdd APTO.** Las 5 mueren por aserción (líneas 103, 258, 259, 260 y 270). Son tests de caracterización: en el PR van como excepción verificada por mutación, no como rojo. `auditor-persistencia` del #210 lanzado.
+- **#210 auditor-persistencia: APTO. #210 avisado como listo para mergear.**
+- **#211:** merge del #210 (`3da9e89`) en su rama → `98b1efd`, pusheado. Suites sobre `98b1efd`: backend `Correctas! - Con error: 0, Superado: 938, Omitido: 0, Total: 938, Duración: 8 m 25 s`; frontend `TOTAL: 429 SUCCESS`. `verificador-tdd` del #211 lanzado.
+- **#211 verificador-tdd: NO APTO, ronda 1.** Sobreviven en `CatalogoVinculacionRepositorio.cs`: :43 sin `ON CONFLICT ... DO NOTHING` (carrera CA6 solo con Moq), :34 sin `ProveedorId` en el Where (mismo código en dos proveedores, D2), :21 `p.activo` → `true` (proveedor de baja solo con Moq). Arreglo: pruebas PostgreSQL sobre el repositorio y HTTP del proveedor de baja.
+- **#211 arreglo ronda 1:** `fde4dcf` (solo tests): carrera CA6 contra la base en el repositorio, D2 (mismo código en otro proveedor) y CA9 (proveedor de baja) por HTTP. Cada mutación da rojo por aserción; sin ellas 10/10. Suite completa sobre `fde4dcf`: `Correctas! - Con error: 0, Superado: 941, Omitido: 0, Total: 941, Duración: 8 m 17 s`. Ronda 2 lanzada, alcance `fde4dcf`.
+- **#211 ronda 2 (alcance `fde4dcf`): verificador-tdd APTO.** Las 3 mueren por aserción (:234, :198 y :214). `auditor-persistencia` del #211 lanzado.
+- **#211 auditor-persistencia: APTO.** Listo cuando el #210 esté en develop. Sigue el #212: merge del #211 y suites.
+- **#212:** merge del #211 (`fde4dcf`) → `d046d11`, pusheado. Suites sobre `d046d11`: backend `Correctas! - Con error: 0, Superado: 970, Omitido: 0, Total: 970, Duración: 8 m 45 s`; frontend `TOTAL: 435 SUCCESS`. `verificador-tdd` del #212 lanzado.
+- **#212 verificador-tdd: NO APTO, ronda 1.** Sobrevive M9: `CatalogoVinculacionRepositorio.cs:56` `f.proveedor_id = @proveedor` → `true` (una factura de otro proveedor con el mismo código haría retirar en vez de borrar, D2). Rojo de `10fa515` por stub (no declarado). Arreglo: test PostgreSQL con factura de otro proveedor.
+- **#212 arreglo ronda 1:** `323e32f` (solo test): factura de otro proveedor con el mismo código → desvincular borra. Con M9: `Assert.False() Failure` (1/19); sin M9 19/19. Suite completa sobre `323e32f`: `Correctas! - Con error: 0, Superado: 971, Omitido: 0, Total: 971, Duración: 8 m 43 s`. Ronda 2 lanzada, alcance `323e32f`.
+- **#212 ronda 2 (alcance `323e32f`): verificador-tdd APTO.** M9 muere por aserción (`:384`). Nit sin arreglar, para no relanzar la suite: el comentario de CA8 quedó encima del test de D2. `auditor-persistencia` del #212 lanzado.
+- **#212 auditor-persistencia: APTO.** Cuerpo actualizado y PR fuera de borrador. Listo cuando #210 y #211 estén en develop. Deuda C7-08: carrera en desvincular, ficha que muestra retirados, RetirarCodigoAsync que puede borrar un retirado.
+- **`fix/comparador-retirados` → PR #221.** Merge del #212 (`323e32f`) → `c17d008`. Rojo de `b97a330` observado por aserción (aparece `BS-RET`, 1/15). Fix `15a6ed5` (`c.FechaRetiro == null`): 15/15. Suites sobre `15a6ed5`: backend `Correctas! - Con error: 0, Superado: 986, Omitido: 0, Total: 986, Duración: 9 m 13 s`; frontend `TOTAL: 447 SUCCESS`. `verificador-tdd` del #221 lanzado.
+
+## 01/12/2026 · merges de Santi (#209–#213), verificación de develop, #215, #214, #221, 027, 058 y el 17 en la real
+
+**Instrucción recibida (verbatim):**
+> Mergeé en develop, con merge commit: #209, #210, #211, #212 y #213. No mergeé el #214 ni el #215.
+>
+> - En el #213 hubo conflicto en Program.cs (registros del comparador contra los de candidatos de la 053). Lo resolví en GitHub conservando los dos bloques, sin compilar.
+> - El #215 tiene conflicto en CostoPrevioPostgreSqlTests, en el EjecutarAsync de la anulación: el #209 trae `factura ?? e.F1` con usuario y clave de la jefa, y el #215 solo el motivo (D-S7-04). No lo resolví.
+>
+> Ahora:
+> 1. Compilá develop y corré filtrado lo del comparador, candidatos, vinculación y desvinculación (053, 054a, 054b, 030), para confirmar que el merge de Program.cs y los demás quedaron bien. Si algo falla, el arreglo va en un PR desde develop.
+> 2. #215: merge de origin/develop en feature/195-anulacion-un-admin (sin rebase). Dejá `factura ?? e.F1` con el request solo con el motivo, anulando con la sesión del ADMINISTRADOR, y sacá lo que quede sin usar. Compilá, corré filtrado CostoPrevioPostgreSqlTests y AnularFacturaCompraPostgreSqlTests, pusheá y retargeteá el #215 a develop si todavía apunta a feature/028-costo-previo. Avisame «#215 listo para mergear».
+> 3. #214: traé develop, terminá la re-verificación del arreglo de su NO APTO y avisame «#214 listo para mergear».
+> 4. fix/comparador-retirados: traé develop (ya tiene el #212 y el #213) y abrí su PR cuando estén sus suites.
+> 5. Seguí con la 027 (#216) y la 058.
+> 6. El #212 ya está en develop: pasame el bloque fish para aplicar el 17 en lacentral (la real), con backup antes.
+>
+> Registrá los merges en el ESTADO y la bitácora. No mergees nada.
+
+**Plan:**
+1. Esperar el verificador del #221 (no correr la base en paralelo). Compilar `origin/develop`, filtrado Comparador|Candidatos|Vinculacion.
+2. #215: merge de develop, resolver CostoPrevioPostgreSqlTests a sesión de ADMINISTRADOR + motivo, filtrado, push, retarget.
+3. #214: merge de develop; su re-verificación ya dio APTO (ronda 2, `3ba3279`), solo falta confirmar que nada cambió.
+4. #221 (ya abierto): merge de develop, suites si cambia el código.
+5. #216 y 058.
+6. Bloque fish del 17 en la real.
+
+**Estado:** terminada
+- Merges de Santi en develop (01/12): #209, #210, #211, #212 y #213. El #213 con conflicto en `Program.cs` resuelto en GitHub sin compilar. #214 y #215 sin mergear. El #221 ya estaba abierto (antes de esta instrucción), con suites 986/986 y 447/447 sobre `15a6ed5`.
+- **HALLAZGO:** #211 y #212 figuran MERGED, pero en sus bases apiladas (`feature/126-candidatos-vinculacion` ← #211, `2a6d82a`; `feature/127-vincular` ← #212, `3ca2e53`), no en develop. `fde4dcf` y `323e32f` no son ancestros de `origin/develop` (`97b7ed8`). Develop no tiene la 054a, la 054b ni el re-scaffold del 17. Avisado a Santi. Plan: merge de develop en `feature/127-vincular` y PR `feature/127-vincular → develop`. El bloque del 17 en la real espera a ese merge.
+- **`feature/127-vincular`:** merge de develop → `6b8886f`. Conflicto en `FacturaCompraRepositorio.cs`: la copia del proveedor (054b) y el costo previo (#209). Van los dos. Compila. Sin push todavía: falta la suite.
+- **#215:** merge de develop → `1846538`. `CostoPrevioPostgreSqlTests` anula con la sesión del ADMINISTRADOR, con `factura ?? e.F1` y solo el motivo. Saqué `ClaveJefa` del archivo. Compila. Faltan las pruebas filtradas, que esperan a que la base quede libre.
+- **#214:** merge de develop → `6a233f6`. Conflictos en `modulos.ts`, `api.ts`, `app.spec.ts` y `acceso.spec.ts` contra la 053: quedaron los dos módulos. Frontend `TOTAL: 437 SUCCESS`. Lo pusheé y lo retargeteé a develop. Con la ronda 2 APTO de antes, **lo avisé como listo para mergear**.
+- **#221:** `verificador-tdd` APTO (alcance `b97a330`, `15a6ed5`; 8 mutaciones muertas).
+- **Develop compilado y filtrado:** `97b7ed8` compila. El filtro Comparador|Candidatos|Vincul|Desvincul da `Correctas! - Con error: 0, Superado: 39, Total: 39`. El merge de `Program.cs` del #213 quedó bien. La 054a y la 054b no están en develop (ver arriba).
+- **#215:** filtrado `CostoPrevioPostgreSqlTests` + `AnularFacturaCompraPostgreSqlTests` sobre `1846538`: `Correctas! - Con error: 0, Superado: 16, Total: 16`. Pusheado y retargeteado a develop. **Avisado como listo para mergear.**
+- **PR #222, `feature/127-vincular → develop`:** lleva la 054a y la 054b a develop. Suites sobre `6b8886f`: backend `Correctas! - Con error: 0, Superado: 996, Omitido: 0, Total: 996, Duración: 8 m 43 s`; frontend `TOTAL: 435 SUCCESS`. Sus verificadores son los del #211 y el #212 (APTO). Este PR solo agrega la resolución del conflicto, que junta dos bloques. **Avisado como listo para mergear.**
+- **#221:** merge de develop → `4d158e9`. En `Program.cs` dejé HEAD, porque el comparador ya venía registrado. `FacturaCompraRepositorio` quedó como en `6b8886f`. Suites sobre `4d158e9`: backend `Correctas! - Con error: 0, Superado: 997, Omitido: 0, Total: 997, Duración: 9 m 12 s`; frontend `TOTAL: 447 SUCCESS`. `auditor-persistencia` lanzado.
+- **Bloque fish del 17 en la real:** en el ESTADO, en «PRÓXIMA SESIÓN». Se corre después de mergear el #222, porque lee el script de `origin/develop`.
+- **#221 auditor-persistencia: APTO.** Listo cuando el #222 y el #214 estén en develop.
+- **#216 (027):** merge de develop → `9a75f81`, sin conflictos. Filtrado CorregirDestino contra PostgreSQL: 34/34 (antes «falta correr»). Suites sobre `9a75f81`: backend `Correctas! - Con error: 0, Superado: 983, Omitido: 0, Total: 983, Duración: 8 m 41 s`; frontend `TOTAL: 432 SUCCESS`. Pusheado. `verificador-tdd` del #216 lanzado.
 - **Suite de la pila C sobre `29f6bc1`** (contiene los arreglos de #213 y #214): `Correctas! - Con error: 0, Superado: 910, Omitido: 0, Total: 910, Duración: 7 m 40 s`. Frontend sobre `3ba3279`, el mismo frontend: 432/432.
 - **058a** en `feature/194-alicuotas-iva`, con el script 15:
   - **Primer par:** `99f58e7` rojo (15 unitarias y 4 contra PostgreSQL, todas por aserción) y `3c819f1` verde.
@@ -1103,6 +1235,18 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
   - `f4c4414`: merge del #217.
   - **Suite completa sobre `f4c4414`:** `Correctas! - Con error: 0, Superado: 929, Omitido: 0, Total: 929, Duración: 8 m 23 s`.
 - **058b** en `feature/194-alicuotas-nc`, sobre la 058a: `dc57311` rojo (7 unitarias y 3 contra PostgreSQL, todas por aserción).
+- **#216 verificador-tdd: NO APTO, ronda 1.** Sobreviven tres mutaciones: la comparación de los descuentos 2, 3 y 4 al juntar líneas; `resta == 0 || suma == 0`, el stock que no entra; y `lineas != 2`.
+- **#216, arreglo de la ronda 1:**
+  - `b536eed` (tests): los casos de los descuentos y el del stock en el máximo de la sucursal nueva.
+  - `86211b0` (test): dos correcciones a la vez mueven el stock una sola vez. Si se leen las líneas antes del bloqueo, da rojo las 3 veces (409).
+  - `8275351`: borra la guarda `lineas != 2`, inalcanzable por el bloqueo de la factura (D-S6-22).
+  - Cada mutación da rojo por aserción.
+  - Suite completa sobre `8275351`: `Correctas! - Con error: 0, Superado: 988, Omitido: 0, Total: 988, Duración: 8 m 37 s`.
+  - Ronda 2 lanzada.
+- **058:** merge de develop en `feature/194-script-15` (`14af779`) y en la 058a (`e6d0434`); 058a → 058b (`8bec276`); 058b → 058c (`e637dd8`). El único conflicto fue en esta bitácora, y quedaron las dos versiones. Las tres compilan. Pusheadas. Faltan sus suites y sus PR.
+- **#216, ronda 2 (alcance b536eed..8275351): APTO.** Fuera de alcance sobrevivió M6: la mitad `resta == 0`, que se alcanza con el stock de origen cerca de −1e9 (CA-006 permite negativos). La arreglo igual, como si fuera parte de la ronda 1. `fb7ceda` (test): con M6, 1/14 por aserción (esperaba BadRequest, vino NoContent). Suite sobre `fb7ceda`: `Correctas! - Con error: 0, Superado: 989, Omitido: 0, Total: 989, Duración: 8 m 35 s`. Ronda 3 lanzada, con alcance `fb7ceda`.
+- **#216, ronda 3 (alcance `fb7ceda`): verificador-tdd APTO.** M6 muere por aserción en la línea 226. `auditor-persistencia` del #216 lanzado.
+- **#216 auditor-persistencia: NO APTO.** Al juntar dos líneas grandes, la cantidad sumada no entra en `cantidad NUMERIC(12,3)`: 22003 y la API devuelve 500. Arreglo: `d062fd2` (test, rojo: 500 en lugar de 400) y `59c2312` (validación en `Planificar`). Filtrado 41/41. Suite sobre `59c2312`: `Correctas! - Con error: 0, Superado: 990, Omitido: 0, Total: 990, Duración: 8 m 31 s`. Pusheado. Verificador lanzado sobre esos dos commits; el auditor se re-verifica después. Riesgo anotado para la 058: `MismasCondiciones` tiene que comparar `alicuota_iva` cuando la 027 y la 058 se junten.
 - 02/12 · 058a: suite completa sobre `e6d0434`: `Correctas! - Con error: 0, Superado: 977, Omitido: 0, Total: 977, Duración: 8 m 39 s`. PR #223 → develop (trae el #217). Lanzo verificador-tdd acotado a los commits propios de la 058a.
 - 02/12 · Verificador #223 ronda 1: NO APTO, sobrevivieron S1 (CHECK del script: el esquema aislado ya trae el 15), M11 (sin [Authorize] en IvaController), M15 y M16 (percepciones municipal y ganancias). `b1b81c7`: tests; cada mutación, más las variantes de S1 en fcd y nccd, da rojo; Script15|ConsultarTotales|AlicuotasIvaApi 17/17 contra producción. `69fc7a0`: refactor de no bloqueantes (summary de Calculo, 21m → AlicuotasIva.General), AlicuotasIvaApi|FacturasCompraApi 30/30. Suite completa en curso.
 - 02/12 · Suite completa sobre `69fc7a0`: `Correctas! - Con error: 0, Superado: 977, Omitido: 0, Total: 977, Duración: 8 m 44 s`. Verificador ronda 2 acotado a `b1b81c7..69fc7a0`.
@@ -1113,6 +1257,94 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - 02/12 · Verificador #224 ronda 1: NO APTO, sobrevivieron M3 (ajuste del último centavo), M4 (sin costo, todo al 21), M6 (la alícuota de la factura más reciente), M7 (línea sin alícuota → 21) y M15 (alícuotas de la configuración en el PDF). Test `b635603`: cada una da rojo (1 fallo); en verde, RegistrarNotaCredito|InterpretarNotaCreditoPdf 64/64 y NotaCreditoAlicuotasApi 4/4. Suite completa en curso.
 - 02/12 · Suite completa sobre `b635603`: `Correctas! - Con error: 0, Superado: 992, Omitido: 0, Total: 992, Duración: 8 m 38 s`. Verificador ronda 2 acotado a `b635603`.
 - 02/12 · #224: verificador ronda 2 APTO; auditor APTO, sin bloqueantes (cierra la O2 del #223). Pregunta para el equipo, en el cuerpo del PR: «la factura más reciente» hoy es la de id mayor, no la de fecha de emisión. Listo cuando el #223 esté en develop. Sigue la 058c.
+- 02/12 · 058c: merge de la 058b (`269d8cc`; la bitácora chocaba y se quedaron los dos lados). Backend `Correctas! - Con error: 0, Superado: 992, Omitido: 0, Total: 992, Duración: 8 m 43 s`; frontend `TOTAL: 436 SUCCESS` (Chromium). PR sobre la 058b (#224); auditor no aplica, porque solo toca frontend.
+- 02/12 · Verificador #225 ronda 1 (retomado después del límite de uso; el worktree estaba limpio): NO APTO. Sobrevivieron M13 (la ficha proponía 21 en vez de la del artículo), M17 (el error de la lista de alícuotas), M6 (la línea resuelta después no quedaba para revisar) y M8 (una alícuota no configurada se perdía del desplegable). `fabc340`: specs; cada mutación da 1 FAILED. Frontend completo sobre `fabc340`: `TOTAL: 438 SUCCESS`. El backend no cambió desde `269d8cc` (992/992). Verificador ronda 2 acotado a `fabc340`.
+- 02/12 · Verificador #225 ronda 2: APTO en `fabc340`, pero quedó viva fuera de alcance la mutación de `errorAlicuota.set(null)` en cambiarAlicuota (código del PR, alcanzable). Spec extendido: al reintentar se va el error; rojo contra la mutación (1 FAILED), articulos 27/27. Commit `b46d886`. Frontend completo: `TOTAL: 438 SUCCESS`. Verificador ronda 3 acotado a `b46d886`.
+- 02/12 · #225: verificador ronda 3 APTO (`b46d886`). Cuerpo del PR y ESTADO actualizados. La pila de la 058 está completa y APTO: #223 → #224 → #225.
+- 02/12 · Cierre de los tres bloques del 01/12. La cola del 30/11 está terminada.
+  - Quedan abiertos:
+    - mergear, en el orden del mensaje final: #222, #214, #221, #215, #216, #223, #224 y #225;
+    - el #217 se cierra o se mergea: su código ya está en develop;
+    - aplicar los scripts 15 y 17 en `lacentral` (la base real) con backup, ANTES de desplegar;
+    - borrar 3 esquemas `pr110_test_*` huérfanos de `lacentral_test`;
+    - el GRANT de `nota_credito_compra_detalle` en `lacentral_demo`;
+    - la pregunta de la «factura más reciente» del #224;
+    - recorrer el guion de Sergio en `lacentral_demo`.
+  - Deuda: C7-07, C7-08, la validación de `Iva:Alicuotas` y el alta de artículo con la alícuota en NULL.
+
+## 02/12/2026 · revisar los PR de Javi (#218, #219, #220), choques y orden de merge
+
+**Instrucción recibida (verbatim):**
+> Estado: mergeé #214 y #215. Javi tiene que aprobar #222, #221, #216 y #223 (y después #224 y #225). El #217 lo cierro.
+>
+> Revisá los tres PR de Javi y decime si los apruebo:
+> - #218 (docs, DoD 10 de #204 y #205)
+> - #219 (rediseño «Mostrador», tema claro y oscuro)
+> - #220 (029, lector de la factura A de Fazio)
+> Para cada uno: leé el diff, compilá y corré filtrado solo lo que toca (frontend solo si toca frontend), sin suite completa. Dejá la review en GitHub (aprobación u observaciones concretas). Decime con qué PR míos chocan (#219 contra #221 y #225, y #220 contra #224, sobre todo) y en qué orden conviene mergear todo junto para tener menos conflictos. Si alguno de los míos tiene que adaptarse después de un merge de Javi, hacelo en tu rama. No mergees nada.
+
+**Plan:**
+1. Fetch; traer develop (#214, #215) a las ramas que siguen, sin relanzar suites.
+2. Para #218, #219 y #220: leer el diff, compilar y correr filtrado lo que toca, y dejar la review en GitHub.
+3. Choques: merge de prueba de cada PR de Javi contra los míos (#219 con #221 y #225, #220 con #224, más el resto).
+4. Orden de merge recomendado; adaptar mis ramas si hace falta.
+5. Registrar en bitácora y ESTADO. No mergear.
+
+**Estado:** terminada
+- 02/12 · develop (#214, #215) llevado a mis ramas, sin relanzar suites:
+  - #222 `5252c5e`.
+  - #221 `a7f380a`: en `api.ts` quedó lo nuestro (`retirado` y `Desvinculacion`); `tsc` limpio.
+  - #216 `9e9852a`: conflicto de comentario en `compras-registradas.ts` (028 D-S7-04 + 027); FE compras-registradas 28/28; CorregirDestino|AnularFacturaCompra|CostoPrevio 76/76.
+  - #223 `f954d76`, #224 `5a50ded`, #225 `007469d`: compila backend y `tsc`.
+  - Todo pusheado.
+- 02/12 · Reviews en GitHub:
+  - **#218 APROBADO**: solo docs, de solo agregar.
+  - **#220 APROBADO**:
+    - HEAD `4e6b6f5`: compila; PDF 132/132.
+    - #224 + #220 en un worktree: compila, 135/135.
+    - Observación: con la 058, la columna IVA de Fazio A tiene que dar la alícuota de la línea. Lo adapto yo en la 058b después de su merge.
+  - **#219 CAMBIOS PEDIDOS**:
+    - develop + #219 (`ae78d37`): 1 FAILED de 458, porque `vinculacion` y `comparador` (del #214) no tienen `icono`.
+    - Observaciones: presupuesto 507 contra 500 kB; specs sin rojo previo.
+- 02/12 · Choques:
+  - #219 × #225: 5 bloques, en `articulos.ts`, `compras-registradas.ts` (2) y `factura-compra.ts` (2).
+  - #219 × #216: 1 bloque, en `compras-registradas.ts`.
+  - #219 × #221 y #219 × #222: limpio.
+  - #220 × #224: solo docs en texto; la columna IVA queda para adaptar.
+  - Todos contra todos: la bitácora y el ESTADO.
+- 02/12 · Orden recomendado: #218 → #222 → #221 → #220 → #219 (con los íconos) → #216 → #223 → #224 → #225. Después de cada merge de Javi adapto mis ramas: el 027 y la 058c al #219, la 058b al #220.
+- 02/12 · Tarea terminada. Abierto: Javi arregla el #219 (íconos); adaptar el 027 y la 058c al #219, y la 058b al #220, cuando entren. Ninguna suite completa en esta tarea, como se pidió.
+
+## 02/12/2026 · cerrar en código lo que queda del Sprint 7
+
+**Instrucción recibida (verbatim):**
+> Cerrá en código todo lo que queda del Sprint 7 sin esperarme. No esperes a que yo mergee para empezar: prepará cada cosa ahora sobre las ramas de las que depende (con merge local de lo que haga falta, sin rebase) y, cuando entre su base a develop, traé develop y retargeteá.
+>
+> 1. 058 · la devolución toma la alícuota de la línea de la factura sobre la que se hace la nota de crédito (Sergio: «el mismo IVA que tenía en la factura»). Si la nota no referencia factura, la de fecha de emisión más reciente. Rama sobre la 058b (#224). Registrá la decisión con fecha.
+> 2. 027 + 058 · corregir el destino no junta en una línea artículos con alícuotas distintas. Rama sobre la 058c (#225) con la 027 (#216) mergeada.
+> 3. 029 + 058 · la factura A de Fazio toma la alícuota de la columna IVA de cada línea del PDF. Rama sobre la 058b con el #220 de Javi mergeado.
+> 4. #219 · cuando Javi agregue los íconos, adaptá el #216 y el #225 a su diseño. Mientras tanto, dejá preparada la adaptación contra la rama del #219 tal como está.
+> 5. Permiso de la demo: fijate con qué usuario se conecta la app contra lacentral_demo. Si no puede leer nota_credito_compra_detalle, pasame el GRANT exacto, solo para la demo y lo mínimo.
+>
+> Para cada uno: TDD (rojo por la razón correcta, después verde), unitarias y PostgreSQL filtradas mientras trabajás, una suite sobre la punta antes de pasarlo a listo y verificadores acotados a sus commits. Cada NO APTO lo arreglás vos, hasta 3 rondas. Nunca dos suites ni dos verificadores a la vez.
+>
+> Avisame «#NNN listo para mergear» de a uno, cuando su base ya esté en develop. Cuando yo te diga que está todo mergeado, corré una sola suite completa sobre develop (backend y frontend) y pasame el número.
+>
+> Al final, un solo mensaje con:
+> - qué quedó y en qué PR;
+> - el guion para Sergio actualizado;
+> - qué tengo que aplicar en la real y cuándo.
+> Bitácora y ESTADO antes de cada push. No mergees nada.
+
+**Plan:**
+1. Rama `feature/194-alicuota-devolucion` sobre la 058b: alícuota de la línea de la factura referenciada (si hay varias, la de emisión más reciente); sin factura, la de emisión más reciente del proveedor. Decisión con fecha.
+2. Rama `feature/034-058-alicuota-junta` sobre la 058c + 027: `MismasCondiciones` compara la alícuota.
+3. Rama `feature/194-fazio-a-alicuota` sobre la 058b + #220: la columna IVA de la línea da la alícuota.
+4. Ramas de adaptación al #219 del 027 y de la 058c, preparadas contra la rama del #219 actual.
+5. Usuario de la app contra `lacentral_demo` y GRANT mínimo, si falta.
+6. Para cada uno: TDD, filtradas, suite sobre la punta, verificadores, PR. Avisos de listo. Suite final de develop cuando Santi avise.
+
+**Estado:** en curso
 
 ## 27/11/2026 · rama descartable para el recorrido de DoD 10 (#204 y #205)
 
@@ -1260,6 +1492,48 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
   - El issue de la factura A de Fazio: sin abrir.
   - Los esquemas huérfanos de `lacentral_santi` en `lacentral_test` (`demo_ensayo_c3` y tres `pr110_test_*`), según los registros anteriores; no se volvió a consultar la base.
   - La fecha del recorrido: 30/11, a confirmar por Javi.
+- 02/12 · Entraron #222 y #218. Llevé develop a #221 (`0531a31`), #216 (`a1731c1`), 058a (`8a4b17f`), 058b y 058c. En la bitácora y el ESTADO quedaron los dos lados.
+  - **El merge de develop en la 058a no dio conflicto de texto, pero dejó código roto, y lo pusheé antes de compilar.** Los dos lados agregaban un parámetro al final de la misma línea: la alícuota (058) y el código de proveedor (054b, #222).
+  - Arreglos:
+    - 058a, `7f85f80`: el record, el controlador y el repositorio. RegistrarFacturaCompra|AlicuotasIva|Vinculacion|FacturasCompraApi 173/173.
+    - 058c, `1754306`: propiedades repetidas en `factura-compra.ts`. FE factura-compra|articulos|compras-registradas|nota-credito|vinculacion 215/215.
+  - El 027 y el #221 compilan, en backend y en `tsc`.
+  - Pendiente: al juntar líneas, el 027 pierde el `codigo_proveedor` de la línea de origen (con el #222 en develop). Se arregla en el #216: no se juntan líneas con distinto código, igual que con distinta alícuota (punto 2).
+- 02/12 · **#226:** suite sobre `36e2286`: backend 1036/1036, FE 443/443. Ronda 1 del verificador: NO APTO, sobrevivían M2 y M3 (el desempate por Id no tenía test). Test `6a21d14` con dos facturas del mismo día: pasa sin mutación y da rojo con M2 y M3 («Expected: 21 / Actual: 10,50»).
+- 02/12 · **#226: verificador APTO (ronda 2), auditor APTO.** Fuera de borrador; espera el #224.
+- 02/12 · **#227:** suite sobre `31a2363`: backend 1062/1062, FE 443/443. Ronda 1 del verificador: NO APTO, sobrevivía M12 (ningún test inyectaba otra configuración de alícuotas). Test `8f7346c`, con [21, 10,5, 27] y un PDF al 27,00: pasa sin mutación y da rojo con M12. Comentarios viejos («el PDF no discrimina») corregidos.
+- 02/12 · **#227: verificador APTO (ronda 2); el auditor no aplica.** Fuera de borrador; espera el #224 y el #220.
+- 02/12 · Avance de «cerrar en código el Sprint 7» (el bloque está en la rama de la 058c; en esta rama van las líneas):
+  - **#216 (027) + 054b:** al corregir el destino, no se juntan líneas con distinto código del proveedor (si se juntaran, se perdería uno). Rojo `690df7b` (3 rojos por aserción), verde `2844044`; CorregirDestinoFacturaCompra 47/47. **Suite sobre `2844044`: backend 1039/1039, FE 450/450.**
+  - **Punto 1 (D-S7-33)**, `feature/194-alicuota-devolucion` sobre la 058b. Rojo `fa298dc`: tomaba la alícuota de la factura cargada última, no la de emisión más reciente. Verde `bb7d7ff`. NotaCreditoAlicuotas|RegistrarNotaCreditoCompra 59/59. Sin código para la «nota sin factura»: CA-001 la rechaza (`SinFacturas_Invalido`).
+  - **Punto 3**, `feature/194-fazio-a-alicuota` sobre la 058b con #220 mergeado (`c024d6b`). Rojo `559f5c8`, verde `3a306ab`; PDF 147/147.
+  - **Punto 2**, `feature/034-058-alicuota-junta` sobre la 058c con 027 mergeado (`e626d54`, conflicto en `compras-registradas.ts` resuelto: Totales + Corregir destino + Anular; FE 30/30). Rojo y verde: `b8f5d0d` y `644bf4e`; CorregirDestino 51/51.
+  - **Punto 4 (preparado contra el #219 `e6484eb`, sin íconos todavía):**
+    - `feature/034-adapta-219` (`d6509db`): 1 conflicto resuelto con `chico`, `peligro-borde` y `sin-seleccion`. FE compras-registradas + app: 63 pasan; 1 falla, el de los íconos del #219.
+    - `feature/194-pantallas-adapta-219` (`8749285`): 5 conflictos resueltos; FE articulos|compras-registradas|factura-compra 150/150.
+  - **Punto 5:** la app se conecta a `lacentral_demo` con `lacentral_santi` (`LACENTRAL_DEMO_PG`). Consulta de solo lectura: el rol no tiene ningún permiso sobre `nota_credito_compra`, `nota_credito_compra_factura` ni `nota_credito_compra_detalle` (dueño `lacentral`, script 11). Tampoco sobre `proveedor_articulo` ni `scrape_corrida` (script 12), que lee el comparador. GRANT mínimo en el ESTADO.
+- 02/12 · **El #223 entró a develop (`b0a570b`, 18:47) con `8a4b17f`, el merge roto: develop no compila** (CS1002 en `RegistrarFacturaCompra.cs`). El arreglo `7f85f80` llegó a la rama después.
+  - Abrí el **#229** (`feature/194-alicuotas-iva` → develop), con solo `7f85f80`; filtrado 173/173, la suite va después del verificador del #216.
+  - Retargeteé el #224 a develop.
+  - Abrí en borrador: #226 (punto 1, base 058b), #227 (punto 3, base 058b + #220) y #228 (punto 2, base 058c + 027).
+  - Verificador del #216 lanzado sobre `690df7b`..`2844044`, con la suite de `2844044`.
+- 02/12 · **#216:**
+  - Ronda 1 del verificador: NO APTO, sobrevivía U5: el destino sin código hacía de comodín.
+  - Test `f4180f0`: InlineData("C-1", null). Con U5 aplicada da rojo; sin ella, CorregirDestino 48/48.
+  - Develop con el arreglo del #229 (`82c61ca`, docs unidos).
+  - Nit de Javi: summary de CorregirDestino sobre su acción.
+  - Filtrado CorregirDestino|AlicuotasIva|RegistrarFacturaCompra 173/173.
+  - Suite completa: la corrida sobre `f4180f0` se cortó, porque iba a quedar vieja; se corre sobre el HEAD.
+- 02/12 · #224 con develop (`5eaf2d1`) y #225 con el #224 (`7fee3ce`). Compilan backend y `tsc`.
+- 02/12 · **#216 suite completa sobre `55fee7a`: backend 1074/1074, FE 450/450.** Ronda 2 del verificador sobre `f4180f0` y `ab6bc60`.
+- 02/12 · **#216: verificador APTO (ronda 2) y auditor APTO.** Listo para mergear; trae el arreglo del #229. El auditor marcó, fuera de alcance, que al juntar líneas se pierde la alícuota: es el punto 2, resuelto en el #228.
+- 02/12 · Review de Javi: #221 y #216 aprobados; #229 es prioridad. **En la real ya están el 13, el 16, el 17 y el 15** (Santi, 02/12, con backup).
+  - **#221:** traje develop con el arreglo del #229 (`origin/feature/194-alicuotas-iva`, porque develop solo no compila). Merge `d33e3ad`, sin conflictos acá: `Program.cs` quedó con lo de los dos lados. Compila; Comparador|Candidatos|Vincula 83/83; `tsc` limpio; FE comparador|vinculacion 25/25.
+- 02/12 · Entraron el **#221 y el #229** (develop `a090078` compila).
+  - Develop llevado a #216 (`bc1e480`), #224 (`4f9cde7`) y #225 (`d43ea61`), y de ahí a #226, #227 y #228. Todos compilan backend y `tsc`. Sin suites, como se pidió.
+  - **#219:** Javi agregó los íconos (`db9cc4d`). Adaptaciones actualizadas: `feature/034-adapta-219` (`416dd31`, FE 181/181) y `feature/194-pantallas-adapta-219` (`fc4e78f`, FE 186/186).
+  - develop + #219: FE 468/468; `ng build` 523,71 kB contra 500 (warning).
+  - **#219 aprobado en GitHub.**
 
 ## 01/12/2026 11:06 · lector de la factura A de Fazio en la carga desde PDF (HU-FCO-05 / 029)
 
@@ -1352,36 +1626,386 @@ Responde a «¿Autorizás el push y el PR?» sobre la rama `fix/fco-factura-a-fa
 - 02/12 · ESTADO.md actualizado antes del push; sigue: push, cuerpo del PR y `gh pr ready 220`.
 **Estado:** terminada
 - Quedó abierto: recorrido DoD 10 en `lacentral_demo` con la factura A real (Javi); suite sobre el HEAD final, solo documentación; review y merge.
-- 02/12 · **#227:** suite sobre `31a2363`: backend 1062/1062, FE 443/443. Ronda 1 del verificador: NO APTO, sobrevivía M12 (ningún test inyectaba otra configuración de alícuotas). Test `8f7346c`, con [21, 10,5, 27] y un PDF al 27,00: pasa sin mutación y da rojo con M12. Comentarios viejos («el PDF no discrimina») corregidos.
-- 02/12 · **#227: verificador APTO (ronda 2); el auditor no aplica.** Fuera de borrador; espera el #224 y el #220.
-- 02/12 · Avance de «cerrar en código el Sprint 7» (el bloque está en la rama de la 058c; en esta rama van las líneas):
-  - **#216 (027) + 054b:** al corregir el destino, no se juntan líneas con distinto código del proveedor (si se juntaran, se perdería uno). Rojo `690df7b` (3 rojos por aserción), verde `2844044`; CorregirDestinoFacturaCompra 47/47. **Suite sobre `2844044`: backend 1039/1039, FE 450/450.**
-  - **Punto 1 (D-S7-33)**, `feature/194-alicuota-devolucion` sobre la 058b. Rojo `fa298dc`: tomaba la alícuota de la factura cargada última, no la de emisión más reciente. Verde `bb7d7ff`. NotaCreditoAlicuotas|RegistrarNotaCreditoCompra 59/59. Sin código para la «nota sin factura»: CA-001 la rechaza (`SinFacturas_Invalido`).
-  - **Punto 3**, `feature/194-fazio-a-alicuota` sobre la 058b con #220 mergeado (`c024d6b`). Rojo `559f5c8`, verde `3a306ab`; PDF 147/147.
-  - **Punto 2**, `feature/034-058-alicuota-junta` sobre la 058c con 027 mergeado (`e626d54`, conflicto en `compras-registradas.ts` resuelto: Totales + Corregir destino + Anular; FE 30/30). Rojo y verde: `b8f5d0d` y `644bf4e`; CorregirDestino 51/51.
-  - **Punto 4 (preparado contra el #219 `e6484eb`, sin íconos todavía):**
-    - `feature/034-adapta-219` (`d6509db`): 1 conflicto resuelto con `chico`, `peligro-borde` y `sin-seleccion`. FE compras-registradas + app: 63 pasan; 1 falla, el de los íconos del #219.
-    - `feature/194-pantallas-adapta-219` (`8749285`): 5 conflictos resueltos; FE articulos|compras-registradas|factura-compra 150/150.
-  - **Punto 5:** la app se conecta a `lacentral_demo` con `lacentral_santi` (`LACENTRAL_DEMO_PG`). Consulta de solo lectura: el rol no tiene ningún permiso sobre `nota_credito_compra`, `nota_credito_compra_factura` ni `nota_credito_compra_detalle` (dueño `lacentral`, script 11). Tampoco sobre `proveedor_articulo` ni `scrape_corrida` (script 12), que lee el comparador. GRANT mínimo en el ESTADO.
-- 02/12 · **El #223 entró a develop (`b0a570b`, 18:47) con `8a4b17f`, el merge roto: develop no compila** (CS1002 en `RegistrarFacturaCompra.cs`). El arreglo `7f85f80` llegó a la rama después.
-  - Abrí el **#229** (`feature/194-alicuotas-iva` → develop), con solo `7f85f80`; filtrado 173/173, la suite va después del verificador del #216.
-  - Retargeteé el #224 a develop.
-  - Abrí en borrador: #226 (punto 1, base 058b), #227 (punto 3, base 058b + #220) y #228 (punto 2, base 058c + 027).
-  - Verificador del #216 lanzado sobre `690df7b`..`2844044`, con la suite de `2844044`.
-- 02/12 · **#216:**
-  - Ronda 1 del verificador: NO APTO, sobrevivía U5: el destino sin código hacía de comodín.
-  - Test `f4180f0`: InlineData("C-1", null). Con U5 aplicada da rojo; sin ella, CorregirDestino 48/48.
-  - Develop con el arreglo del #229 (`82c61ca`, docs unidos).
-  - Nit de Javi: summary de CorregirDestino sobre su acción.
-  - Filtrado CorregirDestino|AlicuotasIva|RegistrarFacturaCompra 173/173.
-  - Suite completa: la corrida sobre `f4180f0` se cortó, porque iba a quedar vieja; se corre sobre el HEAD.
-- 02/12 · #224 con develop (`5eaf2d1`) y #225 con el #224 (`7fee3ce`). Compilan backend y `tsc`.
-- 02/12 · **#216 suite completa sobre `55fee7a`: backend 1074/1074, FE 450/450.** Ronda 2 del verificador sobre `f4180f0` y `ab6bc60`.
-- 02/12 · **#216: verificador APTO (ronda 2) y auditor APTO.** Listo para mergear; trae el arreglo del #229. El auditor marcó, fuera de alcance, que al juntar líneas se pierde la alícuota: es el punto 2, resuelto en el #228.
-- 02/12 · Review de Javi: #221 y #216 aprobados; #229 es prioridad. **En la real ya están el 13, el 16, el 17 y el 15** (Santi, 02/12, con backup).
-  - **#221:** traje develop con el arreglo del #229 (`origin/feature/194-alicuotas-iva`, porque develop solo no compila). Merge `d33e3ad`, sin conflictos acá: `Program.cs` quedó con lo de los dos lados. Compila; Comparador|Candidatos|Vincula 83/83; `tsc` limpio; FE comparador|vinculacion 25/25.
-- 02/12 · Entraron el **#221 y el #229** (develop `a090078` compila).
-  - Develop llevado a #216 (`bc1e480`), #224 (`4f9cde7`) y #225 (`d43ea61`), y de ahí a #226, #227 y #228. Todos compilan backend y `tsc`. Sin suites, como se pidió.
-  - **#219:** Javi agregó los íconos (`db9cc4d`). Adaptaciones actualizadas: `feature/034-adapta-219` (`416dd31`, FE 181/181) y `feature/194-pantallas-adapta-219` (`fc4e78f`, FE 186/186).
-  - develop + #219: FE 468/468; `ng build` 523,71 kB contra 500 (warning).
-  - **#219 aprobado en GitHub.**
+
+## 03/12/2026 00:23 · conflictos con develop en #219 y #220 (líneas del #220)
+
+El bloque de la tarea, con la instrucción verbatim y su estado, está en la rama del #219 (`feature/rediseño-frontend`).
+
+- 03/12 · #220: `git merge --no-commit --no-ff origin/develop` (`9adc67a`) en un worktree temporal. Conflictos solo en `BITACORA.md` y `ESTADO.md` (los dos lados); `LayoutsPdf.cs` se combinó solo. `dotnet build`: 0 errores, 1 advertencia (CS8631 en `VinculacionApiPostgreSqlTests.cs:430`, archivo que este PR no toca). `dotnet test --filter "FullyQualifiedName~Pdf|FullyQualifiedName~Fazio"` con `lacentral_javi`: `Con error: 0, Superado: 162, Omitido: 0, Total: 162`. La alícuota de la columna IVA de Fazio no entra acá: es el #227.
+**BLOQUEADO EN:** confirmación de Javi para commitear el merge y pushear.
+- 03/12 · Javi confirmó commit y push. #220: merge commit y push sin force.
+
+## 01/12/2026 09:44 · rama para el rediseño del frontend
+
+**Instrucción recibida (verbatim):**
+> git status
+> git checkout develop
+> git pull
+> git checkout -b feature/rediseño-frontend
+
+**Plan:**
+1. Correr los cuatro comandos desde el worktree `frontend-f0e8b2`.
+
+**Estado:** terminada
+
+- Árbol limpio; `develop` por fast-forward a `7d908f2`; rama `feature/rediseño-frontend` creada desde ahí, sin push.
+- Esta bitácora se escribió después de los comandos, para que quedara en la rama nueva y no ensuciara el checkout.
+- Quedó abierto: el alcance del rediseño no está definido.
+
+## 01/12/2026 09:46 · rediseño «Mostrador» del frontend, claro y oscuro
+
+**Instrucción recibida (verbatim):**
+> Implementá el rediseño «Mostrador» siguiendo:
+> docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md
+>
+> Usá las imágenes adjuntas y el frontend actual como referencia visual.
+> Revisá las instrucciones del repositorio antes de editar.
+>
+> Completá el rediseño de todas las pantallas existentes,
+> conservando sus funciones y reglas. No modifiques el backend.
+> No hagas commit, push ni despliegue.
+>
+> Que tenga version clara y oscura.
+
+Adjunto: una sola imagen (logo «Repuestos La Central» sobre panal). Los mockups que menciona la spec no llegaron.
+El spec está sin versionar en el checkout principal (no en esta rama).
+
+**Plan:**
+1. Reconocimiento: graphify, inventario de pantallas y línea base de pruebas y build.
+2. Tokens (claro y oscuro), marco con menú lateral y panel móvil, logo, selector de tema.
+3. Componentes compartidos.
+4. Pantallas: artículos, terceros, facturas, notas de crédito, listados, acceso.
+5. Pruebas, build, recorrido visual en los anchos de la spec, graphify update.
+6. SISTEMA-VISUAL.md y ESTADO.md. Sin commit ni push.
+
+**Estado:** terminada
+
+- Línea base sobre `7d908f2` (01/12): `ng test` ChromeHeadless `TOTAL: 420 SUCCESS`; `ng build` completa, inicial 494.68 kB.
+- Decisiones: un solo `<nav>` dentro de un `<dialog>` nativo (menú fijo desde 1200 px, panel modal debajo); tema por atributo `data-tema`, con el del sistema como valor inicial; logo provisorio (la imagen adjunta es la pieza compuesta que la spec prohíbe usar como logo); foco al `h1` después de navegar desde el panel.
+
+## 01/12/2026 10:17 · rediseño «Mostrador»: resultado
+
+- Implementado en el árbol de trabajo sobre `7d908f2`, sin commit ni push: tokens claro y oscuro, menú lateral y panel móvil, `diseno/tema.ts`, listado, formularios y las siete pantallas más el acceso. Backend sin cambios.
+- `ng test` ChromeHeadless: `TOTAL: 441 SUCCESS` (base 420). Pruebas reescritas por cambio pedido: la marca del módulo activo (antes raya inferior) y la ubicación de «Nuevo artículo».
+- `ng build` completa con advertencia: inicial 508 kB, presupuesto 500 kB.
+- Recorrido en Chrome headless contra una API inventada en memoria (sin base): 112 combinaciones sin desborde, sin botones cortados y con un solo h1; sin excepciones.
+- Inventario de plantillas contra HEAD (413 elementos: campos, acciones, condiciones, enlaces, botones): ninguno quitado.
+- Documentación: SISTEMA-VISUAL.md, ESTADO.md, README de `app/`; spec copiado a `docs/diseno/`. `graphify update .` hecho.
+- Quedó abierto: recorrido contra `lacentral_demo`, Firefox y Safari, logo definitivo, `public/fondo-hex.jpg` (no está en el repo), mockups que la spec menciona y no llegaron.
+- 01/12 10:27 · «Dar de baja» (artículos y terceros) pasa a `peligro-borde` (SISTEMA-VISUAL §7). Sobre el árbol final: `TOTAL: 441 SUCCESS`, build 508.20 kB con la misma advertencia, recorrido 112 sin problemas. Javi preguntó qué reglas se puso el asistente solo: se responde en la entrega.
+- **BLOQUEADO EN:** aprobación de Javi de las normas agregadas a SISTEMA-VISUAL.md y recorrido DoD 10 contra `lacentral_demo`.
+- 01/12 10:37 · Javi aprueba las seis normas agregadas a SISTEMA-VISUAL.md («Sí, las apruebo»); queda anotado en el documento.
+- **BLOQUEADO EN:** recorrido DoD 10 del rediseño contra `lacentral_demo` (depende de Javi).
+
+## 01/12/2026 10:45 · recorrido DoD 10 del rediseño contra lacentral_demo
+
+**Instrucción recibida (verbatim):**
+> Sí, pude ingresar
+
+**Plan:**
+1. Javi recorre las pantallas solo con consultas (frontend y API levantados desde el worktree) y reporta.
+2. Anotar el resultado y corregir lo que sea del rediseño.
+
+**Estado:** terminada
+
+- Ingreso correcto (reportado por Javi; el asistente no vio la pantalla).
+- **BLOQUEADO EN:** el resultado del recorrido (depende de Javi).
+- 01/12 11:00 · Factura de compra, carga de PDF, tema oscuro (captura de Javi): «El sistema no reconoce el formato de este comprobante». El mensaje sale del backend (`InterpretarFacturaPdfUseCase.cs:34`) cuando ningún lector reconoce el texto (ETMAN, Fazio presupuesto, Expoyer). El rediseño no toca backend ni `api.ts`. El aviso se ve bien. Falta saber qué PDF era.
+- **BLOQUEADO EN:** qué PDF era y el resto del recorrido (depende de Javi).
+- 01/12 11:01 · Javi adjunta el PDF: factura A de Fazio. Su encabezado de columnas («Código Cant Remito Detalle IVA P.Lista Dto. Neto Total») no es el del presupuesto que reconoce `LeerFazio`, así que el aviso es el esperado (hallazgo ya declarado). No es del rediseño. El PDF no se copia al repo.
+- **BLOQUEADO EN:** el resto del recorrido (depende de Javi).
+- 01/12 11:02 · Javi, a «¿Te dio ese total y funcionaron las demás pantallas?»: «Sí, todo bien». Reportado por Javi; el asistente no vio la pantalla (solo la captura del aviso del PDF). Contra `lacentral_demo`, frontend de esta rama sin commit.
+- Quedó abierto: commit y PR (sin pedir todavía), Firefox y Safari, logo definitivo, `fondo-hex.jpg`, lector de la factura A de Fazio (sesión aparte).
+
+## 01/12/2026 11:03 · logo original en lugar de la marca provisoria
+
+**Instrucción recibida (verbatim):**
+> para el frontend tambien me gustaria que cambiemos el logo hoy aparce asi en todos lados, pero el original es la segunda imagen, que tiene el panla de fonod
+
+(Dos adjuntos: la marca provisoria y la pieza original con panal.)
+
+**Plan:**
+1. Recortar el logo de la pieza original (píxeles del original, sin redibujar).
+2. `diseno/marca.ts` pasa a usar esa imagen.
+3. Pruebas, capturas, SISTEMA-VISUAL.md.
+
+**Estado:** terminada
+- 01/12 11:10 · Logo original puesto en `diseno/marca.ts` (`public/logo-la-central.png`, recorte de la pieza con panal; se quita la fuente itálica que solo usaba la marca anterior). Sobre el árbol final: `TOTAL: 443 SUCCESS`, build 507.42 kB con la advertencia de siempre, recorrido 112 sin problemas.
+- Quedó abierto: commit (sin respuesta), favicon (sigue el anterior), `fondo-hex.jpg`, Firefox y Safari.
+- 01/12 12:13 · Javi pregunta qué le falta al rediseño (autorizó push y PR solo a la rama de Fazio).
+- **BLOQUEADO EN:** OK de Javi para commit, push y PR del rediseño.
+
+## 01/12/2026 12:15 · commit, push y PR del rediseño
+
+**Instrucción recibida (verbatim):**
+> sí, hacé commit, push y PR
+
+**Plan:**
+1. Traer `develop` y revisar que no entren datos sensibles.
+2. ESTADO, commits y suite de frontend sobre el último commit.
+3. Push y PR en borrador contra `develop`.
+
+**Estado:** terminada
+
+- 01/12 12:16 · Commits `98c09b1` y `c4c85e8`; sobre `c4c85e8` la suite de frontend dio `TOTAL: 443 SUCCESS`; push y PR #219 en borrador contra `develop`.
+- Quedó abierto: `verificador-tdd`, review y merge, Firefox y Safari, favicon, `fondo-hex.jpg`. Este commit solo toca la bitácora.
+
+## 01/12/2026 12:41 · correr los verificadores del #219 y del #220
+
+**Instrucción recibida (verbatim):**
+> coordiná con la otra sesión y corré los verificadores
+
+**Plan:**
+1. Leer las reglas de aislamiento y coordinar con la sesión de la factura A de Fazio.
+2. Quitar los worktrees sin perder nada (R1), anotando cómo restaurarlos.
+3. `verificador-tdd` sobre el #219; `verificador-tdd` y `auditor-persistencia` sobre el #220, de a uno.
+4. Restaurar los worktrees y anotar los resultados.
+
+**Estado:** en curso
+- 01/12 12:44 · Datos para restaurar: `.claude/worktrees/frontend-f0e8b2` en `feature/rediseño-frontend` (0cfbcf0); `.claude/worktrees/vigilant-mayer-93b622` en `fix/fco-factura-a-fazio` (7e003a0). Copiados fuera del repo los dos `settings.local.json`. Se pierden y se regeneran: `node_modules`, `bin`, `obj`, `graphify-out`.
+- Pedidos a la sesión de Fazio los datos del #220 y que no use su worktree. No se quitó nada.
+- **BLOQUEADO EN:** Javi cierra `ng serve` (4200) y la API (5181), que corren desde este worktree, y autoriza pasar esta sesión a la carpeta principal; y la respuesta de la sesión de Fazio.
+- 01/12 12:45 · La sesión de Fazio contesta: #220 en `7e003a0`, limpio y subido; no corre verificadores ni escribe en su worktree. Suite del backend sobre `50eb81b`: «Con error! - Con error:     2, Superado:   918, Omitido:     0, Total:   920, Duración: 20 m 49 s - LaCentral.Tests.dll (net10.0)» (las 2 son las que corrige el #217). Después de `50eb81b` solo hay documentación: se verificará `7d908f2..50eb81b` y se declara el commit excluido.
+- **BLOQUEADO EN:** Javi cierra los dos servidores y autoriza mover la sesión y quitar los worktrees.
+- 01/12 12:47 · Javi autoriza («Sí, te autorizo») mover esta sesión y quitar los worktrees. `git worktree remove` sobre el de Fazio dio «Permission denied» al borrar la carpeta (la otra sesión la tiene como directorio): quedó desregistrado y vacío. Se restauró en la misma ruta en `7e003a0`, limpio, con su `settings.local.json`. No se tocó este worktree ni la carpeta principal; no se corrió ningún verificador.
+- **BLOQUEADO EN:** OK de Javi para archivar la sesión de Fazio, que libera su worktree.
+- 01/12 12:50 · Javi autoriza archivar la sesión de Fazio («Sí, archivala»). Archivada; su worktree seguía registrado y, ya liberado, `git worktree remove` sin `--force` lo quitó (exit 0). Rama `fix/fco-factura-a-fazio` en `7e003a0`, subida.
+- Sigue: mover esta sesión a la carpeta principal, quitar este worktree sin `--force` y correr de a uno: `verificador-tdd` del #219 (`7d908f2..c4c85e8`, 443/443 sobre `c4c85e8`; los commits posteriores son solo bitácora), `verificador-tdd` y `auditor-persistencia` del #220 (`7d908f2..50eb81b`, 918/920 sobre `50eb81b`). Antes de las del backend, comprobar que el rol de `LACENTRAL_TEST_PG` sea `lacentral_tests` o `lacentral_javi`. Después: restaurar con `git worktree add` y `npm ci`.
+- 01/12 12:50 · No se puede mover esta sesión: la app responde que corre en un worktree aislado. Desde acá no se puede quitar este worktree sin dejar la sesión sin carpeta. Ningún verificador corrido. Propuesta: una sesión nueva en la carpeta principal (sin worktree) archiva esta, quita este worktree sin `--force` y sigue el orden anotado arriba.
+- **BLOQUEADO EN:** OK de Javi para abrir esa sesión y archivar esta.
+- 01/12 12:51 · Javi autoriza («Sí, abrí esa sesión») una sesión nueva en la carpeta principal que archive esta y corra los verificadores. El resultado y la restauración los anota esa sesión.
+
+## 02/12/2026 · #219 ronda 2 de 3 del verificador-tdd y #220 a listo
+
+**Instrucción recibida (verbatim):**
+> Javi autoriza todo lo de abajo y no va a contestar preguntas: decidí con el CLAUDE.md. Solo parás ante un bloqueo real (lo anotás en la bitácora como BLOQUEADO EN y me lo reportás); en cualquier otro caso seguí. [...] PARTE 1 · #219, ronda 2 de 3 (NO APTO de la ronda 1: M15, M12, M16 sobrevivieron). Prohibido: aflojar el criterio del verificador, reescribir el cuerpo del PR para que el hallazgo deje de aplicar, o declarar como excepción algo que se puede arreglar. Por eso se arreglan LOS TRES, no solo M15. [...] PARTE 2 · #220 (los dos verificadores dieron APTO): solo documentación, push, `gh pr edit 220`, `gh pr ready 220`. CIERRE: no mergear nada; no tocar #217, #218 ni PR de otras personas.
+
+**Plan:**
+1. Ronda 1 (NO APTO): `verificador-tdd` sobre `7d908f2..c4c85e8`: sobrevivieron M15 (guarda `if (!panel.open) return;` de `pulsarEnPanel`, foco que salta en escritorio), M12 (`height` del `<img>` del logo) y M16 (listener `change` del `MediaQueryList` que no se quita al destruir `App`).
+2. Commit de test de M15 (caracterización: la guarda ya existe), mostrando el rojo bajo la mutación.
+3. Commit de test de M12 (`width` y `height` contra las dimensiones naturales del logo), mostrando el rojo bajo la mutación.
+4. M16: commit de test en rojo y, aparte, commit de producción que quita el listener al destruir.
+5. Suite completa de frontend una vez y `ng build`; `verificador-tdd` acotado a los commits de esta ronda.
+6. Con APTO: ESTADO.md y bitácora antes del push; push; cuerpo del PR; `gh pr ready 219`.
+
+**Estado:** terminada
+- 02/12 · Esta rama se trabaja desde un clon temporal fuera del repo: la carpeta principal no puede pasar a esta rama sin pisar un archivo sin seguimiento que no se debe tocar (`docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md`, versionado acá).
+- 02/12 · Ronda 1: NO APTO, 17 mutaciones en 18 corridas filtradas (línea base 55 SUCCESS); sobrevivieron M15, M12 y M16. Orden test→producción no verificable: `98c09b1` trae pruebas y producción juntas, como declara el PR.
+- 02/12 · Commits de la ronda 2: `269c12d` (M15), `6865d68` (M12), `883aabb` (M16), los tres de solo prueba y de caracterización: la producción ya hacía lo correcto. Rojo bajo la mutación: M15 1 FAILED y 34 SUCCESS; M12 2 FAILED; M16 1 FAILED y 35 SUCCESS. Suite de frontend sobre `883aabb`: `TOTAL: 445 SUCCESS`. `ng build`: inicial 507,42 kB contra 500 kB (igual que en la ronda 1).
+- 02/12 · Ronda 2: `verificador-tdd` APTO sobre `5b24062..883aabb`, 7 mutaciones, ninguna sobrevive. No bloqueantes: el test de M16 fallaría con TypeError (no por aserción) si la app no registrara ningún listener; el de M12 exige actualizar `marca.ts` si cambia la resolución del PNG. Solo ChromeHeadless.
+- 02/12 · ESTADO.md actualizado antes del push; sigue: push, cuerpo del PR y `gh pr ready 219`.
+- Quedó abierto: review y merge del #219, Firefox y Safari, favicon, `fondo-hex.jpg`; el recorrido con el logo contra `lacentral_demo`. La parte del #220 de esta tarea se anota en su rama.
+
+## 02/12/2026 · merge de `develop` en el #219 antes de mergearlo
+
+**Instrucción recibida (verbatim, parte que toca a esta rama):**
+> HALLAZGO 1: `develop` avanzó 69 commits desde la base que se verificó. [...] Recomendación: antes de mergear #219, mergear `develop` en su rama (nunca rebase) y correr la suite de frontend una vez sobre ese resultado. Si falla algo, filtrado sobre lo que falló. Eso es lo que pide la política de pruebas cuando cambia el HEAD. #220 con un merge de `develop` alcanza.
+
+**Plan:**
+1. Mergear `origin/develop` (`b0a570b`) en la rama; conflictos solo de documentación, conservando los dos lados.
+2. Suite de frontend una vez sobre el merge y `ng build`.
+3. `ESTADO` y bitácora, push sin force y nota en el PR.
+
+**Estado:** terminada
+- 02/12 · `origin/develop` está en `b0a570b`, más adelante que lo visto en el aviso. Conflictos de texto solo en `docs/sprint07/ESTADO.md` y `BITACORA.md`: se conservan los dos bloques. El código se combinó solo.
+- 02/12 · Según el #229, `develop` no compila en backend desde el #223; esta rama no toca backend y acá no se compila.
+- 02/12 · Merge `01b1d2e`; suite de frontend: `TOTAL: 1 FAILED, 467 SUCCESS` (app.spec, «cada módulo del menú lleva su ícono»: Vincular catálogo y Comparador de precios sin ícono). Arreglo `db9cc4d`; filtrado `TOTAL: 36 SUCCESS`; completa sobre `db9cc4d`: `TOTAL: 468 SUCCESS`; `ng build` 523,71 kB contra 500 kB.
+- Quedó abierto: `db9cc4d` sin `verificador-tdd`; revisión visual de las pantallas nuevas con el diseño; review y merge.
+
+## 03/12/2026 00:23 · conflictos con develop en #219 y #220
+
+**Instrucción recibida (verbatim; el pegado llegó cortado en «(nunca»):**
+> CONTEXTO
+> Repo la-central-gestion, Sprint 7, cierre de código. Seguí CLAUDE.md y AGENTS.md
+> (bitácora, ESTADO, SIN rebase, merge commit, sin suite completa de backend por una review).
+> Ya está en develop: #221, #229, #216, #222, #223, #224.
+> Tengo que resolver el conflicto con develop en dos PRs míos. No hagas force-push.
+> No toques ramas de Santi. Si hay conflicto de código en una rama que no es mía, avisame.
+>
+> PASO 0 · INSPECCIÓN
+> - git status (hay untracked: .codex/, AGENTS.md, docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md: preservarlos).
+> - git fetch origin
+> - Averiguá las ramas: gh pr view 219 --json headRefName ; gh pr view 220 --json headRefName
+>
+> TAREA 1 · #219 (rediseño «Mostrador», tema claro/oscuro, logo)
+> 1. git checkout <rama-219>   (git checkout, no git switch)
+> 2. git merge origin/develop   (merge commit, sin rebase)
+> 3. El conflicto es en frontend/.../compras-registradas.ts por la 027.
+>    Hay una resolución ya hecha en origin/feature/034-adapta-219 (develop + #219, frontend 181/181).
+>    Podés mergear esa rama (git merge origin/feature/034-adapta-219) o usarla de referencia.
+>    Conservar en la celda de acciones: Totales, Corregir destino y Anular, con el diseño Mostrador.
+> 4. Conflictos en docs/sprint07/BITACORA.md y ESTADO.md: conservar los dos lados.
+> 5. Verificar: frontend completo, ChromeHeadless (ng test --watch=false --browsers=ChromeHeadless).
+>    Esperado: todo en verde. Anotar el total. Observación no bloqueante: el bundle pesa
+>    523,71 kB contra un presupuesto de 500 kB (no lo cambies, solo reportalo).
+> 6. Agregá una línea a la BITACORA con el resultado. Mostrame el diff y el resultado ANTES de pushear.
+>
+> TAREA 2 · #220 (029, lector de la factura A de Fazio desde PDF, 6 archivos)
+> 1. git checkout <rama-220>
+> 2. git merge origin/develop
+> 3. Resolvé conflictos conservando los dos lados donde sean docs; si hay conflicto de código,
+>    leé primero qué trae develop (#223/#224/#229 tocaron LayoutsPdf, IFacturaCompraRepositorio,
+>    InterpretarFacturaPdfUseCase y LineaPdfInterpretada, que ahora tiene AlicuotaIva) y
+>    mantené la firma nueva de develop, sumando lo de Fazio.
+> 4. dotnet build (sin errores ni warnings nuevos).
+> 5. Correr SOLO lo filtrado de lectura de PDF: dotnet test --filter "FullyQualifiedName~Pdf"
+>    (y las clases de Fazio). No correr la suite completa.
+> 6. BITACORA: una línea con el resultado. Mostrame el diff y los resultados ANTES de pushear.
+>
+> REGLAS
+> - No commitear ni pushear sin que yo lo confirme; cuando confirme, git push (nunca
+
+**Plan:**
+1. #219: `git merge --no-commit --no-ff origin/develop`, resolver con `feature/034-adapta-219` de referencia, docs con los dos lados, frontend completo y `ng build`.
+2. #220: lo mismo en un worktree temporal (así los dos merges quedan sin commitear a la vez), `dotnet build` y pruebas filtradas de PDF.
+3. Mostrar diff y resultados; commit y push solo con confirmación.
+
+**Estado:** terminada
+- 03/12 · #219: `git merge --no-commit --no-ff origin/develop` (`9adc67a`). `compras-registradas.ts` tomado de `feature/034-adapta-219` (`frontend/` queda igual a esa rama): Corregir destino y Anular con el diseño Mostrador. «Totales» no va: es de la 058c (#225), que no está en develop. Docs con los dos lados. Frontend completo sobre el merge sin commitear: `TOTAL: 475 SUCCESS`; `ng build`: 527,82 kB contra 500 kB (warning, sin cambiarlo).
+**BLOQUEADO EN:** confirmación de Javi para commitear el merge y pushear.
+- 03/12 · Javi confirmó commit y push. #219: merge commit y push sin force. Quedó abierto: «Totales» entra con el #225; revisión visual en el navegador.
+
+## 03/12/2026 · merge de develop con el #220 en el #219
+
+**Instrucción recibida (verbatim):**
+> git fetch origin
+> git checkout feature/rediseño-frontend
+> git merge origin/develop
+
+**Plan:** 1. Los tres comandos. 2. Conflictos de docs con los dos lados.
+
+**Estado:** terminada
+- 03/12 · `origin/develop` en `89385de` (merge del #220). Conflictos solo en `BITACORA.md` y `ESTADO.md`, resueltos con los dos lados; sin cambios en `frontend/`.
+**BLOQUEADO EN:** confirmación de Javi para commitear el merge y pushear.
+- 03/12 · Javi confirmó commit y push, sin volver a correr pruebas (el código del #219 no cambió y el del #220 ya pasó en su PR). Revisados los documentos del sprint: sin marcadores de conflicto. Quedó abierto: Javi verifica el #219 en GitHub y lo mergea.
+
+## 03/12/2026 00:38 · cierre del código del Sprint 7: #225 a #228 a develop
+
+**Instrucción recibida (verbatim; solo el patrón del `grep` va descrito entre corchetes, para que ese mismo `grep` no se encuentre a sí mismo):**
+> SPEC · CIERRE DEL CÓDIGO DEL SPRINT 7 (La Central) · 03/12/2026
+>
+> QUIÉN Y QUÉ
+> Soy Javi. Ayudame a dejar sin conflictos y con base develop los PRs #225, #226, #227 y
+> #228, en ese orden, para que yo los apruebe y mergee desde GitHub. Santi no interviene:
+> si hay conflicto de código en sus ramas, lo resolvemos nosotros (yo lo pedí). Si un
+> conflicto de BACKEND no es trivial, parate y avisame antes de seguir.
+>
+> REGLAS (CLAUDE.md y AGENTS.md mandan; si chocan con esto, avisame)
+> - Merge de develop en la rama, SIN rebase. Merge commit. NUNCA force-push.
+> - No commitear ni pushear hasta que yo confirme, mostrándome antes diff y resultados.
+> - Arquitectura Core-Driven y Database First: no editar entidades scaffolded, sin migraciones.
+> - Nunca tocar ni probar contra la base real `lacentral`. Sin credenciales en repo ni chat.
+> - No correr la suite completa de backend; solo lo filtrado que toque cada PR.
+> - Preservar mis cambios locales (untracked: AGENTS.md, .codex/).
+> - Conflictos en BITACORA.md y ESTADO.md: conservar los dos lados, y agregar una línea
+>   mía en cada uno con el resultado.
+>
+> ESTADO DE PARTIDA
+> Ya están en develop: #216, #219 (rediseño Mostrador), #220, #221, #222, #223, #224, #229.
+> Pendientes y su base actual:
+> - #225 · 058c pantallas de alícuotas (rama feature/194-alicuotas-pantallas):
+>   base vieja feature/194-alicuotas-nc.
+> - #226 · D-S7-33, la devolución toma la alícuota de la línea de la factura:
+>   base vieja (sobre #224).
+> - #227 · 029+058, Fazio A toma la alícuota de la columna IVA: sobre #224 y #220.
+> - #228 · 027+058, corregir destino no junta líneas con alícuotas ni códigos distintos:
+>   base vieja (sobre #225).
+> Referencia de Santi ya resuelta para el choque con #219:
+> origin/feature/194-pantallas-adapta-219 (frontend 186/186) y origin/feature/034-adapta-219.
+>
+> PASO 0 · INSPECCIÓN (una vez)
+> 1. git status; git fetch origin.
+> 2. Si docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md está sin trackear, borrarla antes del
+>    pull en develop (ahora viene trackeada con el mismo contenido).
+> 3. git checkout develop; git pull. Confirmar que incluye #219 y #220.
+> 4. Ramas de cada PR: gh pr view <N> --json headRefName,baseRefName,mergeable
+>    (para #225, #226, #227 y #228).
+>
+> POR CADA PR, EN ORDEN #225 → #226 → #227 → #228
+> (esperar mi aviso de que el anterior está mergeado antes de pasar al siguiente)
+> 1. git checkout <rama>; git merge origin/develop.
+> 2. Resolver:
+>    - Frontend (#225, #228): para articulos.ts, compras-registradas.ts y factura-compra.ts
+>      tomar como referencia origin/feature/194-pantallas-adapta-219 y verificar a mano que
+>      queden: Totales, Corregir destino y Anular en la celda de acciones con el diseño
+>      Mostrador (secundario chico / peligro-borde chico), desplegable de alícuota por línea,
+>      IVA discriminado por alícuota en los totales, ficha del artículo con su alícuota, y
+>      el ícono de menú de «Vincular catálogo» y «Comparador de precios».
+>    - Backend (#226, #227, #228): mantener las firmas nuevas de develop (la línea de factura
+>      lleva alícuota y código de proveedor; LineaPdfInterpretada con AlicuotaIva) y sumar
+>      lo propio del PR. Que UseCases siga sin depender de Api ni Data.
+>    - Docs: conservar los dos lados. Comprobar con:
+>      grep -rn [patrón de los marcadores de conflicto] docs/sprint07/  (no debe devolver nada)
+> 3. Verificar:
+>    - dotnet build sin errores ni warnings nuevos.
+>    - Backend: solo lo filtrado que toca el PR (#226: nota de crédito/alícuotas;
+>      #227: lectura de PDF y Fazio; #228: corregir destino y alícuotas), con usuario de
+>      lacentral_test, nunca lacentral.
+>    - Frontend (#225 y #228, o si el PR toca frontend/): ng test --watch=false
+>      --browsers=ChromeHeadless completo. Anotar el total.
+>    - ng build: reportar el tamaño del bundle (hoy 527,82 kB contra 500 kB: solo warning,
+>      no tocar el presupuesto).
+> 4. Mostrarme: archivos modificados, diff de lo resuelto a mano, resultados de cada
+>    verificación y lo que NO se verificó. Esperar mi OK.
+> 5. Con mi OK: commit del merge, git push origin <rama> (sin force) y cambiar la base del PR
+>    a develop en GitHub (gh pr edit <N> --base develop). Confirmar con gh pr view que quede
+>    MERGEABLE/CLEAN. No mergear: lo reviso, apruebo y mergeo yo desde el navegador.
+> 6. Avisarme y esperar a que el PR esté mergeado. Después, volver a develop, git pull y
+>    seguir con el próximo.
+>
+> AL TERMINAR CADA PR, INFORMAR
+> - Commit del merge y rama pusheada.
+> - Resultado de cada verificación (número exacto) y lo no verificado.
+> - Si el PR volvió a chocar con develop en docs por el merge del anterior.
+>
+> AL FINAL DE TODO
+> - git checkout develop; git pull; restaurar mi entorno (untracked como al principio).
+> - Lista de qué quedó mergeado y qué sigue pendiente del Sprint 7.
+
+**Plan:** paso 0; por cada PR, `git merge --no-commit --no-ff origin/develop`, resolver, verificar, mostrar y esperar el OK; commit, push y base `develop`.
+
+**Estado:** terminada
+- 03/12 · Paso 0: `develop` en `aa646ec` (con #219 y #220).
+- 03/12 · #225: `git merge --no-commit --no-ff origin/develop` (`aa646ec`). `articulos.ts`, `compras-registradas.ts` y `factura-compra.ts` tomados de `feature/194-pantallas-adapta-219` (`frontend/` queda igual a esa rama). `ESTADO.md` con los dos lados; sin marcadores. `backend/` igual a `develop`; `dotnet build`: 0 errores, la advertencia CS8631 que ya está en `develop`. Frontend completo: `TOTAL: 488 SUCCESS`. `ng build`: 533,59 kB contra 500 (warning).
+**BLOQUEADO EN:** OK de Javi para commitear, pushear el #225 y pasarlo a base `develop`.
+- 03/12 · Javi confirmó commit y push del #225; el PR pasa a base `develop`. No lo mergeo yo.
+**BLOQUEADO EN:** que Javi apruebe y mergee el #225, para seguir con el #226.
+- 03/12 · El #225 quedó mergeado (`f1806fb`). Lo que sigue (#226 a #228) va en el bloque de abajo, que trae otra instrucción.
+
+## 03/12/2026 00:44 · #226, #227 y #228 de corrido
+
+**Instrucción recibida (verbatim):**
+> Dale con #226, #227 y #228 de corrido, sin esperar mi OK entre pasos. Esta noche
+> tenés mi autorización para commitear, pushear (nunca force) y cambiar la base de cada
+> PR a develop con `gh pr edit <N> --base develop`. #225 ya está mergeado en develop
+> (f1806fb). Yo (la otra sesión) apruebo y mergeo cada uno desde GitHub a medida que lo
+> dejes MERGEABLE/CLEAN, con chequeos programados cada ~30 min.
+>
+> Orden estricto: #226 → #227 → #228. Para cada uno:
+> 1. git fetch origin; git checkout <rama>; git merge origin/develop (sin rebase).
+> 2. Resolver igual que antes: docs conservando los dos lados; frontend (#228) con
+>    feature/194-pantallas-adapta-219 como referencia; backend manteniendo las firmas de
+>    develop (línea de factura con alícuota y código de proveedor; LineaPdfInterpretada
+>    con AlicuotaIva) y sumando lo propio del PR.
+> 3. Verificar: dotnet build; lo filtrado que toque el PR (#226 nota de crédito/alícuotas,
+>    #227 PDF/Fazio, #228 corregir destino y alícuotas) contra lacentral_test; frontend
+>    completo solo si cambió frontend/. Nunca la base `lacentral` ni suite completa.
+> 4. grep de marcadores de conflicto en docs/sprint07/ = vacío. Línea en BITACORA y ESTADO.
+> 5. Commit del merge, push, cambiar base a develop, confirmar MERGEABLE/CLEAN con gh pr view.
+> 6. Esperar a que el PR esté MERGEADO (gh pr view <N> --json state, cada 5 min) antes del
+>    siguiente. Si pasan más de 90 min sin merge, parate y dejá el aviso en la bitácora.
+>
+> PARATE Y NO SIGAS (dejalo anotado en la bitácora y en tu mensaje final) si:
+> - hay un conflicto de BACKEND que no sea trivial;
+> - una verificación falla y no la podés arreglar a la primera;
+> - algo pide tocar `lacentral`, credenciales o hacer force-push.
+>
+> AL FINAL: git checkout develop; git pull; restaurar mi entorno (untracked: AGENTS.md,
+> .codex/). Dejame un resumen: qué quedó mergeado, qué verificaciones corriste (números
+> exactos), qué no se verificó y qué queda pendiente del Sprint 7.
+
+**Plan:** por cada PR, en orden: merge sin commitear, docs, build y filtradas, commit, push, base `develop`, esperar el merge. Al final, `develop` y resumen.
+
+**Estado:** en curso
+- 03/12 · #226: merge de `develop` (`f1806fb`). Conflicto solo en `BITACORA.md` (los dos lados). `dotnet build`: 0 errores, la advertencia CS8631 que ya está en `develop`. `NotaCredito|Alicuota` contra `lacentral_test`: `Con error: 0, Superado: 133, Total: 133`. Sin cambios en `frontend/`. Commit, push y base `develop`.
+- 03/12 · #226 mergeado (`12c37d5`). #227: merge de `develop`; conflictos solo en docs. En la bitácora el bloque del lector de Fazio venía en los dos lados (ya entró con el #220): queda una sola vez, más las dos líneas del #227. `dotnet build`: 0 errores, la advertencia CS8631 de `develop`. `Pdf|Fazio` contra `lacentral_test`: `Con error: 0, Superado: 165, Total: 165`. Sin cambios en `frontend/`; `UseCases` sin referencias.
