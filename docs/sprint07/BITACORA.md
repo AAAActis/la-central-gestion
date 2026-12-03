@@ -1291,3 +1291,103 @@ Reporte de Javi (el asistente no vio la pantalla): los tres PDF salieron como en
   - **#219:** Javi agregó los íconos (`db9cc4d`). Adaptaciones actualizadas: `feature/034-adapta-219` (`416dd31`, FE 181/181) y `feature/194-pantallas-adapta-219` (`fc4e78f`, FE 186/186).
   - develop + #219: FE 468/468; `ng build` 523,71 kB contra 500 (warning).
   - **#219 aprobado en GitHub.**
+
+## 01/12/2026 11:06 · lector de la factura A de Fazio en la carga desde PDF (HU-FCO-05 / 029)
+
+**Instrucción recibida (verbatim; solo se enmascaran el nombre del PDF real, que lleva su número de comprobante, y las rutas personales):**
+> Background (from the session that started this one):
+> La Central Repuestos: sistema de gestión (.NET + Angular + PostgreSQL), repositorio público compartido por tres personas. El 01/12/2026, recorriendo el frontend contra lacentral_demo, Javi cargó una factura A de Fazio y la API no reconoció el formato. Es un hallazgo ya declarado en el ESTADO («no hay layout para la factura A de Fazio, solo el del presupuesto»), con un issue todavía sin abrir. Se trabaja aparte del rediseño del frontend.
+>
+> Task:
+> Agregá el lector de la factura A de Fazio a la carga de facturas de compra desde PDF (HU-FCO-05 / 029). Hoy la API responde «El sistema no reconoce el formato de este comprobante» porque ningún lector la reconoce.
+>
+> Dónde: `backend/LaCentral.UseCases/FacturasCompra/LayoutsPdf.cs` (hoy `LeerEtman`, `LeerFazio` —solo el presupuesto, encabezado «Remito P. Lista % Desc. P. Final Total»— y `LeerExpoyer`; un layout nuevo es un método más), `InterpretarFacturaPdfUseCase.cs`, y las pruebas de `backend/LaCentral.Tests/FacturasCompra/` (`PdfSintetico.cs`).
+>
+> Formato de la factura A, visto en un PDF real que tiene Javi en su carpeta Descargas (`[ruta y nombre enmascarados]`; leelo, no lo copies al repo):
+> - Encabezado de columnas: «Código Cant Remito Detalle IVA P.Lista Dto. Neto Total».
+> - Letra A; número «Factura Nº» con formato 0000-00000000; «Fecha» dd/mm/aaaa.
+> - Números en formato argentino (5.956,62).
+> - Cada línea: código del proveedor, cantidad, remito con su fecha (partido en dos renglones), detalle (puede seguir en varios renglones), IVA 21,00, precio de lista unitario, descuentos sucesivos combinados (28+10+5), neto unitario y total de línea.
+> - Después de la tabla: «Total N artículos.» y un pie con Subtotal, 21%, IIBB y Total.
+> - En el texto hay más de un CUIT: el del emisor aparece primero; el del cliente y el de «Vendida por cuenta y orden de» no son el del proveedor (el último es el de «cuenta y orden»).
+> El orden del texto que saca el extractor del backend (`backend/LaCentral.Api/Pdf/LectorTextoPdf.cs`) puede no coincidir con el visual: verificalo sobre el texto extraído antes de escribir las expresiones.
+>
+> Antes de implementar: revisá en `docs/sprint06/ESTADO.md` las reglas vigentes de proveedor, comprobante en negro (D-S6-17) y descuentos. La pantalla dice que la factura A se copia tal cual; confirmá con Javi si el costo sale de P.Lista con los tres descuentos o de la columna Neto. Si la regla de negocio no está escrita, preguntá.
+>
+> Restricciones: el repositorio es público: ningún CUIT, nombre de persona, cliente, domicilio ni número de comprobante real en código, pruebas, bitácora, commits o PR; usá datos sintéticos. Sin cambios de esquema. Seguí `CLAUDE.md` (bitácora, TDD, pruebas filtradas, Result<T>).
+>
+> Rama propia desde `origin/develop` actualizado. No mezclar con `feature/rediseño-frontend`. Commit, push y PR solo con OK de Javi.
+>
+> Hecho cuando: un PDF sintético con ese layout se interpreta (número, fecha, tipo A, líneas con cantidad, precio y tres descuentos, IIBB), lo que no se puede afirmar queda en ParaRevisar, el presupuesto de Fazio, ETMAN y Expoyer siguen pasando, y las pruebas que lo respaldan quedan anotadas.
+>
+> Shared notes folder for this group of sessions (outside the repo; read siblings' notes there, leave hand-over notes or large findings there instead of pasting them into messages): [ruta enmascarada]
+
+**Plan:**
+1. Rama desde `origin/develop`, reglas vigentes y texto que saca el extractor del backend sobre el PDF real.
+2. Confirmar con Javi de dónde sale el costo.
+3. TDD: PDF sintético y pruebas en rojo, después `LeerFazioFacturaA` (verde), pruebas filtradas.
+
+**Estado:** en curso
+
+- Paso 1: rama `fix/fco-factura-a-fazio` desde `origin/develop` (`7d908f2`). Ningún PR abierto toca `LayoutsPdf.cs` ni `InterpretarFacturaPdfUseCase.cs`. El texto real se extrajo con `LectorTextoPdf` fuera del repo: cada línea de artículo sale en un renglón con sus importes; la fecha del remito y la continuación del detalle, en los siguientes. La fecha de «CAE … Vencimiento» no es la del pago.
+- Reglas escritas: D-S6-17 es solo del presupuesto (B); no hay regla de costo para la factura A de Fazio, ni de descuento por condición de venta. La frase «el A se copia tal cual» de la pantalla se refiere al número, no a los importes.
+
+**BLOQUEADO EN:** Javi · de dónde sale el costo de la línea (P.Lista con los tres descuentos, o la columna Neto), si el descuento de la condición de venta se propone como cuarto descuento, y OK para commitear en local.
+- 01/12/2026 · **Respuesta de Javi** (relevada por la sesión de origen): costo = **P.Lista con los tres descuentos**, **sin** el 5 % de la condición de venta, y **commits locales sin push**. La propuesta que vio incluía marcar la línea para revisar si ese cálculo no da la columna Neto. Sin OK para push ni PR. Sobre los centavos del redondeo no se decidió nada (queda como está). Paso 2 cerrado.
+- Paso 3, rojo: `fcbdb30`, `LecturaPdfTests` + `ProveedorYSucursalEnPdfTests`: `Con error:    22, Superado:    81, Total:   103`; las 22 nuevas, porque ningún lector reconocía el layout (15 «El layout no se reconoció», 5 «El sistema no reconoce el formato…», 2 referencias nulas sobre el lector ausente).
+- Paso 3, verde: `680da80` (`LeerFazioFacturaA`); las mismas dos clases: `Correctas! - Con error:     0, Superado:   103, Total:   103`. Filtro `FullyQualifiedName~FacturasCompra&Base!=PostgreSQL`: `Correctas! - Con error:     0, Superado:   251, Total:   251`.
+- PDF real por `LectorTextoPdf` y `LayoutsPdf`, fuera del repo (sin base ni caso de uso): tipo A, número y fecha leídos, 3 líneas con tres descuentos, IIBB 0,00, un solo CUIT, sucursal sugerida, nada para revisar.
+- Sin correr: suite completa (no hay PR), pruebas PostgreSQL (el cambio no toca persistencia), `verificador-tdd`, `auditor-persistencia` y el recorrido en `lacentral_demo`. `ESTADO.md` actualizado.
+
+**BLOQUEADO EN:** Javi · OK para push y PR.
+- 01/12/2026 · antes del PR: `db43853` agrega tres pruebas (sin código de comprobante, límite del redondeo del Subtotal, redondeo del neto). Cada mutación en el lector (tipo A por defecto, tolerancia sin el centavo del Subtotal, neto al par) dio `Con error:     1, Superado:   105, Total:   106`; sin mutación, 106/106. Queda sin matar la tolerancia con `Count + 2`, que con tres líneas y centavos no se distingue.
+- `caf28c4`: sale el anclaje `(?m)^` de la fecha de emisión, que no protegía nada. Filtro de `FacturasCompra`, `NotasCreditoCompra` y `NotaCreditoPdf` sin PostgreSQL: `Correctas! - Con error:     0, Superado:   329, Total:   329`. Las pruebas PostgreSQL que usan `PdfSintetico` quedan para la suite completa.
+- Regla del costo registrada como **D-S7-32** en el `ESTADO`, bajo «PRÓXIMA SESIÓN» (el último número en las ramas era D-S7-31).
+- Para el PR: los verificadores abortan (R1) si hay worktrees además del principal; hoy hay dos (este y el del rediseño del frontend). Lo ordena Javi.
+
+## 01/12/2026 12:13 · push y PR del lector de la factura A de Fazio
+
+**Instrucción recibida (verbatim):**
+> Sí, preparar el PR
+
+Responde a «¿Autorizás el push y el PR?» sobre la rama `fix/fco-factura-a-fazio`.
+
+**Plan:**
+1. `fetch` y comparación con `origin/develop`.
+2. Suite completa sobre el último commit con código.
+3. Verificadores, o declararlos pendientes.
+4. `ESTADO` y bitácora, push, PR contra `develop`.
+
+**Estado:** en curso
+
+- Paso 1: `origin/develop` sin commits nuevos (`7d908f2`). `LACENTRAL_TEST_PG` usa el rol `lacentral_javi`, contra `lacentral_test`.
+- Paso 3: los dos verificadores abortan (R1) si existe un worktree además del principal. Hay dos: el de esta sesión y el del rediseño del frontend, que está en uso; no se saca ninguno. **No se corren**: quedan pendientes y declarados en el PR.
+- Paso 2: suite completa del backend sobre `50eb81b` (12:13–12:35): build `--no-incremental` 0 advertencias, 0 errores; `Con error! - Con error:     2, Superado:   918, Omitido:     0, Total:   920, Duración: 20 m 49 s`. Fallan `CrearArticuloPostgreSqlTests.CodigoDeOtroArticulo_ConflictoInformandoCual` y `ArticulosApiPostgreSqlTests.Post_CodigoDeOtroArticulo_409InformandoCual`: rojas en `develop` desde el #208, las corrige el #217 (abierto). Filtradas: `Con error:     2, Total:     2`. No se arreglan acá.
+- Paso 4: `ESTADO` actualizado; push y PR en borrador contra `develop`, a continuación.
+
+**BLOQUEADO EN:** Javi · sacar los worktrees para correr los verificadores, y el recorrido en `lacentral_demo`.
+
+## 02/12/2026 · #220 a listo tras los verificadores
+
+**Instrucción recibida (verbatim):**
+> PARTE 2 · #220 (los dos verificadores dieron APTO). 1. git checkout --detach origin/fix/fco-factura-a-fazio; antes comprobá con git diff --stat 50eb81b..HEAD que después de 50eb81b solo hay documentación; si hay otra cosa, bloqueo. 2. Solo documentación, sin tocar código ni pruebas: ESTADO.md (reemplazar «Falta antes del merge: los verificadores» por lo que corresponda) y bitácora con los veredictos [...]. 3. Push (git push origin HEAD:fix/fco-factura-a-fazio, nunca force), gh pr edit 220 con lo mismo, y gh pr ready 220. En «Sin verificar» del #220 dejá: el recorrido DoD 10 en lacentral_demo con la factura A real (lo hace Javi; puede mostrar el proveedor sin asignar si el CUIT de la fila 00037 de la demo no coincide) y la suite sobre el HEAD final solo documentación.
+
+**Plan:**
+1. Comprobar que después de `50eb81b` solo hay documentación.
+2. `ESTADO.md` y bitácora con los veredictos y lo declarado.
+3. Push, cuerpo del PR y `gh pr ready 220`.
+
+- 02/12 · Paso 1: `git diff --stat 50eb81b..7e003a0` toca solo `docs/sprint07/BITACORA.md` y `docs/sprint07/ESTADO.md` (26 inserciones, 3 borrados); ningún archivo fuera de `docs/`. El verificador no había comparado ese hash con el HEAD: queda comprobado.
+- 02/12 · `verificador-tdd` APTO sobre `7d908f2..caf28c4`: 18 mutaciones, 22 corridas filtradas, ninguna sobrevive salvo la M7b, equivalente. `auditor-persistencia` APTO: el diff no toca persistencia.
+- 02/12 · Declarado: `db43853` entró después de la producción (sin rojo previo verificable); 2 de los 20 rojos de `fcbdb30` son `NullReferenceException` (`LecturaPdfTests.cs:364` y `:387`); `LeerFazioFacturaA` recibe `string? _` sin usar; las 2 rojas de la suite son heredadas de `develop` y las corrige el #217 (sin mergear). El verificador aceptó la suite por los tres datos pasados y no corrió la suite completa.
+- 02/12 · ESTADO.md actualizado antes del push; sigue: push, cuerpo del PR y `gh pr ready 220`.
+**Estado:** terminada
+- Quedó abierto: recorrido DoD 10 en `lacentral_demo` con la factura A real (Javi); suite sobre el HEAD final, solo documentación; review y merge.
+
+## 03/12/2026 00:23 · conflictos con develop en #219 y #220 (líneas del #220)
+
+El bloque de la tarea, con la instrucción verbatim y su estado, está en la rama del #219 (`feature/rediseño-frontend`).
+
+- 03/12 · #220: `git merge --no-commit --no-ff origin/develop` (`9adc67a`) en un worktree temporal. Conflictos solo en `BITACORA.md` y `ESTADO.md` (los dos lados); `LayoutsPdf.cs` se combinó solo. `dotnet build`: 0 errores, 1 advertencia (CS8631 en `VinculacionApiPostgreSqlTests.cs:430`, archivo que este PR no toca). `dotnet test --filter "FullyQualifiedName~Pdf|FullyQualifiedName~Fazio"` con `lacentral_javi`: `Con error: 0, Superado: 162, Omitido: 0, Total: 162`. La alícuota de la columna IVA de Fazio no entra acá: es el #227.
+**BLOQUEADO EN:** confirmación de Javi para commitear el merge y pushear.
+- 03/12 · Javi confirmó commit y push. #220: merge commit y push sin force.

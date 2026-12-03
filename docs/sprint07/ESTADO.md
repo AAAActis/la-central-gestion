@@ -354,6 +354,8 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **03/12 · #220:** develop (`9adc67a`) traído con merge; build sin errores y PDF/Fazio 162/162.
+
 - **02/12 · Estado de la cola:**
   - En develop: #221 y #229. **develop compila.**
   - Listo para mergear: **#216**.
@@ -465,6 +467,17 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 - **#204, tres PDF:** presupuesto de Fazio → `DEMO-07` con «Revisar»; ETMAN → sin proveedor (esperado: `DEMO-06` no tiene CUIT en la demo; va en el script de demo aparte); factura A de Fazio → formato no reconocido (hallazgo ya declarado).
 - **#205, nota de crédito de proveedor, compras registradas y notas de crédito registradas:** todo bien. **No registrado:** el código de artículo usado en la nota de crédito, y si Expoyer mostró facturas o el aviso de que no tiene. **Sin verificar:** Firefox y Safari.
 - **Sin verificar:** los importes contra los PDF; los datos de `lacentral`. **Sin hacer:** el script de demo aparte (ETMAN y Fazio blanco).
+### 01/12/2026 · lector de la factura A de Fazio (D-S7-32): verificadores APTO, PR listo para review
+
+- **Hecho** (rama `fix/fco-factura-a-fazio`, desde `7d908f2`): `fcbdb30` (pruebas en rojo) y `680da80` (`LeerFazioFacturaA` en `LayoutsPdf.cs`), `db43853` (más pruebas) y `caf28c4` (limpieza). Cierra el hallazgo «no hay layout para la factura A de Fazio» del 27/11. Sin cambios de esquema, de caso de uso ni de pantalla. **PR en borrador** contra `develop` desde esa rama (Javi autorizó push y PR el 01/12), sin merge.
+- **D-S7-32 · 01/12/2026 (Javi):** en la factura A de Fazio el costo sale del **P.Lista con los tres descuentos**, no de la columna Neto, y el descuento por plazo de la condición de venta **no se carga**. D-S6-17 («P. Final») sigue valiendo solo para el presupuesto.
+- **Qué lee:** tipo (código `1` → A, `6` → B), número, fecha de emisión, líneas, percepción de IIBB, sucursal sugerida y **solo el CUIT del emisor**. Sin vencimiento (el del texto es el del CAE).
+- **Qué queda «Revisar»:** la línea cuyo cálculo no da la columna Neto, con IVA distinto de 21,00 o con más de tres descuentos; las dos percepciones si Subtotal + 21 % + IIBB no da el total o el pie no se reconoce; todas las líneas si su suma no da el Subtotal (una línea que no se leyó).
+- **Conocido, sin decidir:** el sistema redondea el costo unitario antes de multiplicar (`CostoUnitario`) y Fazio no: en el PDF real, el total del sistema queda 2 centavos arriba del impreso.
+- **Límite:** de la descripción se toma el primer renglón, como en los otros lectores. Hay un solo PDF real de este layout (una hoja, sin percepción de IIBB).
+- **Pruebas:** lectura de PDF, `FacturasCompra` y notas de crédito sin PostgreSQL, 329/329, sobre `caf28c4`. PDF real por el lector, fuera del repo: 3 líneas, nada para revisar. Suite completa del backend sobre `50eb81b` (12:13–12:35, rol `lacentral_javi`, build 0/0): `Con error! - Con error:     2, Superado:   918, Omitido:     0, Total:   920, Duración: 20 m 49 s`. Las 2 son del alta de artículo (`CodigoDeOtroArticulo_ConflictoInformandoCual` y `Post_CodigoDeOtroArticulo_409InformandoCual`), ya rojas en `develop` desde el #208 y corregidas en el #217, abierto; repetidas filtradas, fallan igual.
+- **Verificadores (02/12):** `verificador-tdd` **APTO** sobre `7d908f2..caf28c4`: 18 mutaciones, ninguna sobrevive salvo la M7b, equivalente (tolerancia de 0,02 a 0,025 con importes en centavos). `auditor-persistencia` **APTO**: el diff no toca persistencia (`LayoutsPdf.cs` es un lector de PDF sin base). Declarado: `db43853` entró después de la producción (sus pruebas no tienen rojo previo verificable); 2 de los 20 rojos de `fcbdb30` son `NullReferenceException` y no fallos de aserción (`LecturaPdfTests.cs:364` y `:387`); `LeerFazioFacturaA` recibe un parámetro `string? _` sin usar; el verificador no comparó el hash `50eb81b` con el HEAD, lo comprobé yo: `git diff --stat 50eb81b..7e003a0` solo toca `docs/sprint07/BITACORA.md` y `docs/sprint07/ESTADO.md`. Las 2 rojas de la suite son heredadas de `develop` y las corrige el #217, sin mergear.
+- **Falta antes del merge:** el recorrido DoD 10 en `lacentral_demo` con la factura A real (lo hace Javi; puede mostrar el proveedor sin asignar si el CUIT de la fila 00037 de la demo no coincide), la suite sobre el HEAD final (solo documentación) y review.
 
 **27/11/2026 · #206 (base_completa con el CHECK de la D10) listo.** Los dos verificadores dieron APTO y la suite sobre `737e4d4` dio 865/865. Deuda C7-06 sin cambios.
 
