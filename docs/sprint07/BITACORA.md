@@ -2120,3 +2120,7 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 - 03/12 · Obs. 5: tests discriminan. Sin la propuesta: `TOTAL: 5 FAILED, 34 SUCCESS` (incluye «propone B y precarga 99»); con el código de `develop`: `TOTAL: 3 FAILED, 36 SUCCESS` (los dos de no pisar/no borrar y el de cambiar de proveedor); restaurado: 39 SUCCESS. Obs. 3: todos los selectores nuevos de las flechas empiezan en `table.lineas.compra`, clase que solo lleva la tabla de factura de compra.
 
 **BLOQUEADO EN:** que Javi inicie sesión en `localhost:4200` para ver el rechazo en el registro real (obs. 6).
+- 03/12 · Javi inició sesión. Obs. 6 en el registro real (rama de la fecha, `lacentral_demo`): formulario cargado en pantalla con emisión 22/04/2066 y `confirmar()` invocado desde la consola, porque «Confirmar y registrar» no aparece si el total fue rechazado. `POST /api/facturas-compra` 400, mensaje y campo marcado; lectura posterior: 0 facturas con el número de prueba y la única futura sigue siendo la id 16.
+- 03/12 · Mutación `>` a `>=` en el caso de uso: `Con error: 1, Superado: 92, Total: 93` (cae `EmisionDeHoyOAyer_Registra(dias: 0)`); restaurado 93/93.
+
+**BLOQUEADO EN:** el OK de Javi para pushear las tres ramas y abrir los PR.
