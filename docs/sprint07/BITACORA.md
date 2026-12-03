@@ -2049,3 +2049,71 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 - 03/12 · Con `admin.demo` (sesión iniciada por Javi), a 1366 px: la celda de acciones muestra Totales, Corregir destino y Anular en una línea, sin desborde de la tabla. «Corregir destino» de `0137-00025630` abre el modal con «Toda la factura a», las dos líneas con su destino, el aviso de stock, Guardar y Cancelar; cerrado con Esc, sin guardar (última llamada: `GET /api/facturas-compra/18/destino` 200). En este modal los botones van a la izquierda y «Guardar» primero; en «Anular», a la derecha y «Cancelar» primero.
 - 03/12 · Entorno bajado: API y frontend detenidos, `.claude/launch.json` del worktree borrado.
 - 03/12 · Quedó abierto: Firefox y Safari; esquemas `pr110_test_*` que el corte de la primera corrida pueda haber dejado en `lacentral_test` (sin revisar); las observaciones del recorrido; este cambio de la bitácora, sin commit.
+
+## 03/12/2026 · correcciones del cierre del Sprint 7 (observaciones del recorrido)
+
+**Instrucción recibida (verbatim):**
+> OK para corregir las observaciones 1 a 6. Ejecutá la spec que sigue (te la pego abajo) con
+> estas aclaraciones de lo que ya viste en el recorrido:
+>
+> 1) Bitácora: tenés mi OK para commitear el docs/sprint07/BITACORA.md que quedó modificado,
+> pero SOLO en una rama aparte: `docs/sprint07-cierre-recorrido`, salida de develop, con
+> Conventional Commit `docs(sprint07): ...`. Sin push todavía. Hacelo primero, para que las
+> ramas de las correcciones salgan de develop limpio y no arrastren ese cambio.
+> 2) Esquemas huérfanos: revisá en lacentral_test si quedaron esquemas `pr110_test_*` del corte
+> de conexión. Solo listalos (nombre y antigüedad). NO borres nada; decido yo.
+> 3) La compra con emisión en 2066 (número «a 999 96999») en lacentral_demo: pasame la consulta
+> para ubicarla y decirte qué hacer. No la modifiques.
+> 4) Observación 5: ya viste el comportamiento. Confirmame en el informe si el tipo se pisaba
+> también cuando el proveedor SÍ tenía tipo habitual, o solo cuando no lo tenía.
+> 5) Al terminar cada rama, informe: archivos, tests rojo->verde, resultados y lo no verificado.
+> Sin commit ni push de las correcciones hasta mi OK.
+>
+> SPEC · Correcciones del cierre del Sprint 7 (observaciones del recorrido en navegador)
+> Reglas de siempre (CLAUDE.md): rama desde develop, sin rebase, sin --force, sin commit ni push sin mi OK, merge commit, nada contra la base `lacentral`, TDD en backend o lógica. Bitácora y ESTADO al día.
+> RAMAS: fix/s7-observaciones-front -> obs. 1 a 5 (solo frontend). feature/factura-fecha-emision-futura -> obs. 6 (backend + mensaje en pantalla). Preguntame el número de issue/HU o proponé crear uno; no inventes el número.
+> OBS. 4: la opción «A · suma 21 % de IVA», su ayuda y «se suma 21 % de IVA» de la nota de crédito: reescribir para que no afirmen 21 % fijo (D-S7-29/D-S7-27).
+> OBS. 5: Decisión mía: solo proponer el tipo si está vacío y el proveedor tiene habitual. No tocar la rama desdePdf. Revisá cambiarTipo (99- del B). Tests: vacío+habitual propone; ya elegido no se pisa; sin habitual no borra.
+> OBS. 1: alinear el modal «Corregir destino» a la convención mayoritaria de botones; no tocar los demás; mostrar la convención.
+> OBS. 2: que al apretar «Totales» el panel entre en la vista (scrollIntoView) o se muestre arriba. Proponé la opción antes de implementarla.
+> OBS. 3: reducir anchos/padding antes de agregar scroll; si no entra legible, scroll contenido en la tabla, y decirlo. No sacar columnas.
+> OBS. 6: rechazar FechaEmision posterior a hoy, sin tolerancia, con Result Invalido y mensaje claro, sin excepciones. «Hoy»: el reloj que ya exista en UseCases; si no hay, decime antes de crear una abstracción; ojo con la zona horaria de Argentina. Tests: hoy ok; ayer ok; mañana Invalido; 2066 Invalido; no persiste nada; integración contra lacentral_test si hay una que extender. Frontend: el 400 en errorRegistro y el campo fecha marcado. REPORTAR (no decidir) imputación, PDF, nota de crédito y corregir destino. El dato de la demo no se corrige: pasar la consulta.
+> VERIFICACIÓN: compilar (0 errores), filtradas de lo tocado + frontend completo. Suite completa de backend solo en la rama del backend y una vez, al final. Recorrido contra lacentral_demo sin guardar correcciones ni anulaciones reales. Informe final: archivos, rojo->verde, resultados y lo no verificado. Sin commit ni push hasta mi OK.
+
+**Plan:** 1. commit de la bitácora en `docs/sprint07-cierre-recorrido`. 2. leer código, tests y reloj. 3. listar esquemas y consulta 2066. 4. obs. 4 y 5. 5. obs. 1 y 3, propuesta de la 2. 6. obs. 6 con TDD (en el worktree de la sesión). 7. compilar, pruebas, navegador. 8. informe.
+
+**Estado:** en curso
+- 03/12 · `git fetch`: `origin/develop` sin commits nuevos. Bitácora anterior commiteada en `docs/sprint07-cierre-recorrido` (sin push). Ramas `fix/s7-observaciones-front` (carpeta principal) y `feature/factura-fecha-emision-futura` (worktree de la sesión), las dos desde `develop` `b168760`.
+- 03/12 · Preguntas respondidas por Javi: obs. 2 con `scrollIntoView`; «hoy» = fecha de `DateTime.UtcNow` menos 3 h, sin abstracción nueva; obs. 6 sin issue: redactar uno.
+- 03/12 · `lacentral_test` (solo lectura, `lacentral_javi`): quedan 3 esquemas `pr110_test_*` y `demo_ensayo_c3`, los cuatro de `lacentral_santi`; las corridas de hoy usaron `lacentral_javi`, así que ninguno es del corte. Sin fecha de creación (`track_commit_timestamp` off, `pg_stat_file` sin permiso). No se borró nada. `lacentral_demo`: la compra de 2066 es `factura_compra.id` 16 (Expoyer, manual, `operador.demo`, 1 línea, registrada el 10/11). No se modificó.
+- 03/12 · Obs. 4 y 5 (`fix/s7-observaciones-front`): textos sin 21 % fijo; el habitual se propone solo con el tipo vacío. Rojo 3 FAILED, 99 SUCCESS. Obs. 1 y 2: «Cancelar» y «Guardar» al final; el panel de totales entra en la vista. Rojo 2 FAILED, 30 SUCCESS; verde en compras, factura y nota de crédito: `TOTAL: 186 SUCCESS`. Sin commit.
+- 03/12 · Obs. 6 (`feature/factura-fecha-emision-futura`, worktree de la sesión): rojo backend `Con error: 3, Superado: 15, Total: 18` (la futura se registraba, 201); verde filtradas `Correctas! - Con error:     0, Superado:   185, Total:   185`; build 0 errores. Pantalla: rojo 2 FAILED; frontend completo de esa rama `TOTAL: 492 SUCCESS`. Falta la suite completa de backend. Sin commit.
+
+**BLOQUEADO EN:** que Javi inicie sesión en `localhost:4200` para medir la obs. 3 y hacer el recorrido.
+- 03/12 · Javi inició sesión (`admin.demo`). Obs. 3: la tabla de líneas de factura pasa de 1182 a 982 px a 1366 px (entra sin scroll, con valores largos y etiquetas «Revisar»); estilos solo en `table.lineas.compra`, sin flechas en sus campos numéricos; ninguna columna sacada. El Edit sobre la carpeta principal quedó bloqueado por la sesión: la rama de front pasó al worktree por stash.
+- 03/12 · Recorrido contra `lacentral_demo`, sin guardar nada: obs. 1 (modal cerrado con «Cancelar»), obs. 2 (panel a la vista), obs. 4 (textos nuevos), obs. 5 (sin habitual no borra B ni 99; los dos casos con habitual, simulados en el componente: ningún proveedor de demo tiene habitual), obs. 6 (`POST /calculo` 400, mensaje y campo Emisión marcado).
+- 03/12 · Suites: frontend en la rama de front `TOTAL: 492 SUCCESS`; backend completa en la rama de la fecha (`b168760` + cambios sin commitear) `Correctas! - Con error:     0, Superado:  1129, Omitido:     0, Total:  1129, Duración: 21 m 1 s`.
+- 03/12 · La regla de emisión futura NO alcanza: fecha de imputación (sin tope), nota de crédito (sin control), corregir destino (no toca fechas). El PDF registra por el mismo caso de uso, así que sí.
+
+**BLOQUEADO EN:** el OK de Javi para commitear y pushear las dos ramas y para crear el issue de la obs. 6.
+
+## 03/12/2026 · commits, issue de la obs. 6 y tres pedidos antes del informe final
+
+**Instrucción recibida (verbatim):**
+> commitea las dos ramas y creá el issue
+
+> Va bien. Todavía no cierra nada hasta que llegue el informe final. Antes de eso, hay tres cosas para pedirle a ese chat.
+> 1. Obs. 5, los casos simulados. Ningún proveedor de la demo tiene tipo habitual, así que la prueba en el navegador no los cubre. Por eso los tests del spec del componente tienen que cubrir los tres casos: tipo vacío con habitual propone, tipo ya elegido no se pisa, y proveedor sin habitual no borra. Que en el informe diga cuáles tests son y que pasaron de rojo a verde. En la pantalla solo vio el tercer caso. La pregunta que le hice, si antes se pisaba también con tipo habitual, no la respondió.
+> 2. Stash. La bitácora y la rama de front quedaron guardadas en un stash. Eso es frágil, porque un `git stash clear` o un `drop` los pierde. Pedile que no los deje así: primero que commitee la bitácora en `docs/sprint07-cierre-recorrido` y después que commitee el front en `fix/s7-observaciones-front`, siempre desde develop y sin push. Esas son las ramas de la spec y quedan para tu OK. Después recién se descarta el stash.
+> 3. Obs. 3, el CSS. Quitar las flechas de los campos numéricos de esa tabla está bien, pero tiene que estar acotado a esa tabla y no ser un estilo global. Que lo confirme en el diff. Es la única observación que cambia comportamiento de entrada del usuario.
+> En la obs. 6 vio el 400 al pedir el total, pero falta verlo en el registro real. El informe final tiene que traer:
+> * Los tests rojo→verde del caso de uso: hoy, ayer, mañana y 2066.
+> * Qué reloj usó para «hoy», y cómo resolvió la zona horaria de Argentina.
+> * Si la regla corresponde también a la fecha de imputación, al flujo de PDF, a la nota de crédito y a corregir destino. Eso lo reporta, no lo decide.
+> * La consulta que ubica la compra de 2066 en `lacentral_demo`, sin modificarla.
+> Cuando termine la suite completa del backend, pasame la línea final (`Correctas! - Con error: 0, Superado: N, Total: N`), el informe y los links de los PRs. Los reviso como siempre: primero el de front y después el de la fecha de emisión.
+
+**Plan:** 1. issue. 2. commits en las tres ramas, sin push. 3. comprobar que los tests de la obs. 5 discriminan y que el CSS está acotado. 4. ver el registro real con emisión futura. 5. informe; push y PR solo con el OK.
+
+**Estado:** en curso
+- 03/12 · `git fetch`: `origin/develop` sin commits nuevos. Issue #230 creado. Commits sin push: front `6579c53`, fecha `436d2ba`; la bitácora y el ESTADO van en `docs/sprint07-cierre-recorrido`. No quedan cambios solo en stash.
