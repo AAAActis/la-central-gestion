@@ -1109,6 +1109,10 @@ git show origin/feature/127-desvincular:backend/db/rescaffold/17_Retiro_Codigo_Y
 - 02/12 · Verificador #223 ronda 2: NO APTO. S1, M11, M15 y M16 mueren, pero sobrevivió M17 (`?? General` → `?? 0m` en ObtenerParaTotalesAsync). Es alcanzable: la columna admite NULL y se lee al 21 % (D-S7-29). Test `CA004_UnaLineaSinAlicuotaEnLaBase_SeLeeAl21`, rojo contra M17 (1 fallo), AlicuotasIvaApi 6/6 en verde; de paso, sin los warnings CS8604. Commit `02d92f6`. Suite completa en curso.
 - 02/12 · Suite completa sobre `02d92f6`: `Correctas! - Con error: 0, Superado: 978, Omitido: 0, Total: 978, Duración: 8 m 38 s`. Verificador ronda 3 acotado a `02d92f6`.
 - 02/12 · #223: auditor APTO, sin bloqueantes (observaciones como deuda en ESTADO). `c7a9a99` (#217) ya está en develop, así que el #223 no depende de nada pendiente. Cuerpo y ESTADO actualizados. **#223 listo para mergear.** Sigue la suite de la 058b.
+- 02/12 · 058b: merge de la 058a con los arreglos (`7528b27`, sin conflictos). Suite completa: `Correctas! - Con error: 0, Superado: 988, Omitido: 0, Total: 988, Duración: 8 m 35 s`. PR sobre la 058a (#223).
+- 02/12 · Verificador #224 ronda 1: NO APTO, sobrevivieron M3 (ajuste del último centavo), M4 (sin costo, todo al 21), M6 (la alícuota de la factura más reciente), M7 (línea sin alícuota → 21) y M15 (alícuotas de la configuración en el PDF). Test `b635603`: cada una da rojo (1 fallo); en verde, RegistrarNotaCredito|InterpretarNotaCreditoPdf 64/64 y NotaCreditoAlicuotasApi 4/4. Suite completa en curso.
+- 02/12 · Suite completa sobre `b635603`: `Correctas! - Con error: 0, Superado: 992, Omitido: 0, Total: 992, Duración: 8 m 38 s`. Verificador ronda 2 acotado a `b635603`.
+- 02/12 · #224: verificador ronda 2 APTO; auditor APTO, sin bloqueantes (cierra la O2 del #223). Pregunta para el equipo, en el cuerpo del PR: «la factura más reciente» hoy es la de id mayor, no la de fecha de emisión. Listo cuando el #223 esté en develop. Sigue la 058c.
 
 ## 27/11/2026 · rama descartable para el recorrido de DoD 10 (#204 y #205)
 

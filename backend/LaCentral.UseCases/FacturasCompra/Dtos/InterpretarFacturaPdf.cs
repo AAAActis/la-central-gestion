@@ -35,7 +35,9 @@ public sealed record ComprobanteLeido(
 /// </summary>
 public sealed record LineaPdfInterpretada(
     string CodigoProveedor, string Descripcion, int? ArticuloId, decimal Cantidad, decimal PrecioUnitario,
-    decimal DescuentoPorcentaje, decimal Descuento2Porcentaje, decimal Descuento3Porcentaje, decimal Descuento4Porcentaje = 0m);
+    decimal DescuentoPorcentaje, decimal Descuento2Porcentaje, decimal Descuento3Porcentaje, decimal Descuento4Porcentaje = 0m,
+    // 058 CA-007: el PDF no discrimina la alícuota por línea; se propone la del artículo, para revisar.
+    decimal? AlicuotaIva = null);
 
 /// <summary>
 /// HU-FCO-05 CA-001 y CA-003: la propuesta para el formulario editable. No se guardó nada.

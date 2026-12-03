@@ -25,7 +25,8 @@ public sealed record RegistrarNotaCreditoCompraRequest(
 public sealed record RegistrarNotaCreditoCompraResponse(int Id);
 
 /// <summary>CA-007: neto, 21 % de IVA (siempre A), percepciones y total.</summary>
-public sealed record TotalesNotaCreditoCompra(decimal Neto, decimal Iva, decimal Percepciones, decimal Total);
+public sealed record TotalesNotaCreditoCompra(decimal Neto, decimal Iva, decimal Percepciones, decimal Total,
+    IReadOnlyList<LaCentral.UseCases.Iva.IvaPorAlicuota>? Alicuotas = null);
 
 /// <summary>Lo que hace falta saber de una factura para asociarle una nota de crédito.</summary>
 public sealed record FacturaParaNotaCredito(int Id, int ProveedorId, bool Activa);
@@ -40,7 +41,11 @@ public sealed record NotaCreditoPdfInterpretada(
     IReadOnlyList<int> FacturaIds, IReadOnlyList<string> FacturasSinEncontrar, IReadOnlyList<string> ParaRevisar);
 
 /// <summary>CA-014: de un artículo, lo comprado en las facturas referenciadas y lo devuelto en notas vigentes.</summary>
-public sealed record CompradoYDevuelto(int ArticuloId, decimal Comprado, decimal Devuelto);
+/// <summary>
+/// Lo comprado y lo devuelto de un artículo en esas facturas. 058 CA-005: la alícuota de su línea
+/// en la factura (la más reciente, si son varias) y su costo unitario neto, para repartir el neto de la nota.
+/// </summary>
+public sealed record CompradoYDevuelto(int ArticuloId, decimal Comprado, decimal Devuelto, decimal AlicuotaIva = 21m, decimal CostoUnitario = 0m);
 
 /// <summary>CA-012 (v1.3, D-S7-04): pedido de anulación, como el de la factura (028). Quién anula sale de la sesión.</summary>
 public sealed record AnularNotaCreditoCompraRequest(string? Motivo);

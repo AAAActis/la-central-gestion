@@ -3,6 +3,7 @@ using LaCentral.UseCases.Comun;
 using LaCentral.UseCases.Entidades;
 using LaCentral.UseCases.NotasCreditoCompra;
 using LaCentral.UseCases.NotasCreditoCompra.Dtos;
+using LaCentral.UseCases.Iva;
 using LaCentral.UseCases.Puertos;
 using Moq;
 
@@ -356,31 +357,105 @@ public class RegistrarNotaCreditoCompraUseCaseTests
     // ---- CA-007 · totales antes de confirmar ----
 
     [Fact]
-    public void Totales_ElDeLaNotaRealDeExpoyer_NetoMasVeintiunoPorCientoDeIva()
+    public async Task Totales_ElDeLaNotaRealDeExpoyer_NetoMasVeintiunoPorCientoDeIva()
     {
-        var totales = Caso().CalcularTotales(Bonificacion(importe: 115040m));
+        var totales = await Caso().CalcularTotalesAsync(Bonificacion(importe: 115040m));
 
         Assert.True(totales.IsSuccess, totales.Error);
-        Assert.Equal(new TotalesNotaCreditoCompra(115040m, 24158.40m, 0m, 139198.40m), totales.Value);
+        Assert.Equal((115040m, 24158.40m, 0m, 139198.40m), (totales.Value.Neto, totales.Value.Iva, totales.Value.Percepciones, totales.Value.Total));
     }
 
     [Fact]
-    public void Totales_SumaLasPercepciones_YRedondeaElIvaACentavos()
+    public async Task Totales_SumaLasPercepciones_YRedondeaElIvaACentavos()
     {
-        var totales = Caso().CalcularTotales(Bonificacion(importe: 10.50m, iva: 1m, iibb: 0.5m) with
+        var totales = await Caso().CalcularTotalesAsync(Bonificacion(importe: 10.50m, iva: 1m, iibb: 0.5m) with
         {
             PercepcionMunicipal = 0.25m, PercepcionGanancias = 0.1m
         });
 
         // 10,50 × 0,21 = 2,205: el medio centavo va hacia arriba, 2,21 (como el IVA de la factura).
-        Assert.Equal(new TotalesNotaCreditoCompra(10.50m, 2.21m, 1.85m, 14.56m), totales.Value);
+        Assert.Equal((10.50m, 2.21m, 1.85m, 14.56m), (totales.Value.Neto, totales.Value.Iva, totales.Value.Percepciones, totales.Value.Total));
     }
 
     [Fact]
-    public void Totales_DeUnaNotaInvalida_Invalido()
+    public async Task Totales_DeUnaNotaInvalida_Invalido()
     {
-        var totales = Caso().CalcularTotales(Bonificacion(importe: 0m));
+        var totales = await Caso().CalcularTotalesAsync(Bonificacion(importe: 0m));
 
         Assert.Equal((false, TipoError.Invalido), (totales.IsSuccess, totales.Tipo));
+    }
+
+    // ---- 058 · alícuotas (D-S7-27: devolución con las de la factura; bonificación, 21 %) ----
+
+    [Fact]
+    public async Task Alicuotas_CA005_LaDevolucionHeredaLaAlicuotaDeLaLineaDeLaFactura()
+    {
+        LoCompradoYDevueltoEs(new(100, 10m, 0m, 10.5m, 100m), new(200, 10m, 0m, 21m, 300m));
+
+        var resultado = await Caso().EjecutarAsync(Devolucion([Linea(100, cantidad: 1m), Linea(200, cantidad: 1m)]));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal([10.5m, 21m], _registrada!.Lineas.Select(l => l.AlicuotaIva));
+    }
+
+    [Fact]
+    public async Task Alicuotas_CA006_LaBonificacionVaSiempreAl21()
+    {
+        var totales = await Caso().CalcularTotalesAsync(Bonificacion(importe: 1000m));
+
+        Assert.True(totales.IsSuccess, totales.Error);
+        Assert.Equal([new IvaPorAlicuota(21m, 1000m, 210m)], totales.Value.Alicuotas!);
+    }
+
+    // El neto de la nota se reparte entre las alícuotas según lo que costó cada línea en la factura.
+    [Fact]
+    public async Task Alicuotas_CA005_LaDevolucionDiscriminaElNetoPorAlicuota()
+    {
+        // Costos 1 × 100 al 10,5 % y 1 × 300 al 21 %: el neto de 200 va 50 y 150.
+        LoCompradoYDevueltoEs(new(100, 10m, 0m, 10.5m, 100m), new(200, 10m, 0m, 21m, 300m));
+
+        var totales = await Caso().CalcularTotalesAsync(Devolucion([Linea(100, cantidad: 1m), Linea(200, cantidad: 1m)]) with { ImporteNeto = 200m });
+
+        Assert.True(totales.IsSuccess, totales.Error);
+        Assert.Equal([new IvaPorAlicuota(21m, 150m, 31.5m), new IvaPorAlicuota(10.5m, 50m, 5.25m)], totales.Value.Alicuotas!);
+        Assert.Equal((200m, 36.75m), (totales.Value.Neto, totales.Value.Iva));
+    }
+
+    // El reparto cierra exacto: la suma de los netos por alícuota es el neto de la nota.
+    [Fact]
+    public async Task Alicuotas_CA005_ElRepartoCierraAlCentavo()
+    {
+        LoCompradoYDevueltoEs(new(100, 10m, 0m, 10.5m, 1m), new(200, 10m, 0m, 21m, 2m));
+
+        var totales = await Caso().CalcularTotalesAsync(Devolucion([Linea(100, cantidad: 1m), Linea(200, cantidad: 1m)]) with { ImporteNeto = 100m });
+
+        Assert.True(totales.IsSuccess, totales.Error);
+        Assert.NotNull(totales.Value.Alicuotas);
+        Assert.Equal(100m, totales.Value.Alicuotas.Sum(a => a.Neto));
+    }
+
+    // Tres tercios de 100 redondeados suman 99,99: la última alícuota se lleva el centavo que falta.
+    [Fact]
+    public async Task Alicuotas_CA005_EnTresTercios_LaUltimaAlicuotaSeLlevaElCentavo()
+    {
+        LoCompradoYDevueltoEs(new(100, 10m, 0m, 0m, 1m), new(200, 10m, 0m, 10.5m, 1m), new(300, 10m, 0m, 21m, 1m));
+
+        var totales = await Caso().CalcularTotalesAsync(Devolucion([Linea(100, cantidad: 1m), Linea(200, cantidad: 1m), Linea(300, cantidad: 1m)])
+            with { ImporteNeto = 100m });
+
+        Assert.True(totales.IsSuccess, totales.Error);
+        Assert.Equal([(21m, 33.34m), (10.5m, 33.33m), (0m, 33.33m)], totales.Value.Alicuotas!.Select(a => (a.Alicuota, a.Neto)));
+    }
+
+    // Si lo devuelto no costó nada (precio 0 o descuento del 100 %), no hay en qué proporción repartir: todo al 21 %.
+    [Fact]
+    public async Task Alicuotas_CA005_SiLoDevueltoNoCostoNada_TodoVaAl21()
+    {
+        LoCompradoYDevueltoEs(new CompradoYDevuelto(100, 10m, 0m, 10.5m, 0m));
+
+        var totales = await Caso().CalcularTotalesAsync(Devolucion([Linea(100, cantidad: 1m)]) with { ImporteNeto = 100m });
+
+        Assert.True(totales.IsSuccess, totales.Error);
+        Assert.Equal([new IvaPorAlicuota(21m, 100m, 21m)], totales.Value.Alicuotas!);
     }
 }

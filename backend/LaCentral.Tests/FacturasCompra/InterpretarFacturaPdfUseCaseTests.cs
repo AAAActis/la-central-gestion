@@ -18,6 +18,8 @@ public class InterpretarFacturaPdfUseCaseTests
     {
         _proveedores.Setup(p => p.BuscarActivosEnNegroPorRazonSocialAsync(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
+        _facturas.Setup(f => f.ObtenerAlicuotasIvaAsync(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, decimal>());
     }
 
     private InterpretarFacturaPdfUseCase CasoDeUso() => new(_lector.Object, _proveedores.Object, _facturas.Object);
@@ -85,7 +87,27 @@ public class InterpretarFacturaPdfUseCaseTests
         Assert.Equal([(int?)50, null], f.Lineas.Select(l => l.ArticuloId));
         Assert.Equal(("ZZ9", 1250.50m, 10m), (f.Lineas[1].CodigoProveedor, f.Lineas[1].PrecioUnitario, f.Lineas[1].DescuentoPorcentaje));
         Assert.Equal((5m, 20m, 5m), (f.Lineas[0].Descuento2Porcentaje, f.Lineas[0].Descuento3Porcentaje, f.Lineas[0].Descuento4Porcentaje));
-        Assert.Equal(["lineas[0].descuento4", "lineas[1].descuento4"], f.ParaRevisar);
+        // 058 CA-007: la línea con artículo propone su alícuota, para revisar.
+        Assert.Equal(["lineas[0].descuento4", "lineas[1].descuento4", "lineas[0].alicuotaIva"], f.ParaRevisar);
+    }
+
+    // 058 CA-007: el PDF no discrimina la alícuota por línea: la del artículo, marcada para revisar; sin artículo, ninguna.
+    [Fact]
+    public async Task Alicuotas_CA007_LaLineaConArticuloProponeLaDelArticulo_ParaRevisar()
+    {
+        ElPdfDice(PdfSintetico.FacturaEtman());
+        ElProveedorDelCuitEs(new Proveedor { Id = 7, RazonSocial = "Ficticio", Activo = true });
+        _facturas.Setup(f => f.ObtenerArticulosPorCodigoProveedorAsync(7, It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, int> { ["AB-100"] = 50 });
+        _facturas.Setup(f => f.ObtenerAlicuotasIvaAsync(It.Is<IReadOnlyCollection<int>>(c => c.SequenceEqual(new[] { 50 })), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, decimal> { [50] = 10.5m });
+
+        var resultado = await CasoDeUso().EjecutarAsync([1]);
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal([(decimal?)10.5m, null], resultado.Value.Lineas.Select(l => l.AlicuotaIva));
+        Assert.Contains("lineas[0].alicuotaIva", resultado.Value.ParaRevisar);
+        Assert.DoesNotContain("lineas[1].alicuotaIva", resultado.Value.ParaRevisar);
     }
 
     [Fact]
