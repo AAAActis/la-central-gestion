@@ -354,7 +354,10 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **03/12 · #219:** develop (`89385de`, con el #220) traído con merge; conflictos solo en docs.
+
 - **03/12 · #220:** develop (`9adc67a`) traído con merge; build sin errores y PDF/Fazio 162/162.
+- **03/12 · #219:** develop (`9adc67a`) traído con merge. FE 475/475; bundle 527,82 kB contra 500. «Totales» llega con el #225, con la resolución de `feature/194-pantallas-adapta-219`.
 
 - **02/12 · Estado de la cola:**
   - En develop: #221 y #229. **develop compila.**
@@ -478,6 +481,18 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 - **Pruebas:** lectura de PDF, `FacturasCompra` y notas de crédito sin PostgreSQL, 329/329, sobre `caf28c4`. PDF real por el lector, fuera del repo: 3 líneas, nada para revisar. Suite completa del backend sobre `50eb81b` (12:13–12:35, rol `lacentral_javi`, build 0/0): `Con error! - Con error:     2, Superado:   918, Omitido:     0, Total:   920, Duración: 20 m 49 s`. Las 2 son del alta de artículo (`CodigoDeOtroArticulo_ConflictoInformandoCual` y `Post_CodigoDeOtroArticulo_409InformandoCual`), ya rojas en `develop` desde el #208 y corregidas en el #217, abierto; repetidas filtradas, fallan igual.
 - **Verificadores (02/12):** `verificador-tdd` **APTO** sobre `7d908f2..caf28c4`: 18 mutaciones, ninguna sobrevive salvo la M7b, equivalente (tolerancia de 0,02 a 0,025 con importes en centavos). `auditor-persistencia` **APTO**: el diff no toca persistencia (`LayoutsPdf.cs` es un lector de PDF sin base). Declarado: `db43853` entró después de la producción (sus pruebas no tienen rojo previo verificable); 2 de los 20 rojos de `fcbdb30` son `NullReferenceException` y no fallos de aserción (`LecturaPdfTests.cs:364` y `:387`); `LeerFazioFacturaA` recibe un parámetro `string? _` sin usar; el verificador no comparó el hash `50eb81b` con el HEAD, lo comprobé yo: `git diff --stat 50eb81b..7e003a0` solo toca `docs/sprint07/BITACORA.md` y `docs/sprint07/ESTADO.md`. Las 2 rojas de la suite son heredadas de `develop` y las corrige el #217, sin mergear.
 - **Falta antes del merge:** el recorrido DoD 10 en `lacentral_demo` con la factura A real (lo hace Javi; puede mostrar el proveedor sin asignar si el CUIT de la fila 00037 de la demo no coincide), la suite sobre el HEAD final (solo documentación) y review.
+
+**01/12/2026 · rediseño «Mostrador» del frontend (pedido por Javi), claro y oscuro: PR en borrador contra `develop`, sin merge.**
+- Rama `feature/rediseño-frontend` desde `develop` `7d908f2`. Solo frontend y documentación. Commit y PR pedidos por Javi el 01/12.
+- La corrida de la suite de frontend sobre el último commit, con su hash, va en el cuerpo del PR. Solo Chromium. `ng build` completa con una advertencia: inicial 507 kB contra un presupuesto de 500 kB.
+- Recorrido en Chrome headless con una API inventada en memoria, sin base: 112 combinaciones de pantalla, tamaño y tema.
+- **Recorrido contra `lacentral_demo` (DoD 10), 01/12, hecho por Javi y reportado («Sí, todo bien»):** el total de una factura cargada a mano coincidió y las demás pantallas funcionaron; el asistente no vio la pantalla. La factura A de Fazio da «formato no reconocido», hallazgo ya declarado.
+- **Logo (01/12):** puesto el original, recortado de la pieza con panal que pasó Javi. Posterior al recorrido contra la demo.
+- **`verificador-tdd` (02/12):** ronda 1 NO APTO (`7d908f2..c4c85e8`, 17 mutaciones; sobrevivieron M15, M12 y M16: la guarda `if (!panel.open) return;`, el `height` del logo y el `removeEventListener` al destruir). Ronda 2 APTO sobre `5b24062..883aabb`: tres pruebas de caracterización (la producción ya era correcta; eran huecos de cobertura, por eso no hay rojo previo), 7 mutaciones, ninguna sobrevive. Suite de frontend sobre `883aabb`: `TOTAL: 445 SUCCESS`. `ng build`: inicial 507,42 kB contra 500 kB, igual que antes. Sigue declarado: las pruebas del rediseño (`98c09b1`) se escribieron después del código y el orden test→producción no es verificable. `auditor-persistencia`: no aplica.
+- **Merge de `develop` `b0a570b` en la rama (02/12):** conflictos solo de documentación. La suite de frontend dio 1 rojo de 468: «Vincular catálogo» y «Comparador de precios» entraron sin ícono de menú. Arreglado en `db9cc4d`; sobre ese commit `TOTAL: 468 SUCCESS`, `ng build` 523,71 kB contra 500 kB (advertencia). Ese commit no pasó por `verificador-tdd`. Las pantallas nuevas de `develop` no se revisaron a la vista con este diseño. Backend sin correr (según el #229, `develop` no compila desde el #223).
+- **Falta:** review y merge.
+- **Sin hacer:** Firefox y Safari, favicon, `fondo-hex.jpg`.
+- No incluye los PR abiertos: al mergear el #214 y el resto hay que sumarles este diseño.
 
 **27/11/2026 · #206 (base_completa con el CHECK de la D10) listo.** Los dos verificadores dieron APTO y la suite sobre `737e4d4` dio 865/865. Deuda C7-06 sin cambios.
 

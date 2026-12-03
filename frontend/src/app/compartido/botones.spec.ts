@@ -93,10 +93,14 @@ describe('Botones · las cinco variantes de la §7', () => {
     document.body.appendChild(caja);
   });
 
-  afterEach(() => caja.remove());
+  afterEach(() => {
+    caja.remove();
+    delete document.documentElement.dataset['tema'];
+  });
 
-  for (const { clase, fondo } of VARIANTES) {
-    it(`${clase} · se distingue de las otras cuatro y su texto se lee sobre su relleno (AA, 4,5:1)`, () => {
+  for (const tema of ['claro', 'oscuro']) for (const { clase, fondo } of VARIANTES) {
+    it(`${clase} · tema ${tema} · se distingue de las otras cuatro y su texto se lee sobre su relleno (AA, 4,5:1)`, () => {
+      document.documentElement.dataset['tema'] = tema;
       const propia = medir(clase, fondo);
       for (const otra of VARIANTES.filter(v => v.clase !== clase)) {
         const ajena = medir(otra.clase, otra.fondo);

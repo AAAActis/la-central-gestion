@@ -53,9 +53,10 @@ interface LineaSinResolver extends Omit<LineaPdfInterpretada, 'articuloId'> { re
   imports: [FormsModule, DecimalPipe],
   template: `
     @if (registrada(); as r) {
-      <section class="tarjeta">
+      <section class="tarjeta ancho-form">
         <h2>Factura {{ r.numero }} registrada</h2>
         <p class="tenue">Así quedaron los artículos comprados, según la base:</p>
+        <div class="tabla-caja">
         <table class="sin-seleccion">
           <thead><tr><th>Artículo</th><th>Costo vigente</th><th>Stock en el destino</th></tr></thead>
           <tbody>
@@ -68,18 +69,23 @@ interface LineaSinResolver extends Omit<LineaPdfInterpretada, 'articuloId'> { re
             }
           </tbody>
         </table>
-        <button type="button" (click)="nueva()">Cargar otra factura</button>
+        </div>
+        <button type="button" class="primario" (click)="nueva()">Cargar otra factura</button>
       </section>
     } @else {
       <form (ngSubmit)="registrar()" (input)="invalidarTotales()" (change)="invalidarTotales()">
         <section class="tarjeta">
-          <h2>Factura de compra</h2>
+          <h2>Carga desde PDF</h2>
           <label>Cargar desde el PDF del proveedor
             <input type="file" accept="application/pdf" (change)="elegirPdf($event)" [disabled]="leyendoPdf()" />
           </label>
           <p class="ayuda">Se precarga este mismo formulario: revisá lo señalado antes de confirmar. Nada se guarda hasta confirmar.</p>
           @if (leyendoPdf()) { <p class="aviso info" role="status">Leyendo el PDF…</p> }
           @if (errorPdf()) { <p class="error" role="alert">{{ errorPdf() }}</p> }
+        </section>
+
+        <section class="tarjeta">
+          <h2>Proveedor</h2>
           @if (proveedor(); as p) {
             <p>Proveedor: <strong>{{ p.razonSocial }}</strong> <span class="tenue mono">({{ p.codigo }})</span>
               @if (revisar('proveedorId')) {
@@ -101,7 +107,10 @@ interface LineaSinResolver extends Omit<LineaPdfInterpretada, 'articuloId'> { re
               <button type="button" class="opcion" (click)="elegirProveedor(p)"><span class="mono">{{ p.codigo }}</span> {{ p.razonSocial }}</button>
             }
           }
+        </section>
 
+        <section class="tarjeta">
+          <h2>Datos del comprobante</h2>
           <div class="campos">
             <label>Tipo @if (revisar('tipoComprobante')) { <span class="etiqueta revisar">Revisar</span> }
               <select name="tipo" [ngModel]="tipoComprobante" (ngModelChange)="cambiarTipo($event)" required
@@ -146,20 +155,20 @@ interface LineaSinResolver extends Omit<LineaPdfInterpretada, 'articuloId'> { re
                     <td>@if (l.revisar) { <span class="etiqueta revisar">Revisar</span> }
                       <span class="mono">{{ l.articulo.codigoInterno }}</span> {{ l.articulo.nombre }}</td>
                     <td>
-                      <select [name]="'destino' + i" [ngModel]="l.sucursalId" #destino="ngModel" (ngModelChange)="cambiarDestino(i, $event, destino)" required>
+                      <select aria-label="Destino" [name]="'destino' + i" [ngModel]="l.sucursalId" #destino="ngModel" (ngModelChange)="cambiarDestino(i, $event, destino)" required>
                         <option [ngValue]="null" disabled>Elegí</option>
                         @for (s of sucursales(); track s.id) { <option [ngValue]="s.id">{{ s.nombre }}</option> }
                       </select>
                     </td>
-                    <td><input type="number" min="0" step="any" class="corto" [name]="'cantidad' + i" [(ngModel)]="l.cantidad" required /></td>
-                    <td><input type="number" min="0" step="0.01" class="corto" [name]="'precio' + i" [(ngModel)]="l.precioUnitario" required placeholder="Sin costo" /></td>
-                    <td><input type="number" min="0" max="100" step="0.01" class="corto" [name]="'descuento' + i" [(ngModel)]="l.descuentoPorcentaje" /></td>
-                    <td><input type="number" min="0" max="100" step="0.01" class="corto" [name]="'descuento2' + i" [(ngModel)]="l.descuento2Porcentaje" /></td>
-                    <td><input type="number" min="0" max="100" step="0.01" class="corto" [name]="'descuento3' + i" [(ngModel)]="l.descuento3Porcentaje" /></td>
+                    <td><input type="number" min="0" step="any" class="corto" aria-label="Cantidad" [name]="'cantidad' + i" [(ngModel)]="l.cantidad" required /></td>
+                    <td><input type="number" min="0" step="0.01" class="corto" aria-label="Precio unitario" [name]="'precio' + i" [(ngModel)]="l.precioUnitario" required placeholder="Sin costo" /></td>
+                    <td><input type="number" min="0" max="100" step="0.01" class="corto" aria-label="Descuento 1 %" [name]="'descuento' + i" [(ngModel)]="l.descuentoPorcentaje" /></td>
+                    <td><input type="number" min="0" max="100" step="0.01" class="corto" aria-label="Descuento 2 %" [name]="'descuento2' + i" [(ngModel)]="l.descuento2Porcentaje" /></td>
+                    <td><input type="number" min="0" max="100" step="0.01" class="corto" aria-label="Descuento 3 %" [name]="'descuento3' + i" [(ngModel)]="l.descuento3Porcentaje" /></td>
                     <td>@if (l.revisarDescuento4) { <span class="etiqueta revisar">Revisar</span> }
-                      <input type="number" min="0" max="100" step="0.01" class="corto" [name]="'descuento4' + i" [(ngModel)]="l.descuento4Porcentaje"
+                      <input type="number" min="0" max="100" step="0.01" class="corto" aria-label="Descuento 4 %" [name]="'descuento4' + i" [(ngModel)]="l.descuento4Porcentaje"
                         [attr.aria-invalid]="l.revisarDescuento4 || null" /></td>
-                    <td class="fila">
+                    <td class="acciones">
                       <button type="button" class="secundario" (click)="reemplazar(i)" [attr.aria-pressed]="reemplazando() === i">Reemplazar</button>
                       <button type="button" class="secundario" (click)="quitarLinea(i)">Quitar</button>
                     </td>
@@ -183,7 +192,7 @@ interface LineaSinResolver extends Omit<LineaPdfInterpretada, 'articuloId'> { re
                       <td>{{ p.descripcion }}</td>
                       <td>{{ p.cantidad }}</td>
                       <td>$ {{ p.precioUnitario | number: '1.2-2' }}</td>
-                      <td class="fila">
+                      <td class="acciones">
                         <button type="button" class="secundario" (click)="resolver(i)" [attr.aria-pressed]="resolviendo() === i">Elegir artículo</button>
                         <a href="/articulos" target="_blank" rel="noopener">Dar de alta el artículo</a>
                         <button type="button" class="secundario" (click)="quitarSinResolver(i)">Quitar</button>
@@ -235,7 +244,7 @@ interface LineaSinResolver extends Omit<LineaPdfInterpretada, 'articuloId'> { re
         @if (totales(); as t) {
           <section class="tarjeta" data-totales>
             <h2>Total de la factura</h2>
-            <table class="sin-seleccion">
+            <table class="sin-seleccion totales">
               <tbody>
                 <tr><td>Neto (con descuentos)</td><td>$ {{ t.neto | number: '1.2-2' }}</td></tr>
                 <tr><td>IVA</td><td>$ {{ t.iva | number: '1.2-2' }}</td></tr>
@@ -244,13 +253,13 @@ interface LineaSinResolver extends Omit<LineaPdfInterpretada, 'articuloId'> { re
               </tbody>
             </table>
             <div class="fila">
-              <button type="button" (click)="confirmar()" [disabled]="registrando()">Confirmar y registrar</button>
+              <button type="button" class="primario" (click)="confirmar()" [disabled]="registrando()">Confirmar y registrar</button>
               <span class="tenue">Se suma el stock en el destino de cada línea y se actualiza el costo de cada artículo.</span>
             </div>
           </section>
         } @else {
           <div class="fila">
-            <button type="submit" [disabled]="registrando() || sinResolver.length > 0">Ver total</button>
+            <button type="submit" class="primario" [disabled]="registrando() || sinResolver.length > 0">Ver total</button>
             @if (sinResolver.length > 0) { <span class="tenue">{{ faltan() }}.</span> }
             <span class="tenue">Antes de guardar, se muestra el total con IVA y percepciones.</span>
           </div>

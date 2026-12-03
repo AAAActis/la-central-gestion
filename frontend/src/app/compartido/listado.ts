@@ -21,12 +21,13 @@ export type Consulta<T> = (texto: string, incluirInactivos: boolean, pagina: num
  * Listado reutilizable (HU-UI-04): búsqueda, inactivos y paginación del servidor.
  * La pantalla pone la consulta y las celdas de cada fila:
  * `<app-listado [consultar]="..." [columnas]="[...]"><ng-template #fila let-x>...</ng-template></app-listado>`.
- * Lo que se proyecta sin plantilla (por ejemplo «Nuevo artículo») va al lado de «Buscar».
+ * Lo que se proyecta sin plantilla (por ejemplo «Nuevo artículo») va arriba, como acción de la pantalla.
  */
 @Component({
   selector: 'app-listado',
   imports: [FormsModule, DecimalPipe, NgTemplateOutlet, BotonCarga],
   template: `
+    <div class="listado-acciones"><ng-content /></div>
     <section class="tarjeta listado">
       <form class="tarjeta-cuerpo" (ngSubmit)="buscar()">
         <div class="listado-busqueda">
@@ -40,7 +41,6 @@ export type Consulta<T> = (texto: string, incluirInactivos: boolean, pagina: num
           </div>
           <label class="check"><input type="checkbox" name="inactivos" [(ngModel)]="incluirInactivos" /> Incluir inactivos</label>
           <button type="submit" class="primario" [cargando]="cargando()" textoCarga="Buscando…">Buscar</button>
-          <ng-content />
         </div>
         @if (ayuda()) { <p class="ayuda listado-ayuda">{{ ayuda() }}</p> }
       </form>
@@ -85,6 +85,10 @@ export type Consulta<T> = (texto: string, incluirInactivos: boolean, pagina: num
             </div>
           </div>
         }
+      } @else if (cargando()) {
+        <p class="listado-inicial" role="status">Buscando {{ nombrePlural() }}…</p>
+      } @else if (inicial()) {
+        <p class="listado-inicial">{{ inicial() }}</p>
       }
     </section>
   `,
@@ -94,6 +98,8 @@ export class Listado<T extends { activo: boolean }> {
   readonly columnas = input.required<string[]>();
   readonly etiqueta = input('Buscar');
   readonly ayuda = input('');
+  /** Qué decir antes de la primera búsqueda. */
+  readonly inicial = input('');
   readonly nombrePlural = input('resultados');
   readonly tamanoPagina = input(20);
   readonly fila = contentChild.required<TemplateRef<{ $implicit: T }>>('fila');
