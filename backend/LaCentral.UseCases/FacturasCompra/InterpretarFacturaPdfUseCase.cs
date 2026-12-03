@@ -16,9 +16,11 @@ public class InterpretarFacturaPdfUseCase
     private readonly ILectorTextoPdf _lector;
     private readonly IProveedorRepositorio _proveedores;
     private readonly IFacturaCompraRepositorio _facturas;
+    private readonly AlicuotasIva _alicuotas;
 
-    public InterpretarFacturaPdfUseCase(ILectorTextoPdf lector, IProveedorRepositorio proveedores, IFacturaCompraRepositorio facturas)
-        => (_lector, _proveedores, _facturas) = (lector, proveedores, facturas);
+    public InterpretarFacturaPdfUseCase(ILectorTextoPdf lector, IProveedorRepositorio proveedores, IFacturaCompraRepositorio facturas,
+        AlicuotasIva alicuotas)
+        => (_lector, _proveedores, _facturas, _alicuotas) = (lector, proveedores, facturas, alicuotas);
 
     /// <param name="nombreArchivo">El nombre con el que se subió: hay layouts que no traen el número en el texto.</param>
     /// <param name="proveedorElegido">El proveedor que el operador eligió a mano, cuando el PDF no trae uno reconocible.</param>
@@ -76,15 +78,17 @@ public class InterpretarFacturaPdfUseCase
             ? await _facturas.ObtenerArticulosPorCodigoProveedorAsync(id, leido.Lineas.Select(l => l.CodigoProveedor).Distinct().ToArray(), ct)
             : new Dictionary<string, int>();
 
-        // 058 CA-007: el PDF no discrimina la alícuota por línea; la del artículo, para revisar.
+        // 058 CA-007: las alícuotas de los artículos, para las líneas cuyo PDF no trae una configurada.
         var ids = articulos.Values.Distinct().ToArray();
         var alicuotas = ids.Length > 0 ? await _facturas.ObtenerAlicuotasIvaAsync(ids, ct) : new Dictionary<int, decimal>();
-        var lineas = leido.Lineas.Select(l =>
+        // 058 CA-007: la alícuota del PDF, si la trae y está configurada; si no, la del artículo, para revisar.
+        var delPdf = leido.Lineas.Select(l => l.AlicuotaIva is { } p && _alicuotas.Admite(p)).ToArray();
+        var lineas = leido.Lineas.Select((l, i) =>
         {
             int? articuloId = articulos.TryGetValue(l.CodigoProveedor, out var id) ? id : null;
             return new LineaPdfInterpretada(l.CodigoProveedor, l.Descripcion, articuloId,
                 l.Cantidad, l.PrecioUnitario, l.Descuento1, l.Descuento2, l.Descuento3, l.Descuento4,
-                articuloId is { } a ? alicuotas.GetValueOrDefault(a, AlicuotasIva.General) : null);
+                delPdf[i] ? l.AlicuotaIva : articuloId is { } a ? alicuotas.GetValueOrDefault(a, AlicuotasIva.General) : null);
         }).ToList();
         // Fix E: la sucursal solo se sugiere si el destinatario nombra una y la base la conoce.
         var sucursal = SucursalDestinataria.Reconocer(leido.Destinatario) is { } codigoSucursal
@@ -95,7 +99,7 @@ public class InterpretarFacturaPdfUseCase
             revisar.Add("proveedorId");
         if (sucursal is not null)
             revisar.Add("sucursalSugeridaId");
-        revisar.AddRange(lineas.Select((l, i) => (l, i)).Where(x => x.l.AlicuotaIva is not null).Select(x => $"lineas[{x.i}].alicuotaIva"));
+        revisar.AddRange(lineas.Select((l, i) => (l, i)).Where(x => x.l.AlicuotaIva is not null && !delPdf[x.i]).Select(x => $"lineas[{x.i}].alicuotaIva"));
 
         return Result<FacturaPdfInterpretada>.Success(new FacturaPdfInterpretada(
             proveedorId, leido.TipoComprobante, leido.Numero, leido.FechaEmision, leido.FechaVencimiento,

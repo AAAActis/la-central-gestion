@@ -363,6 +363,8 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **03/12 · #227:** develop (`12c37d5`, con el #226) traído con merge; PDF|Fazio 165/165. Base `develop`, falta el merge.
+
 - **03/12 · #226:** develop (`f1806fb`) traído con merge; NotaCredito|Alicuota 133/133. Base `develop`, falta el merge.
 
 - **03/12 · #225:** develop (`aa646ec`) traído con merge. FE 488/488; bundle 533,59 kB contra 500. Falta el OK de Javi para pushearlo.
@@ -385,6 +387,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
   - #225: verificador ronda 3, solo frontend, 438/438 FE.
   - Se mergean en ese orden; cada uno pasa a develop cuando entra el de abajo.
   - Pregunta para el equipo (#224): «la factura más reciente» hoy es la última cargada (id), no la de fecha de emisión.
+
 - **02/12 · Estado de la cola:**
   - En develop: #221 y #229. **develop compila.**
   - Listo para mergear: **#216**.
@@ -557,6 +560,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 - **Falta:** review y merge.
 - **Sin hacer:** Firefox y Safari, favicon, `fondo-hex.jpg`.
 - No incluye los PR abiertos: al mergear el #214 y el resto hay que sumarles este diseño.
+
 
 **27/11/2026 · #206 (base_completa con el CHECK de la D10) listo.** Los dos verificadores dieron APTO y la suite sobre `737e4d4` dio 865/865. Deuda C7-06 sin cambios.
 

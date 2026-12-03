@@ -1,6 +1,7 @@
 using LaCentral.Api.Pdf;
 using LaCentral.UseCases.Entidades;
 using LaCentral.UseCases.FacturasCompra;
+using LaCentral.UseCases.Iva;
 using LaCentral.UseCases.FacturasCompra.Dtos;
 using LaCentral.UseCases.Puertos;
 using Moq;
@@ -31,7 +32,7 @@ public class ProveedorYSucursalEnPdfTests
     private async Task<FacturaPdfInterpretada> Interpretar(byte[] pdf, int? proveedorElegido = null)
     {
         _lector.Setup(l => l.LeerRenglones(It.IsAny<byte[]>())).Returns(new LectorTextoPdf().LeerRenglones(pdf));
-        var r = await new InterpretarFacturaPdfUseCase(_lector.Object, _proveedores.Object, _facturas.Object)
+        var r = await new InterpretarFacturaPdfUseCase(_lector.Object, _proveedores.Object, _facturas.Object, AlicuotasIva.PorDefecto)
             .EjecutarAsync([1], null, proveedorElegido);
         Assert.True(r.IsSuccess, r.Error);
         return r.Value;
