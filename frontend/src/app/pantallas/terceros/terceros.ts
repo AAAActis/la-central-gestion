@@ -89,13 +89,18 @@ function cuerpo(campos: CampoFormulario[], valores: ValoresFormulario): Record<s
   imports: [Listado, Formulario, ConfirmacionMotivo],
   styles: `
     .ficha-datos { display: grid; grid-template-columns: max-content 1fr; gap: var(--esp-8) var(--esp-16); margin: 0 0 var(--esp-16); }
-    .ficha-datos dt { font-size: var(--t-etiqueta); }
+    .ficha-datos dt { font-size: var(--t-etiqueta); color: var(--texto-2); }
     .ficha-datos dd { margin: 0; overflow-wrap: anywhere; }
     .ficha-datos ul { margin: 0; padding-left: var(--esp-16); }
+    @media (max-width: 760px) {
+      .ficha-datos { grid-template-columns: 1fr; gap: var(--esp-4); }
+      .ficha-datos dd { margin-bottom: var(--esp-8); }
+    }
   `,
   template: `
     <app-listado [consultar]="consultar" [columnas]="['Código', 'Razón social', 'CUIT', '']"
-      [etiqueta]="'Buscar ' + config().plural" [nombrePlural]="config().plural" ayuda="Razón social (aproximada) o CUIT exacto.">
+      [etiqueta]="'Buscar ' + config().plural" [nombrePlural]="config().plural" ayuda="Razón social (aproximada) o CUIT exacto."
+      [inicial]="'Buscá un ' + config().singular + ' para consultar su ficha.'">
       <button type="button" (click)="abrirAlta()">Nuevo {{ config().singular }}</button>
       <ng-template #fila let-t>
         <td class="mono">{{ t.codigo }}</td>
@@ -108,7 +113,7 @@ function cuerpo(campos: CampoFormulario[], valores: ValoresFormulario): Record<s
     @if (aviso(); as mensaje) { <p class="aviso ok" role="status">{{ mensaje }}</p> }
 
     @if (alta()) {
-      <section class="tarjeta">
+      <section class="tarjeta ancho-form">
         <h2>Nuevo {{ config().singular }}</h2>
         <app-formulario [campos]="config().camposAlta" [enviando]="enviando()"
           [erroresPorCampo]="errores().porCampo" [errorGeneral]="errores().general" (enviar)="crear($event)">
@@ -120,7 +125,7 @@ function cuerpo(campos: CampoFormulario[], valores: ValoresFormulario): Record<s
     @if (errorFicha(); as mensaje) { <p class="aviso error" role="alert">{{ mensaje }}</p> }
 
     @if (ficha(); as f) {
-      <section class="tarjeta">
+      <section class="tarjeta ancho-form">
         <h2>{{ f.razonSocial }}</h2>
         @if (editando()) {
           <app-formulario [campos]="config().camposModificacion" [valores]="$any(f)" [enviando]="enviando()"
@@ -152,7 +157,7 @@ function cuerpo(campos: CampoFormulario[], valores: ValoresFormulario): Record<s
           <div class="fila">
             @if (f.activo) {
               <button type="button" (click)="abrirModificacion()">Modificar</button>
-              <button type="button" class="peligro" (click)="errorBaja.set(null); bajaAbierta.set(true)">Dar de baja</button>
+              <button type="button" class="peligro-borde" (click)="errorBaja.set(null); bajaAbierta.set(true)">Dar de baja</button>
             } @else {
               <button type="button" (click)="reactivar()">Reactivar</button>
             }

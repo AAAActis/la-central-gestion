@@ -14,6 +14,7 @@ public static class PdfSintetico
 {
     public const string CuitProveedor = "30-11111111-2";
     public const string CuitCliente = "30-22222222-3";
+    public const string CuitCuentaYOrden = "20-33333333-4";
 
     /// <summary>Cada renglón: celdas (x, texto) a la misma altura, de arriba hacia abajo.</summary>
     public static byte[] Generar(params (double X, string Texto)[][] renglones)
@@ -124,6 +125,47 @@ public static class PdfSintetico
         renglones.Add(R((20, "Total"), (450, total)));
         return Generar([.. renglones]);
     }
+
+    /// <summary>
+    /// Factura A de Fazio, en el orden en que PdfPig saca el texto de la real: cada artículo en un
+    /// renglón con sus importes, la fecha del remito y la continuación del detalle en los siguientes,
+    /// el pie con Subtotal, 21%, IIBB y Total, y tres CUIT (emisor, cliente y «cuenta y orden»).
+    /// En la primera línea el total sale del unitario sin redondear (4 × 759,995136 = 3.039,98).
+    /// </summary>
+    public static byte[] FacturaAFazio(string codigoAfip = "1", string iva = "21,00", string dto = "28+10+5",
+        string neto = "760,00", string dtoTercera = "10", string subtotal = "9.555,98", string iibb = "100,50",
+        string total = "11.663,24", string encabezadoPie = "IIBB", string domicilio = "CALLE FALSA 123") => Generar(
+        R((300, "A")),
+        R((400, "Factura No: 0007-00001234")),
+        R((400, "Fecha: 08/02/2027")),
+        R((400, $"C.U.I.T.: {CuitProveedor}")),
+        R((400, $"ING. BRUTOS: {CuitProveedor}")),
+        R((300, $"Codigo no {codigoAfip}"), (400, "ESTABLECIMIENTO: 001")),
+        R((400, "INICIO DE ACTIVIDADES: 01/01/2001")),
+        R((20, "Distribuidora Ficticia SA")),
+        R((20, "Cliente: CLIENTE DE PRUEBA S.A.S."), (400, "Cuenta No: 9999")),
+        R((20, $"Domicilio: {domicilio}")),
+        R((20, "I.V.A.: Responsable Inscripto"), (400, $"C.U.I.T.: {CuitCliente}")),
+        R((20, "Condicion de Venta: CC 20 DIA 3%"), (400, "O.C.:")),
+        R((20, "Codigo"), (90, "Cant"), (110, "Remito"), (160, "Detalle"), (330, "IVA"), (360, "P.Lista"),
+          (420, "Dto."), (470, "Neto"), (530, "Total")),
+        R((20, "QQ123"), (90, "4"), (110, "900001 -"), (160, "FILTRO FICTICIO UNO"), (330, iva), (360, "1.234,56"),
+          (420, dto), (470, neto), (530, "3.039,98")),
+        R((110, "08/02/2027")),
+        R((20, "ZZ 900/B"), (90, "1"), (110, "900001 -"), (160, "JUNTA FICTICIA 2.0D 4XY1"), (330, "21,00"),
+          (360, "10.000,00"), (420, "28+10+5"), (470, "6.156,00"), (530, "6.156,00")),
+        R((110, "08/02/2027")),
+        R((160, "0.50mm CONTINUACION FICTICIA")),
+        R((160, "BUL M8X1.00X040 - 8 8")),
+        R((20, "AB-100"), (90, "2"), (110, "900002 -"), (160, "BULON FICTICIO"), (330, "21,00"), (360, "200,00"),
+          (420, dtoTercera), (470, "180,00"), (530, "360,00")),
+        R((110, "08/02/2027")),
+        R((160, "Total 7 articulos.")),
+        R((20, "Subtotal"), (150, "21%"), (300, encabezadoPie), (450, "Total")),
+        R((20, subtotal), (150, "2.006,76"), (300, iibb), (450, $"$ {total}")),
+        R((20, $"(*) MERCADERIA Vendida por CUENTA Y ORDEN de TITULAR FICTICIO (CUIT: {CuitCuentaYOrden})")),
+        R((20, "Fecha Impresion: 09/02/2027 5:08 PM")),
+        R((20, "CAE: 11111111111111 Vencimiento: 18/02/2027")));
 
     private static (double, string)[] R(params (double, string)[] celdas) => celdas;
 

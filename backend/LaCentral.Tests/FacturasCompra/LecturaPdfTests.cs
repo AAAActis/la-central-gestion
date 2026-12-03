@@ -309,4 +309,171 @@ public class LecturaPdfTests
             leido.Lineas[0].Descuento2, leido.Lineas[0].Descuento3));
         Assert.DoesNotContain("lineas[0]", leido.ParaRevisar);
     }
+
+    [Fact]
+    public void FazioA_LeeLaCabecera_SinVencimiento_YConLaPercepcionDeIibb()
+    {
+        var leido = Leer(PdfSintetico.FacturaAFazio());
+
+        Assert.Equal(("A", "0007-00001234", "Fazio"), (leido.TipoComprobante, leido.Numero, leido.RazonSocial));
+        Assert.Equal(new DateOnly(2027, 2, 8), leido.FechaEmision);
+        // El vencimiento que trae el texto es el del CAE, no el del pago.
+        Assert.Null(leido.FechaVencimiento);
+        Assert.Equal(100.50m, leido.PercepcionIibb);
+        Assert.Null(leido.PercepcionIva);
+        Assert.Null(leido.PercepcionMunicipal);
+        Assert.Null(leido.PercepcionGanancias);
+        Assert.Empty(leido.ParaRevisar);
+    }
+
+    [Fact]
+    public void FazioA_LeeLasLineas_ConElPrecioDeListaYLosDescuentos_SinElCuartoDeLaCondicionDeVenta()
+    {
+        var leido = Leer(PdfSintetico.FacturaAFazio());
+
+        Assert.Equal(
+            [
+                new LineaLeida("QQ123", "FILTRO FICTICIO UNO", 4m, 1234.56m, 28m, 10m, 5m),
+                new LineaLeida("ZZ 900/B", "JUNTA FICTICIA 2.0D 4XY1", 1m, 10000m, 28m, 10m, 5m),
+                new LineaLeida("AB-100", "BULON FICTICIO", 2m, 200m, 10m, 0m, 0m),
+            ],
+            leido.Lineas);
+    }
+
+    [Fact]
+    public void FazioA_ElUnicoCuitQueSeToma_EsElDelEmisor()
+        => Assert.Equal([PdfSintetico.CuitProveedor], Leer(PdfSintetico.FacturaAFazio()).Cuits);
+
+    [Fact]
+    public void FazioA_ElDestinatarioEsElBloqueDelCliente_HastaLaCondicionDeVenta()
+    {
+        var destinatario = Leer(PdfSintetico.FacturaAFazio()).Destinatario;
+
+        Assert.StartsWith("Cliente: CLIENTE DE PRUEBA", destinatario);
+        Assert.Contains("CALLE FALSA 123", destinatario);
+        Assert.DoesNotContain("Condicion", destinatario);
+    }
+
+    [Fact]
+    public void FazioA_SinElRenglonDelCliente_NoTomaNingunCuitNiDestinatario()
+    {
+        var renglones = Renglones(PdfSintetico.FacturaAFazio()).Where(r => !r.StartsWith("Cliente:")).ToList();
+
+        var leido = LayoutsPdf.Leer(renglones)!;
+
+        Assert.Empty(leido.Cuits);
+        Assert.Null(leido.Destinatario);
+    }
+
+    [Theory]
+    [InlineData("6", "B")]
+    [InlineData("3", null)]
+    public void FazioA_ElTipoSaleDelCodigoDeComprobante_YSiNoEsAniBQuedaParaRevisar(string codigoAfip, string? tipo)
+    {
+        var leido = Leer(PdfSintetico.FacturaAFazio(codigoAfip));
+
+        Assert.Equal(tipo, leido.TipoComprobante);
+        Assert.Equal(tipo is null ? ["tipoComprobante"] : Array.Empty<string>(), leido.ParaRevisar);
+    }
+
+    [Fact]
+    public void FazioA_SinNumeroNiFechaDeEmision_NoTomaOtraFecha_YLosMarcaParaRevisar()
+    {
+        var renglones = Renglones(PdfSintetico.FacturaAFazio())
+            .Where(r => !r.StartsWith("Factura No") && !r.StartsWith("Fecha: ")).ToList();
+
+        var leido = LayoutsPdf.Leer(renglones)!;
+
+        Assert.Equal((null, null), (leido.Numero, leido.FechaEmision));
+        Assert.Equal(["numero", "fechaEmision"], leido.ParaRevisar);
+    }
+
+    // Cada caso cambia una sola cosa de la primera línea; el resto del comprobante sigue cerrando.
+    [Theory]
+    [InlineData("21,00", "28+10+5", "759,99")]     // el cálculo desde la lista no da la columna Neto
+    [InlineData("10,50", "28+10+5", "760,00")]     // el sistema suma 21 % a toda factura A
+    [InlineData("21,00", "28+10+5+2", "760,00")]   // un cuarto descuento del proveedor no tiene dónde ir
+    public void FazioA_UnaLineaQueNoSePuedeAfirmar_QuedaParaRevisar(string iva, string dto, string neto)
+    {
+        var leido = Leer(PdfSintetico.FacturaAFazio(iva: iva, dto: dto, neto: neto));
+
+        Assert.Equal(["lineas[0]"], leido.ParaRevisar);
+    }
+
+    [Fact]
+    public void FazioA_SiUnaLineaNoSeLee_ElSubtotalNoCierra_YTodasQuedanParaRevisar()
+    {
+        var leido = Leer(PdfSintetico.FacturaAFazio(dtoTercera: ""));
+
+        Assert.Equal(2, leido.Lineas.Count);
+        Assert.Equal(["lineas[0]", "lineas[1]"], leido.ParaRevisar);
+    }
+
+    [Fact]
+    public void FazioA_UnaLineaYaMarcada_NoSeRepiteCuandoElSubtotalNoCierra()
+    {
+        var leido = Leer(PdfSintetico.FacturaAFazio(iva: "10,50", dtoTercera: ""));
+
+        Assert.Equal(["lineas[0]", "lineas[1]"], leido.ParaRevisar);
+    }
+
+    [Fact]
+    public void FazioA_SinElCodigoDeComprobante_NoAdivinaElTipo_YLoMarcaParaRevisar()
+    {
+        var renglones = Renglones(PdfSintetico.FacturaAFazio()).Where(r => !r.StartsWith("Codigo no")).ToList();
+
+        var leido = LayoutsPdf.Leer(renglones)!;
+
+        Assert.Null(leido.TipoComprobante);
+        Assert.Equal(["tipoComprobante"], leido.ParaRevisar);
+    }
+
+    // Con tres líneas, el redondeo admite hasta 0,02 (medio centavo por línea y el del propio Subtotal).
+    [Theory]
+    [InlineData("9.556,00", "11.663,26", false)]
+    [InlineData("9.556,01", "11.663,27", true)]
+    public void FazioA_ElRedondeoDelSubtotal_SeAdmiteHastaMedioCentavoPorLineaMasUno(string subtotal, string total, bool seRevisa)
+        => Assert.Equal(seRevisa ? 3 : 0, Leer(PdfSintetico.FacturaAFazio(subtotal: subtotal, total: total)).ParaRevisar.Count);
+
+    [Fact]
+    public void FazioA_ElNetoSeRedondeaAlejandoseDeCero_ComoElCostoDelSistema()
+    {
+        // 200,05 × 0,90 = 180,045: la columna Neto dice 180,05.
+        var renglones = Renglones(PdfSintetico.FacturaAFazio())
+            .Select(r => r.Replace("200,00 10 180,00 360,00", "200,05 10 180,05 360,09")
+                .Replace("9.555,98 2.006,76 100,50 $ 11.663,24", "9.556,07 2.006,76 100,50 $ 11.663,33")).ToList();
+
+        var leido = LayoutsPdf.Leer(renglones)!;
+
+        Assert.Equal(200.05m, leido.Lineas[2].PrecioUnitario);
+        Assert.Empty(leido.ParaRevisar);
+    }
+
+    [Fact]
+    public void FazioA_UnaPercepcionDeIibbEnCero_SeLeeComoCero()
+    {
+        var leido = Leer(PdfSintetico.FacturaAFazio(iibb: "0,00", total: "11.562,74"));
+
+        Assert.Equal(0m, leido.PercepcionIibb);
+        Assert.Empty(leido.ParaRevisar);
+    }
+
+    [Fact]
+    public void FazioA_SiElPieNoSuma_LasPercepcionesQuedanParaRevisar()
+    {
+        // Algo del total no está en Subtotal, 21% ni IIBB: puede haber otra percepción.
+        var leido = Leer(PdfSintetico.FacturaAFazio(total: "11.700,00"));
+
+        Assert.Equal(100.50m, leido.PercepcionIibb);
+        Assert.Equal(["percepcionIva", "percepcionIibb"], leido.ParaRevisar);
+    }
+
+    [Fact]
+    public void FazioA_ConUnPieQueNoConoce_NoAdivina_YRevisaPercepcionesYLineas()
+    {
+        var leido = Leer(PdfSintetico.FacturaAFazio(encabezadoPie: "IIBB Perc.IVA"));
+
+        Assert.Equal((null, null), (leido.PercepcionIva, leido.PercepcionIibb));
+        Assert.Equal(["percepcionIva", "percepcionIibb", "lineas[0]", "lineas[1]", "lineas[2]"], leido.ParaRevisar);
+    }
 }
