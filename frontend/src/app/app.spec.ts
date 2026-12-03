@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
-import { App } from './app';
+import { App, PANTALLA_ANCHA } from './app';
 import { appConfig } from './app.config';
 import { rutasDe } from './app.routes';
 import { MODULOS_DEL_SISTEMA } from './modulos';
@@ -97,15 +97,35 @@ describe('App · marco común y navegación (HU-UI-01)', () => {
     });
 
     // Sin valores de color (CLAUDE.md, Frontend): lo que importa es que el activo se distinga.
-    it('CA1 · la marca se ve: solo el módulo activo lleva la raya debajo, y se distingue del resto', async () => {
+    it('CA1 · la marca se ve: solo el módulo activo lleva la clase, y se distingue del resto', async () => {
       entrarComo('OPERADOR');
       await ir(fixture, '/factura-compra');
       const activo = enlace(fixture, 'Factura de compra')!;
       const otro = enlace(fixture, 'Artículos')!;
       expect(activo.classList).toContain('activo');
       expect(otro.classList).not.toContain('activo');
-      expect(parseFloat(getComputedStyle(activo).borderBottomWidth)).toBeGreaterThan(0);
-      expect(getComputedStyle(activo).borderBottomColor).not.toBe(getComputedStyle(otro).borderBottomColor);
+      expect(getComputedStyle(activo).backgroundColor).not.toBe(getComputedStyle(otro).backgroundColor);
+    });
+
+    it('cada módulo del menú lleva su ícono decorativo junto al nombre', async () => {
+      entrarComo('OPERADOR');
+      await ir(fixture, '/articulos');
+      for (const a of enlacesDelMenu(fixture))
+        expect(a.querySelector('svg[aria-hidden="true"]')).withContext(a.textContent ?? '').not.toBeNull();
+    });
+
+    it('«Saltar al contenido» lleva el foco al contenido sin cambiar de pantalla', async () => {
+      document.body.appendChild(fixture.nativeElement);
+      entrarComo('OPERADOR');
+      await ir(fixture, '/factura-compra');
+      const raiz = fixture.nativeElement as HTMLElement;
+
+      raiz.querySelector<HTMLAnchorElement>('.saltar')!.click();
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(raiz.querySelector('main'));
+      expect(TestBed.inject(Router).url).toBe('/factura-compra');
+      raiz.remove();
     });
 
     it('CA3 · cambiar de sección por el menú no recarga la aplicación ni pierde la sesión', async () => {
@@ -250,6 +270,120 @@ describe('App · marco común y navegación (HU-UI-01)', () => {
       expect(pantalla(fixture, '#pantalla-admin')).toBeNull();
       expect(TestBed.inject(Router).url).toBe('/articulos');
     });
+  });
+});
+
+describe('App · menú desplegable (pantallas angostas)', () => {
+  /** El ancho se maneja con un doble de MediaQueryList: el navegador de las pruebas no se redimensiona. */
+  class AnchoDePrueba extends EventTarget {
+    matches = false;
+    cambiar(ancha: boolean) {
+      this.matches = ancha;
+      this.dispatchEvent(Object.assign(new Event('change'), { matches: ancha }));
+    }
+  }
+
+  let fixture: ComponentFixture<App>;
+  let ancho: AnchoDePrueba;
+  const raiz = () => fixture.nativeElement as HTMLElement;
+  const panel = () => raiz().querySelector<HTMLDialogElement>('.panel-menu')!;
+  const boton = (nombre: string) => raiz().querySelector<HTMLButtonElement>(`button[aria-label="${nombre}"]`)!;
+  /** El foco al título se pide con un setTimeout, después de la navegación. */
+  const esperar = () => new Promise(r => setTimeout(r, 20));
+
+  beforeEach(async () => {
+    sessionStorage.clear();
+    ancho = new AnchoDePrueba();
+    TestBed.overrideProvider(PANTALLA_ANCHA, { useValue: ancho });
+    fixture = await armar(MODULOS_DEL_SISTEMA);
+    document.body.appendChild(raiz());
+    entrarComo('OPERADOR');
+    await ir(fixture, '/articulos');
+    boton('Abrir menú').focus();
+    boton('Abrir menú').click();
+  });
+
+  afterEach(() => {
+    panel()?.close();
+    raiz().remove();
+  });
+
+  it('«Abrir menú» lo abre como modal, con el foco adentro y el fondo sin scroll', () => {
+    expect(panel().matches(':modal')).toBeTrue();
+    expect(panel().contains(document.activeElement)).toBeTrue();
+    expect(getComputedStyle(document.documentElement).overflowY).toBe('hidden');
+  });
+
+  it('«Cerrar menú» lo cierra, devuelve el foco al botón que lo abrió y libera el scroll', () => {
+    boton('Cerrar menú').click();
+    expect(panel().open).toBeFalse();
+    expect(document.activeElement).toBe(boton('Abrir menú'));
+    expect(getComputedStyle(document.documentElement).overflowY).not.toBe('hidden');
+  });
+
+  it('Escape lo cierra', () => {
+    panel().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true }));
+    expect(panel().open).toBeFalse();
+  });
+
+  it('un clic en el fondo lo cierra; uno dentro del panel, no', () => {
+    panel().querySelector<HTMLElement>('.panel-cabecera')!.click();
+    expect(panel().open).toBeTrue();
+    // El clic en el velo llega con el propio <dialog> como destino.
+    panel().click();
+    expect(panel().open).toBeFalse();
+  });
+
+  it('elegir un destino lo cierra, navega y deja el foco en el título de la pantalla nueva', async () => {
+    enlace(fixture, 'Clientes')!.click();
+    await fixture.whenStable();
+    await esperar();
+    expect(panel().open).toBeFalse();
+    expect(TestBed.inject(Router).url).toBe('/clientes');
+    expect(document.activeElement).toBe(raiz().querySelector('main h1'));
+  });
+
+  it('elegir la pantalla en la que ya se está también lo cierra y enfoca el título', async () => {
+    enlace(fixture, 'Artículos')!.click();
+    await fixture.whenStable();
+    await esperar();
+    expect(panel().open).toBeFalse();
+    expect(document.activeElement).toBe(raiz().querySelector('main h1'));
+  });
+
+  it('con el panel cerrado (escritorio), un clic en un enlace del menú no mueve el foco al título', async () => {
+    panel().close();
+    enlace(fixture, 'Clientes')!.click();
+    await fixture.whenStable();
+    await esperar();
+    expect(TestBed.inject(Router).url).toBe('/clientes');
+    expect(document.activeElement).not.toBe(raiz().querySelector('main h1'));
+  });
+
+  it('al pasar a escritorio se cierra y deja de ser un diálogo', async () => {
+    ancho.cambiar(true);
+    await fixture.whenStable();
+    expect(panel().open).toBeFalse();
+    expect(panel().getAttribute('role')).toBe('none');
+    expect(getComputedStyle(document.documentElement).overflowY).not.toBe('hidden');
+  });
+
+  it('al destruirse, quita el listener que escucha el cambio de ancho', () => {
+    const quitar = spyOn(ancho, 'removeEventListener').and.callThrough();
+    // El listener que se quita tiene que ser el mismo que se registró (la app ya está creada: se lo mira por el contrato).
+    const registrado = spyOn(ancho, 'addEventListener').and.callThrough();
+    const otra = TestBed.createComponent(App);
+    otra.detectChanges();
+    const escucha = registrado.calls.mostRecent().args[1];
+    otra.destroy();
+    expect(quitar).toHaveBeenCalledWith('change', escucha);
+  });
+
+  it('si la sesión termina con el panel abierto, no queda el scroll bloqueado', async () => {
+    TestBed.inject(SesionActual).cerrar();
+    await fixture.whenStable();
+    expect(raiz().querySelector('header')).toBeNull();
+    expect(getComputedStyle(document.documentElement).overflowY).not.toBe('hidden');
   });
 });
 

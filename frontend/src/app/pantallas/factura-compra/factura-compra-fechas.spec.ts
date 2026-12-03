@@ -23,7 +23,10 @@ describe('FacturaCompra · fechas abreviadas', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => servidor.verify());
+  afterEach(() => {
+    servidor.match('/api/iva/alicuotas');
+    servidor.verify();
+  });
 
   function tipear(nombre: string, texto: string) {
     const entrada = campo(nombre);

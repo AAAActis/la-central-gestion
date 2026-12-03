@@ -20,6 +20,7 @@ describe('FacturaCompra · búsqueda de proveedor', () => {
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).querySelector('p.error')?.textContent).toContain('No hay proveedores activos para «zzz».');
+    servidor.match('/api/iva/alicuotas');
     servidor.verify();
   });
 
@@ -41,6 +42,7 @@ describe('FacturaCompra · búsqueda de proveedor', () => {
     const raiz = fixture.nativeElement as HTMLElement;
     expect(raiz.querySelector('p.error')).toBeNull();
     expect(raiz.textContent).toContain('Repuestos Mediterránea SA');
+    servidor.match('/api/iva/alicuotas');
     servidor.verify();
   });
 });

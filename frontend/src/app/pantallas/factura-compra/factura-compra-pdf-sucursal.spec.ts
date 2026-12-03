@@ -36,7 +36,10 @@ describe('FacturaCompra · Fix E · sucursal y proveedor sugeridos por el PDF', 
     fixture.detectChanges();
   });
 
-  afterEach(() => servidor.verify());
+  afterEach(() => {
+    servidor.match('/api/iva/alicuotas');
+    servidor.verify();
+  });
 
   /** NgModel escribe el valor del select en la microtarea siguiente: se espera antes de mirar el DOM. */
   async function cargar(respuesta: FacturaPdfInterpretada) {

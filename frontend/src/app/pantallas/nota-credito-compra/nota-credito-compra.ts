@@ -5,6 +5,7 @@ import { forkJoin, of, switchMap } from 'rxjs';
 import {
   ApiLaCentral, ArticuloResultado, FacturaCompraResumen, NotaCreditoCompraNueva, ProveedorResumen, TotalesNotaCreditoCompra,
   mensajeDeError,
+  textoAlicuota,
 } from '../../nucleo/api';
 import { exactoArticulo, exactoProveedor } from '../../compartido/codigo-exacto';
 import { lineaRepetida } from '../../compartido/linea-repetida';
@@ -26,21 +27,24 @@ interface Origen { id: number; nombre: string; }
   imports: [FormsModule, DecimalPipe],
   template: `
     @if (registrada(); as numeroRegistrado) {
-      <section class="tarjeta">
+      <section class="tarjeta ancho-form">
         <h2>Nota de crédito {{ numeroRegistrado }} registrada</h2>
         <p class="tenue">No cambió el costo de ningún artículo.</p>
-        <button type="button" (click)="nueva()">Cargar otra nota de crédito</button>
+        <button type="button" class="primario" (click)="nueva()">Cargar otra nota de crédito</button>
       </section>
     } @else {
       <form (ngSubmit)="registrar()" (input)="invalidarTotales()" (change)="invalidarTotales()" (keydown.enter)="noEnviarConEnter($event)">
         <section class="tarjeta">
-          <h2>Nota de crédito de proveedor</h2>
+          <h2>Carga desde PDF</h2>
           <label>Cargar desde el PDF del proveedor
             <input type="file" accept="application/pdf" (change)="elegirPdf($event)" [disabled]="leyendoPdf()" />
           </label>
           @if (leyendoPdf()) { <p class="aviso info" role="status">Leyendo el PDF…</p> }
           @if (errorPdf()) { <p class="error" role="alert">{{ errorPdf() }}</p> }
-          <p class="ayuda">Es siempre tipo A: el número se copia tal cual, sin 99, y se suma 21 % de IVA. No cambia el costo de los artículos.</p>
+        </section>
+
+        <section class="tarjeta">
+          <h2>Proveedor</h2>
           @if (proveedor(); as p) {
             <p>Proveedor: <strong>{{ p.razonSocial }}</strong> <span class="tenue mono">({{ p.codigo }})</span>
               <button type="button" class="secundario" (click)="cambiarProveedor()">Cambiar</button></p>
@@ -58,6 +62,11 @@ interface Origen { id: number; nombre: string; }
               <button type="button" class="opcion" (click)="elegirProveedor(p)"><span class="mono">{{ p.codigo }}</span> {{ p.razonSocial }}</button>
             }
           }
+        </section>
+
+        <section class="tarjeta">
+          <h2>Datos del comprobante</h2>
+          <p class="ayuda">Es siempre tipo A: el número se copia tal cual, sin 99, y se suma 21 % de IVA. No cambia el costo de los artículos.</p>
           <div class="campos">
             <label>Número @if (revisar('numero')) { <span class="etiqueta revisar">Revisar</span> } <input name="numero" [(ngModel)]="numero" maxlength="30" required class="mono" /></label>
             <label>Emisión @if (revisar('fechaEmision')) { <span class="etiqueta revisar">Revisar</span> } <input type="date" name="emision" [(ngModel)]="fechaEmision" required /></label>
@@ -112,7 +121,7 @@ interface Origen { id: number; nombre: string; }
                     @for (l of lineas; track $index; let i = $index) {
                       <tr>
                         <td><span class="mono">{{ l.articulo.codigoInterno }}</span> {{ l.articulo.nombre }}</td>
-                        <td><input type="number" min="0.001" step="0.001" [name]="'cantidad' + i" [(ngModel)]="l.cantidad" aria-label="Cantidad" /></td>
+                        <td><input class="corto" type="number" min="0.001" step="0.001" [name]="'cantidad' + i" [(ngModel)]="l.cantidad" aria-label="Cantidad" /></td>
                         <td>
                           <select [name]="'origen' + i" [(ngModel)]="l.sucursalId" aria-label="Sale de">
                             <option [ngValue]="null" disabled>Elegí</option>
@@ -151,10 +160,14 @@ interface Origen { id: number; nombre: string; }
             </div>
           }
           @if (totales(); as t) {
-            <table class="sin-seleccion" data-totales>
+            <table class="sin-seleccion totales" data-totales>
               <tbody>
                 <tr><td>Neto</td><td>$ {{ t.neto | number: '1.2-2' }}</td></tr>
-                <tr><td>IVA 21 %</td><td>$ {{ t.iva | number: '1.2-2' }}</td></tr>
+                @for (a of t.alicuotas ?? []; track a.alicuota) {
+                  <tr><td>IVA {{ textoAlicuota(a.alicuota) }} sobre $ {{ a.neto | number: '1.2-2' }}</td><td>$ {{ a.iva | number: '1.2-2' }}</td></tr>
+                } @empty {
+                  <tr><td>IVA</td><td>$ {{ t.iva | number: '1.2-2' }}</td></tr>
+                }
                 <tr><td>Percepciones</td><td>$ {{ t.percepciones | number: '1.2-2' }}</td></tr>
                 <tr><th>Total</th><th>$ {{ t.total | number: '1.2-2' }}</th></tr>
               </tbody>
@@ -162,7 +175,7 @@ interface Origen { id: number; nombre: string; }
           }
           <div class="fila">
             <button type="button" class="secundario" name="calcular" (click)="calcular()" [disabled]="!nota()">Calcular el total</button>
-            <button type="submit" name="registrar" [disabled]="!totales() || enviando()">Registrar nota de crédito</button>
+            <button type="submit" name="registrar" class="primario" [disabled]="!totales() || enviando()">Registrar nota de crédito</button>
           </div>
         </section>
       </form>
@@ -170,6 +183,9 @@ interface Origen { id: number; nombre: string; }
   `,
 })
 export class NotaCreditoCompra {
+  /** 058 (D-S7-27): devolución con las alícuotas de la factura; bonificación al 21 %. */
+  readonly textoAlicuota = textoAlicuota;
+
   private readonly api = inject(ApiLaCentral);
 
   textoProveedor = '';

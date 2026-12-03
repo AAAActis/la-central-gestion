@@ -364,4 +364,38 @@ describe('ComprasRegistradas · HU-FCO-02', () => {
       expect(servidor.match(r => r.url === '/api/proveedores').length).toBe(0);
     });
   });
+  // 058 CA-004: los totales de una factura registrada, con lo que guardó cada línea.
+  it('058 CA-004: «Totales» muestra el IVA discriminado por alícuota de esa factura', () => {
+    buscar();
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(pagina([factura(41, '0001-00000041')]));
+    fixture.detectChanges();
+
+    const totales = Array.from(raiz().querySelectorAll('button')).find(b => b.textContent!.trim() === 'Totales');
+    expect(totales).withContext('botón «Totales»').toBeDefined();
+    totales?.click();
+    servidor.expectOne('/api/facturas-compra/41/totales').flush({
+      neto: 400, iva: 73.5, percepciones: 0, total: 473.5,
+      alicuotas: [{ alicuota: 21, neto: 300, iva: 63 }, { alicuota: 10.5, neto: 100, iva: 10.5 }],
+    });
+    fixture.detectChanges();
+
+    const filas = Array.from(raiz().querySelectorAll('[data-totales] tr')).map(f => f.textContent!.replace(/\s+/g, ' ').trim());
+    expect(filas.some(f => f.includes('IVA 21 %') && f.includes('63'))).toBeTrue();
+    expect(filas.some(f => f.includes('IVA 10,5 %') && f.includes('10'))).toBeTrue();
+  });
+
+  it('058 CA-004: si los totales fallan, lo avisa', () => {
+    buscar();
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(pagina([factura(41, '0001-00000041')]));
+    fixture.detectChanges();
+
+    const totales = Array.from(raiz().querySelectorAll('button')).find(b => b.textContent!.trim() === 'Totales');
+    expect(totales).withContext('botón «Totales»').toBeDefined();
+    totales?.click();
+    servidor.expectOne('/api/facturas-compra/41/totales').flush({ detail: 'No existe.' }, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+
+    expect(raiz().querySelector('[data-totales]')).toBeNull();
+    expect(raiz().textContent).toContain('No existe.');
+  });
 });

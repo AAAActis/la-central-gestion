@@ -6,7 +6,7 @@ import { ConfirmacionMotivo } from '../../compartido/confirmacion-motivo';
 import { Consulta, Listado } from '../../compartido/listado';
 import {
   AltaArticulo, ApiLaCentral, ArticuloResultado, FichaArticulo, Modalidad, ModificacionArticulo,
-  RazonAusencia, RegistroHistorialCompra, mensajeDeError,
+  RazonAusencia, RegistroHistorialCompra, mensajeDeError, textoAlicuota,
 } from '../../nucleo/api';
 import { SesionActual } from '../../nucleo/sesion';
 
@@ -32,7 +32,8 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
   template: `
     <app-listado [consultar]="consultar" [columnas]="['Código interno', 'Nombre', 'Códigos de proveedor', '']"
       etiqueta="Buscar artículos" nombrePlural="artículos"
-      ayuda="Código interno, código de proveedor o nombre. Usá * para buscar alternativas: filtro * correa">
+      ayuda="Código interno, código de proveedor o nombre. Usá * para buscar alternativas: filtro * correa"
+      inicial="Buscá un artículo para consultar su ficha.">
       <button type="button" (click)="abrirAlta()">Nuevo artículo</button>
       <ng-template #fila let-a>
         <td class="mono">{{ a.codigoInterno }}</td>
@@ -47,16 +48,18 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
     </app-listado>
 
     @if (alta()) {
-      <section class="tarjeta">
+      <section class="tarjeta ancho-form">
         <h2>Nuevo artículo</h2>
         <form (ngSubmit)="crear()">
           <label>Nombre <input name="nombre" [(ngModel)]="nuevo.nombre" maxlength="200" required /></label>
           <fieldset>
             <legend>Códigos de proveedor</legend>
             @for (c of nuevo.codigosProveedor; track $index; let i = $index) {
-              <div class="fila">
-                <input type="number" min="1" [name]="'prov' + i" [(ngModel)]="c.proveedorId" placeholder="Id proveedor" class="corto" />
-                <input [name]="'cod' + i" [(ngModel)]="c.codigo" maxlength="60" placeholder="Código" />
+              <div class="fila de-campos">
+                <label>Id proveedor
+                  <input type="number" min="1" [name]="'prov' + i" [(ngModel)]="c.proveedorId" class="corto" /></label>
+                <label class="ancho">Código
+                  <input [name]="'cod' + i" [(ngModel)]="c.codigo" maxlength="60" /></label>
                 <button type="button" class="secundario" (click)="quitarCodigo(i)">Quitar</button>
               </div>
             }
@@ -73,13 +76,29 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
 
     @if (errorFicha()) { <p class="error">{{ errorFicha() }}</p> }
     @if (ficha(); as f) {
-      <section class="tarjeta">
+      <section class="tarjeta ancho-form">
         <h2><span class="mono">{{ f.codigoInterno }}</span> · {{ f.nombre }}
           @if (!f.activo) { <span class="etiqueta">inactivo</span> }</h2>
-        <p>Costo vigente: @if (f.costoVigente !== null) { $ {{ f.costoVigente | number: '1.2-2' }} } @else { <span class="tenue">sin costo</span> }</p>
+        <p class="dato-clave">Costo vigente: @if (f.costoVigente !== null) { $ {{ f.costoVigente | number: '1.2-2' }} } @else { <span class="tenue">sin costo</span> }</p>
+        <div class="fila">
+          <p data-alicuota>Alícuota de IVA: {{ textoAlicuota(f.alicuotaIva ?? 21) }}</p>
+          @if (alicuotas(); as opciones) {
+            <label>Nueva alícuota
+              <select name="alicuotaIva" [(ngModel)]="alicuotaElegida">
+                @for (a of opciones; track a) { <option [ngValue]="a">{{ textoAlicuota(a) }}</option> }
+              </select></label>
+            <button type="button" class="primario" (click)="guardarAlicuota(f)">Guardar alícuota</button>
+            <button type="button" class="secundario" (click)="alicuotas.set(null)">Cancelar</button>
+          } @else {
+            <button type="button" class="secundario" (click)="cambiarAlicuota(f)">Cambiar alícuota</button>
+          }
+        </div>
+        @if (errorAlicuota()) { <p class="error" role="alert">{{ errorAlicuota() }}</p> }
 
+        <div class="bloque">
         <h3>Precios por modalidad</h3>
-        <table>
+        <div class="tabla-caja">
+        <table class="sin-seleccion">
           <thead><tr><th>Modalidad</th><th>Precio</th><th>Regla</th></tr></thead>
           <tbody>
             @for (p of f.precios; track p.modalidad) {
@@ -98,7 +117,10 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
             }
           </tbody>
         </table>
+        </div>
+        </div>
 
+        <div class="bloque">
         <h3>Códigos de proveedor</h3>
         @for (c of f.codigos; track c.proveedorId + '|' + c.claveNormalizada) {
           <p><span class="codigo">{{ c.codigoOriginal }}</span> {{ c.razonSocial }}
@@ -108,13 +130,16 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
           </p>
         } @empty { <p class="tenue">Sin códigos de proveedor.</p> }
         @if (errorCodigos()) { <p class="error">{{ errorCodigos() }}</p> }
+        </div>
 
         <!-- 016 · solo lectura: los registros los escribe y los anula la factura de compra (CA-005). -->
+        <div class="bloque">
         <h3>Historial de compras</h3>
         @if (errorHistorial()) {
           <p class="error">{{ errorHistorial() }}</p>
         } @else {
-          <table>
+          <div class="tabla-caja">
+          <table class="sin-seleccion">
             <thead><tr><th>Fecha</th><th>Proveedor</th><th>Factura</th><th>Costo unitario</th></tr></thead>
             <tbody>
               @for (h of historial(); track $index) {
@@ -129,10 +154,14 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
               }
             </tbody>
           </table>
+          </div>
         }
+        </div>
 
+        <div class="bloque">
         <h3>Stock</h3>
-        <table>
+        <div class="tabla-caja">
+        <table class="sin-seleccion">
           <tbody>
             @for (e of f.existencias; track e.sucursalId) {
               <tr>
@@ -140,9 +169,11 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
                 <td [class.error]="e.cantidad < 0">{{ e.cantidad | number: '1.0-3' }}</td>
                 <td>
                   @if (f.activo) {
-                    <input [name]="'ubicacion' + e.sucursalId" [(ngModel)]="ubicaciones[e.sucursalId]" maxlength="60"
-                      placeholder="Ubicación en depósito" [attr.aria-label]="'Ubicación en ' + e.sucursal" />
-                    <button type="button" class="secundario chico" (click)="guardarUbicacion(f, e.sucursalId)">Guardar</button>
+                    <span class="con-control">
+                      <input [name]="'ubicacion' + e.sucursalId" [(ngModel)]="ubicaciones[e.sucursalId]" maxlength="60"
+                        placeholder="Ubicación en depósito" [attr.aria-label]="'Ubicación en ' + e.sucursal" />
+                      <button type="button" class="secundario chico" (click)="guardarUbicacion(f, e.sucursalId)">Guardar</button>
+                    </span>
                   } @else {
                     {{ e.ubicacionDeposito ?? '' }}
                   }
@@ -152,9 +183,12 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
             <tr><th>Total</th><th [class.error]="f.totalExistencias < 0">{{ f.totalExistencias | number: '1.0-3' }}</th><th></th></tr>
           </tbody>
         </table>
+        </div>
         @if (errorUbicacion()) { <p class="error">{{ errorUbicacion() }}</p> }
+        </div>
 
         @if (f.activo) {
+          <div class="bloque">
           <h3>Modificar</h3>
           <form (ngSubmit)="modificar(f)">
             <label>Nombre <input name="mNombre" [(ngModel)]="edicion.nombre" maxlength="200" required /></label>
@@ -165,9 +199,11 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
             <fieldset>
               <legend>Agregar códigos de proveedor (los existentes se conservan)</legend>
               @for (c of edicion.codigosProveedor; track $index; let i = $index) {
-                <div class="fila">
-                  <input type="number" min="1" [name]="'mProv' + i" [(ngModel)]="c.proveedorId" placeholder="Id proveedor" class="corto" />
-                  <input [name]="'mCod' + i" [(ngModel)]="c.codigo" maxlength="60" placeholder="Código" />
+                <div class="fila de-campos">
+                  <label>Id proveedor
+                    <input type="number" min="1" [name]="'mProv' + i" [(ngModel)]="c.proveedorId" class="corto" /></label>
+                  <label class="ancho">Código
+                    <input [name]="'mCod' + i" [(ngModel)]="c.codigo" maxlength="60" /></label>
                   <button type="button" class="secundario" (click)="edicion.codigosProveedor.splice(i, 1)">Quitar</button>
                 </div>
               }
@@ -176,17 +212,22 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
             @if (errorModificacion()) { <p class="error">{{ errorModificacion() }}</p> }
             <button type="submit">Guardar cambios</button>
           </form>
+          </div>
 
+          <div class="bloque">
           <h3>Dar de baja</h3>
-          <button type="button" class="peligro" (click)="errorBaja.set(null); bajaAbierta.set(true)">Dar de baja</button>
+          <button type="button" class="peligro-borde" (click)="errorBaja.set(null); bajaAbierta.set(true)">Dar de baja</button>
           <!-- 014 · CA-004: se reescribe el código interno, como pide la 044. -->
           <app-confirmacion-motivo [titulo]="'Dar de baja ' + f.codigoInterno" [(abierto)]="bajaAbierta" [maximoMotivo]="200"
             [clave]="f.codigoInterno" textoConfirmar="Dar de baja" [enviando]="enviandoBaja()" [errorGeneral]="errorBaja()"
             (confirmar)="darDeBaja(f, $event)" />
+          </div>
         } @else {
+          <div class="bloque">
           <h3>Dado de baja</h3>
           <p>Motivo: {{ f.motivoBaja ?? '—' }}. Para modificarlo, primero hay que reactivarlo.</p>
           <button type="button" (click)="reactivar(f)">Reactivar</button>
+          </div>
         }
         @if (errorEstado()) { <p class="error">{{ errorEstado() }}</p> }
       </section>
@@ -214,6 +255,8 @@ export class Articulos {
 
   private cargarFicha(id: number) {
     this.errorFicha.set(null);
+    this.alicuotas.set(null);
+    this.errorAlicuota.set(null);
     this.historial.set([]);
     this.errorHistorial.set(null);
     this.api.historialCompras(id).subscribe({
@@ -299,6 +342,32 @@ export class Articulos {
 
   private static edicionDe(f: FichaArticulo): ModificacionArticulo {
     return { nombre: f.nombre, codigoInterno: f.codigoInterno, codigosProveedor: [] };
+  }
+
+  /** 058 CA-002: la alícuota por defecto del artículo; las que se ofrecen salen de la configuración. */
+  readonly alicuotas = signal<number[] | null>(null);
+  readonly errorAlicuota = signal<string | null>(null);
+  readonly textoAlicuota = textoAlicuota;
+  alicuotaElegida = 21;
+
+  cambiarAlicuota(f: FichaArticulo) {
+    this.errorAlicuota.set(null);
+    this.alicuotaElegida = f.alicuotaIva ?? 21;
+    this.api.alicuotasIva().subscribe({
+      next: a => this.alicuotas.set(a),
+      error: e => this.errorAlicuota.set(mensajeDeError(e)),
+    });
+  }
+
+  guardarAlicuota(f: FichaArticulo) {
+    this.errorAlicuota.set(null);
+    this.api.cambiarAlicuotaIva(f.id, this.alicuotaElegida).subscribe({
+      next: () => {
+        this.alicuotas.set(null);
+        this.cargarFicha(f.id);
+      },
+      error: e => this.errorAlicuota.set(mensajeDeError(e)),
+    });
   }
 
   guardarUbicacion(f: FichaArticulo, sucursalId: number) {
