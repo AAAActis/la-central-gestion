@@ -364,7 +364,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 ## PRÓXIMA SESIÓN
 
 - **04/12 · fixes de la auditoría (SPEC-FIXES-AUDITORIA-2026-12-04), noche de Lauti.** Bitácora, bloque «04/12/2026 14:30». Sin `gh` en la máquina: ramas pusheadas, PR sin abrir (cuerpos en `docs/sprint07/prs/`). La Arch estuvo offline al arrancar.
-  - **F2** `fix/validacion-terceros`: reproducido (17 HTTP en 500 y spec de pantalla) y arreglado. Ronda 1 NO APTO (bordes del CUIT y lista), tests `197d962`. Suite backend 1164/1164 sobre `197d962`; FE 489/489. **Ronda 2 APTO.** Auditor: ver bitácora. Deuda menor: el regex del CUIT usa `$` (acepta un salto de línea final que hoy cortan otras guardas); `z` lo cerraría en origen.
+  - **F2** `fix/validacion-terceros`: reproducido (17 HTTP en 500 y spec de pantalla) y arreglado. Ronda 1 NO APTO (bordes del CUIT y lista), tests `197d962`. Suite backend 1164/1164 sobre `197d962`; FE 489/489. **Ronda 2 APTO.** Auditor NO APTO (CUIT de cliente en blanco → 500): rojo `4de528b`, arreglo `07ac52d`, suite 1166/1166. Verificador y auditor sobre el arreglo: ver bitácora. Deuda menor: el regex del CUIT usa `$` (acepta un salto de línea final que hoy cortan otras guardas); `z` lo cerraría en origen.
 
 - **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
 
