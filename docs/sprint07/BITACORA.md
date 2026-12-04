@@ -2082,7 +2082,7 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 
 **Plan:** 1. commit de la bitácora en `docs/sprint07-cierre-recorrido`. 2. leer código, tests y reloj. 3. listar esquemas y consulta 2066. 4. obs. 4 y 5. 5. obs. 1 y 3, propuesta de la 2. 6. obs. 6 con TDD (en el worktree de la sesión). 7. compilar, pruebas, navegador. 8. informe.
 
-**Estado:** en curso
+**Estado:** terminada
 - 03/12 · `git fetch`: `origin/develop` sin commits nuevos. Bitácora anterior commiteada en `docs/sprint07-cierre-recorrido` (sin push). Ramas `fix/s7-observaciones-front` (carpeta principal) y `feature/factura-fecha-emision-futura` (worktree de la sesión), las dos desde `develop` `b168760`.
 - 03/12 · Preguntas respondidas por Javi: obs. 2 con `scrollIntoView`; «hoy» = fecha de `DateTime.UtcNow` menos 3 h, sin abstracción nueva; obs. 6 sin issue: redactar uno.
 - 03/12 · `lacentral_test` (solo lectura, `lacentral_javi`): quedan 3 esquemas `pr110_test_*` y `demo_ensayo_c3`, los cuatro de `lacentral_santi`; las corridas de hoy usaron `lacentral_javi`, así que ninguno es del corte. Sin fecha de creación (`track_commit_timestamp` off, `pg_stat_file` sin permiso). No se borró nada. `lacentral_demo`: la compra de 2066 es `factura_compra.id` 16 (Expoyer, manual, `operador.demo`, 1 línea, registrada el 10/11). No se modificó.
@@ -2115,7 +2115,7 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 
 **Plan:** 1. issue. 2. commits en las tres ramas, sin push. 3. comprobar que los tests de la obs. 5 discriminan y que el CSS está acotado. 4. ver el registro real con emisión futura. 5. informe; push y PR solo con el OK.
 
-**Estado:** en curso
+**Estado:** terminada
 - 03/12 · `git fetch`: `origin/develop` sin commits nuevos. Issue #230 creado. Commits sin push: front `6579c53`, fecha `436d2ba`; la bitácora y el ESTADO van en `docs/sprint07-cierre-recorrido`. No quedan cambios solo en stash.
 - 03/12 · Obs. 5: tests discriminan. Sin la propuesta: `TOTAL: 5 FAILED, 34 SUCCESS` (incluye «propone B y precarga 99»); con el código de `develop`: `TOTAL: 3 FAILED, 36 SUCCESS` (los dos de no pisar/no borrar y el de cambiar de proveedor); restaurado: 39 SUCCESS. Obs. 3: todos los selectores nuevos de las flechas empiezan en `table.lineas.compra`, clase que solo lleva la tabla de factura de compra.
 
