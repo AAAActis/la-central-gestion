@@ -25,4 +25,12 @@ public class Proveedor
         normalizado = string.IsNullOrWhiteSpace(tipo) ? null : tipo.Trim().ToUpperInvariant();
         return normalizado is null or "A" or "B";
     }
+
+    /// <summary>
+    /// La URL de referencia: absoluta y http o https. Otra URI absoluta (javascript:, file:, ftp:) no es
+    /// el sitio del proveedor (auditoría 04/12 F6). Vacía es válida.
+    /// </summary>
+    public static bool EsUrlReferenciaValida(string? url)
+        => string.IsNullOrWhiteSpace(url)
+           || (Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps));
 }
