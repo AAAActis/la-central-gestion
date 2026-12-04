@@ -21,6 +21,7 @@ public class RegistrarFacturaCompraUseCase
     private readonly CalcularPreciosArticuloUseCase _calcularPrecios;
 
     private readonly AlicuotasIva _alicuotas;
+    private readonly TimeProvider _reloj;
 
     public RegistrarFacturaCompraUseCase(
         IFacturaCompraRepositorio facturas,
@@ -29,9 +30,11 @@ public class RegistrarFacturaCompraUseCase
         IUnidadDeTrabajo unidadDeTrabajo,
         IContextoUsuario contexto,
         CalcularPreciosArticuloUseCase calcularPrecios,
-        AlicuotasIva? alicuotas = null)
+        AlicuotasIva? alicuotas = null,
+        TimeProvider? reloj = null)
     {
         _alicuotas = alicuotas ?? AlicuotasIva.PorDefecto;
+        _reloj = reloj ?? TimeProvider.System;
         _facturas = facturas;
         _proveedores = proveedores;
         _articulos = articulos;
