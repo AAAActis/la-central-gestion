@@ -109,6 +109,16 @@ public class TercerosValidacionApiPostgreSqlTests : IClassFixture<WebApplication
                 ProveedorBody(telefono: telefono, direccion: direccion));
 
         await Afirmar400Async(respuesta, campo == "telefono" ? "teléfono" : "dirección");
+        // Auditor F2: releer con un contexto nuevo. En el alta no quedó el proveedor; en la modificación, el contacto no cambió.
+        await using var lectura = fixture.CrearContexto();
+        var proveedor = await lectura.Proveedor.AsNoTracking().SingleOrDefaultAsync(p => p.Codigo == "PRV-F2");
+        if (operacion == "alta")
+            Assert.Null(proveedor);
+        else
+        {
+            Assert.Equal(["351 000-0000"], await lectura.ProveedorTelefono.Where(t => t.ProveedorId == proveedor!.Id).Select(t => t.Numero).ToListAsync());
+            Assert.False(await lectura.ProveedorDireccion.AnyAsync(d => d.ProveedorId == proveedor!.Id));
+        }
     }
 
     // ── Fila 2 · PUT /api/proveedores sin límites (solo por API) ────────────────────────────────────────
@@ -177,6 +187,32 @@ public class TercerosValidacionApiPostgreSqlTests : IClassFixture<WebApplication
         await Afirmar400Async(respuesta, "CUIT");
         await using var lectura = fixture.CrearContexto();
         Assert.Null((await lectura.Cliente.AsNoTracking().SingleAsync(c => c.Id == id)).CuitCuil);
+    }
+
+    // Auditor F2: un CUIT de cliente vacío o en blanco es «sin CUIT» (NULL), como en el alta de proveedor; guardar ""
+    // lo rechaza cliente_cuit_formato (23514) y daba 500.
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Cliente_ConCuitVacioOEnBlanco_SeGuardaSinCuit(string vacio)
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        using var http = Http(fixture, await fixture.CrearUsuarioAsync());
+
+        var alta = await http.PostAsJsonAsync("/api/clientes", ClienteBody(cuit: vacio));
+        Assert.Equal(HttpStatusCode.OK, alta.StatusCode);
+        int id;
+        await using (var lectura = fixture.CrearContexto())
+        {
+            var fila = await lectura.Cliente.AsNoTracking().SingleAsync(c => c.Codigo == "CLI-F2");
+            Assert.Null(fila.CuitCuil);
+            id = fila.Id;
+        }
+
+        var modificacion = await http.PutAsJsonAsync($"/api/clientes/{id}", ClienteBody(cuit: vacio));
+        Assert.Equal(HttpStatusCode.NoContent, modificacion.StatusCode);
+        await using var relectura = fixture.CrearContexto();
+        Assert.Null((await relectura.Cliente.AsNoTracking().SingleAsync(c => c.Id == id)).CuitCuil);
     }
 
     // ── Fila 4 · condición fiscal fuera de la lista (CHECK cliente_condicion_fiscal_valida, solo por API) ─
