@@ -364,7 +364,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 ## PRÓXIMA SESIÓN
 
 - **04/12 · fixes de la auditoría (SPEC-FIXES-AUDITORIA-2026-12-04), noche de Lauti.** Bitácora, bloque «04/12/2026 14:30». Sin `gh` en la máquina: ramas pusheadas, PR sin abrir (cuerpos en `docs/sprint07/prs/`).
-  - **F5** `fix/factura-compra-ficha-error`: reproducido y arreglado. Suite FE 491/491 sobre `b0c24f6`. Solo frontend: sin auditor. Verificador ronda 1 NO APTO (M3), arreglado con un test; ronda 2: ver bitácora. Deuda que encontró el verificador (no es de este PR): en `elegirArticulo()`, las guardas `linea.articulo.id === articulo.id` y `p?.alicuotaIva == null` no tienen test que las discrimine.
+  - **F5** `fix/factura-compra-ficha-error`: reproducido y arreglado. Suite FE 491/491 sobre `b0c24f6`. Solo frontend: sin auditor. Verificador ronda 1 NO APTO (M3), arreglado con un test; **ronda 2 APTO**. Listo para review. Deuda que encontró el verificador (no es de este PR): en `elegirArticulo()`, las guardas `linea.articulo.id === articulo.id` y `p?.alicuotaIva == null` no tienen test que las discrimine.
 
 - **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
 
