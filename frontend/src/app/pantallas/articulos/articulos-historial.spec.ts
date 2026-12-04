@@ -117,4 +117,24 @@ describe('Articulos · historial de compras (016)', () => {
     expect(tabla().textContent).not.toContain('No se pudo leer el historial.');
     expect(tabla().querySelectorAll('tbody tr').length).toBe(2);
   });
+
+  // Auditoría 04/12 F4: se abre la ficha de A y enseguida la de B; las respuestas de A llegan últimas.
+  it('F4 · si se abre otra ficha antes de que responda la primera, ficha e historial quedan del último artículo', () => {
+    fixture.componentInstance.verFicha({ id: 7 } as ArticuloResultado);
+    const fichaA = servidor.expectOne('/api/articulos/7');
+    const historialA = servidor.expectOne('/api/articulos/7/historial-compras');
+    fixture.componentInstance.verFicha({ id: 8 } as ArticuloResultado);
+
+    servidor.expectOne('/api/articulos/8').flush({ ...FICHA, id: 8, codigoInterno: 'LC-000008', nombre: 'Filtro de aire' });
+    servidor.expectOne('/api/articulos/8/historial-compras').flush([{ ...HISTORIAL[0], proveedor: 'Proveedor del ocho' }]);
+    if (!fichaA.cancelled) fichaA.flush(FICHA);
+    if (!historialA.cancelled) historialA.flush(HISTORIAL);
+    fixture.detectChanges();
+
+    expect(raiz().textContent).toContain('LC-000008');
+    expect(raiz().textContent).not.toContain('LC-000007');
+    const filas = Array.from(tabla().querySelectorAll('tbody tr')).map(f => f.textContent ?? '');
+    expect(filas.length).toBe(1);
+    expect(filas[0]).toContain('Proveedor del ocho');
+  });
 });
