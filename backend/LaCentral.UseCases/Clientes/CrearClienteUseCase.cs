@@ -63,7 +63,8 @@ public class CrearClienteUseCase
         {
             Codigo = request.Codigo,
             RazonSocial = request.RazonSocial,
-            Cuit = request.Cuit,
+            // En blanco es «sin CUIT»: "" no entra en cliente_cuit_formato.
+            Cuit = string.IsNullOrWhiteSpace(request.Cuit) ? null : request.Cuit,
             CondicionFiscal = request.CondicionFiscal,
             CondicionPago = request.CondicionPago,
             Telefonos = (request.Telefonos ?? new List<string>()).Where(t => !string.IsNullOrWhiteSpace(t)).ToList(),

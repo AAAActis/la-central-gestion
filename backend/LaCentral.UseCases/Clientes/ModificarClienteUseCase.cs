@@ -53,7 +53,8 @@ public class ModificarClienteUseCase
         // 5. Actualizar entidad de dominio (las colecciones asumen vacío si llegan null)
         cliente.Codigo = request.Codigo;
         cliente.RazonSocial = request.RazonSocial;
-        cliente.Cuit = request.Cuit;
+        // En blanco es «sin CUIT»: "" no entra en cliente_cuit_formato.
+        cliente.Cuit = string.IsNullOrWhiteSpace(request.Cuit) ? null : request.Cuit;
         cliente.CondicionFiscal = request.CondicionFiscal ?? string.Empty;
         cliente.CondicionPago = request.CondicionPago;
         cliente.Telefonos = (request.Telefonos ?? new List<string>()).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
