@@ -71,6 +71,16 @@ describe('ComprasRegistradas · HU-FCO-03 corregir destino', () => {
     expect(dialogo.querySelectorAll('input').length).toBe(0);
   });
 
+  // Obs. 1 del cierre del Sprint 7: el mismo orden que el resto de los modales.
+  it('los botones van al final: «Cancelar» y después «Guardar»', () => {
+    iniciar('ADMINISTRADOR');
+    abrir();
+
+    const pie = raiz().querySelector('[data-destino] .fila.al-final')!;
+    expect(pie).withContext('fila de botones alineada al final').not.toBeNull();
+    expect(Array.from(pie.querySelectorAll('button')).map(b => b.textContent!.trim())).toEqual(['Cancelar', 'Guardar']);
+  });
+
   it('CA-001: toda la factura a una sucursal manda solo la sucursal', () => {
     iniciar('ADMINISTRADOR');
     abrir();

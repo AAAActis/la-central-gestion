@@ -398,4 +398,21 @@ describe('ComprasRegistradas · HU-FCO-02', () => {
     expect(raiz().querySelector('[data-totales]')).toBeNull();
     expect(raiz().textContent).toContain('No existe.');
   });
+
+  // Obs. 2 del cierre del Sprint 7: con muchas filas el panel queda debajo de la tabla.
+  it('«Totales» lleva a la vista el panel de totales', () => {
+    const aLaVista = spyOn(Element.prototype, 'scrollIntoView');
+    buscar();
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(pagina([factura(41, '0001-00000041')]));
+    fixture.detectChanges();
+
+    Array.from(raiz().querySelectorAll('button')).find(b => b.textContent!.trim() === 'Totales')!.click();
+    expect(aLaVista).not.toHaveBeenCalled();
+    servidor.expectOne('/api/facturas-compra/41/totales').flush({ neto: 400, iva: 84, percepciones: 0, total: 484 });
+    TestBed.tick();
+    fixture.detectChanges();
+
+    expect(aLaVista).toHaveBeenCalledTimes(1);
+    expect((aLaVista.calls.mostRecent().object as Element).querySelector('[data-totales]')).not.toBeNull();
+  });
 });
