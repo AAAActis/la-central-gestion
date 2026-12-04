@@ -364,7 +364,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 ## PRÓXIMA SESIÓN
 
 - **04/12 · fixes de la auditoría (SPEC-FIXES-AUDITORIA-2026-12-04), noche de Lauti.** Bitácora, bloque «04/12/2026 14:30». PR abiertos contra `develop` el 04/12: T1 #234, F1 #235, F2 #236, F3 #237, F4 #238, F5 #239, F6·URL #240, docs #241. La Arch estuvo offline al arrancar.
-  - **F1** `fix/costo-al-anular-compra-posterior`: reproducido y arreglado (rojo `011e3b1`, arreglo `236e890`). Ronda 1 del verificador NO APTO (M5, M9, M6, M11), arreglada con tests (`3fb4762`) y M10 borrada (`5517507`). Ronda 2 NO APTO (M12), test `c8fc3f0`. Suite en la Arch 1132/1132 sobre `c8fc3f0`. Ronda 3 y auditor: ver bitácora.
+  - **F1** `fix/costo-al-anular-compra-posterior`: reproducido y arreglado (rojo `011e3b1`, arreglo `236e890`). Ronda 1 del verificador NO APTO (M5, M9, M6, M11), arreglada con tests (`3fb4762`) y M10 borrada (`5517507`). Ronda 2 NO APTO (M12), test `c8fc3f0`. Suite en la Arch 1132/1132 sobre `c8fc3f0`. **Ronda 3 APTO.** Auditor: ver bitácora.
 
 - **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
 
