@@ -363,6 +363,9 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **03/12 · Observaciones del cierre, en review:** #231 (front, obs. 1 a 5, FE 492/492) → #232 (obs. 6, `Closes #230`: emisión posterior a hoy rechazada; backend 1133/1133, FE 495/495, `verificador-tdd` APTO en ronda 2) → el PR de docs. Se mergean en ese orden; si chocan `BITACORA.md` o `ESTADO.md`, se conservan los dos lados.
+  - Preguntas abiertas en #230 (para Santi): la misma regla en fecha de imputación y nota de crédito. La compra de `lacentral_demo` con emisión 2066 (id 16) se deja.
+
 - **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
 
 - **02/12 · #216 en develop (`643ee0d`).**
