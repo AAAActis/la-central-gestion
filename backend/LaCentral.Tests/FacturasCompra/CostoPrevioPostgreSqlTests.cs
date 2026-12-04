@@ -157,5 +157,40 @@ public class CostoPrevioPostgreSqlTests
         Assert.Equal(e.P1, articulo.UltimoProveedorId);
     }
 
+    /// <summary>
+    /// Auditoría 04/12 F1 · 028 CA-002 v1.2: «si lo cambió otra compra, queda el actual». F2, posterior a F1,
+    /// deja el mismo costo que F1; anular F1 no lo puede devolver al de antes de F1.
+    /// </summary>
+    [PostgreSqlFact]
+    public async Task CA002_Anular_SiHayUnaCompraPosteriorValidaAlMismoCosto_QuedaElActualYElProveedorDeLaPosterior()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+        int p2;
+        await using (var c = fixture.CrearContexto())
+        {
+            var proveedor = new Proveedor { Codigo = "PRV-CP3", RazonSocial = "Compra posterior costo previo", Activo = true };
+            c.Add(proveedor);
+            await c.SaveChangesAsync();
+            p2 = proveedor.Id;
+        }
+        await using (var c = fixture.CrearContexto())
+        {
+            var registro = await new RegistrarFacturaCompraUseCase(new FacturaCompraRepositorio(c), new ProveedorRepositorio(c),
+                    new ArticuloRepositorio(c), new UnidadDeTrabajo(c), Sesion(e).Object, new CalcularPreciosArticuloUseCase(new ArticuloRepositorio(c)))
+                .EjecutarAsync(new RegistrarFacturaCompraRequest(p2, "A-0001-00000079", new DateOnly(2026, 10, 2), null, 0m, 0m, 0m, 0m,
+                    [new LineaFacturaCompraRequest(e.X, e.S1, 1m, 100m, 0m)], TipoComprobante: "A"));
+            Assert.True(registro.IsSuccess, registro.Error);
+        }
+
+        await AnularAsync(e);
+
+        await using var lectura = fixture.CrearContexto();
+        var articulo = await lectura.Articulo.AsNoTracking().Where(a => a.Id == e.X)
+            .Select(a => new { a.PrecioCosto, a.UltimoProveedorId }).SingleAsync();
+        Assert.Equal(100m, articulo.PrecioCosto);
+        Assert.Equal(p2, articulo.UltimoProveedorId);
+    }
+
     private sealed record LineaCostoPrevio(decimal? CostoPrevio, bool Guardado);
 }
