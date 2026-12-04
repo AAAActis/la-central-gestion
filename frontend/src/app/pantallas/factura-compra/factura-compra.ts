@@ -62,7 +62,11 @@ const ALICUOTA_GENERAL = 21;
     @if (registrada(); as r) {
       <section class="tarjeta ancho-form">
         <h2>Factura {{ r.numero }} registrada</h2>
-        <p class="tenue">Así quedaron los artículos comprados, según la base:</p>
+        @if (r.errorFichas) {
+          <p class="error" role="alert">La factura quedó registrada, pero no se pudo leer cómo quedaron los artículos: {{ r.errorFichas }}</p>
+        } @else {
+          <p class="tenue">Así quedaron los artículos comprados, según la base:</p>
+        }
         <div class="tabla-caja">
         <table class="sin-seleccion">
           <thead><tr><th>Artículo</th><th>Costo vigente</th><th>Stock en el destino</th></tr></thead>
@@ -324,7 +328,7 @@ export class FacturaCompra {
   readonly totales = signal<TotalesFacturaCompra | null>(null);
   readonly registrando = signal(false);
   readonly errorRegistro = signal<string | null>(null);
-  readonly registrada = signal<{ numero: string; fichas: { ficha: FichaArticulo; sucursalId: number }[] } | null>(null);
+  readonly registrada = signal<{ numero: string; fichas: { ficha: FichaArticulo; sucursalId: number }[]; errorFichas?: string } | null>(null);
 
   /** HU-UI-11 (049): la carga desde el PDF precarga este mismo formulario. */
   readonly leyendoPdf = signal(false);
@@ -512,13 +516,17 @@ export class FacturaCompra {
     };
     linea.articulo = articulo;
     if (reemplazo === null) this.lineas.push(linea);
-    this.api.ficha(articulo.id).subscribe(f => {
-      if (this.sucursales().length === 0)
-        this.sucursales.set(destinos(f));
-      // CA-011: se propone el costo vigente; sin costo no se propone nada (nunca cero, D1).
-      if (linea.precioUnitario === null && linea.articulo.id === articulo.id) linea.precioUnitario = f.costoVigente;
-      // 058 CA-003: se propone la del artículo, salvo que la haya propuesto el PDF.
-      if (p?.alicuotaIva == null && linea.articulo.id === articulo.id) linea.alicuotaIva = f.alicuotaIva ?? ALICUOTA_GENERAL;
+    this.api.ficha(articulo.id).subscribe({
+      next: f => {
+        if (this.sucursales().length === 0)
+          this.sucursales.set(destinos(f));
+        // CA-011: se propone el costo vigente; sin costo no se propone nada (nunca cero, D1).
+        if (linea.precioUnitario === null && linea.articulo.id === articulo.id) linea.precioUnitario = f.costoVigente;
+        // 058 CA-003: se propone la del artículo, salvo que la haya propuesto el PDF.
+        if (p?.alicuotaIva == null && linea.articulo.id === articulo.id) linea.alicuotaIva = f.alicuotaIva ?? ALICUOTA_GENERAL;
+      },
+      // Sin la ficha no se propone costo ni alícuota; la línea queda para cargarlos a mano.
+      error: e => this.errorArticulo.set(mensajeDeError(e)),
     });
   }
 
@@ -662,10 +670,13 @@ export class FacturaCompra {
     this.registrando.set(true);
     this.api.registrarFacturaCompra(factura).subscribe({
       next: () => {
+        // F5: la factura ya está guardada; se informa enseguida y las fichas se leen aparte, con su error.
+        this.registrando.set(false);
+        this.registrada.set({ numero: factura.numero, fichas: [] });
         const lineas = factura.lineas;
-        forkJoin(lineas.map(l => this.api.ficha(l.articuloId))).subscribe(fichas => {
-          this.registrando.set(false);
-          this.registrada.set({ numero: factura.numero, fichas: fichas.map((f, i) => ({ ficha: f, sucursalId: lineas[i].sucursalId })) });
+        forkJoin(lineas.map(l => this.api.ficha(l.articuloId))).subscribe({
+          next: fichas => this.registrada.update(r => r && { ...r, fichas: fichas.map((f, i) => ({ ficha: f, sucursalId: lineas[i].sucursalId })) }),
+          error: e => this.registrada.update(r => r && { ...r, errorFichas: mensajeDeError(e) }),
         });
       },
       error: e => {
