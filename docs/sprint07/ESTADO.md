@@ -363,6 +363,9 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **04/12 · fixes de la auditoría (SPEC-FIXES-AUDITORIA-2026-12-04), noche de Lauti.** Bitácora, bloque «04/12/2026 14:30». Sin `gh` en la máquina: ramas pusheadas, PR sin abrir (cuerpos en `docs/sprint07/prs/`).
+  - **F5** `fix/factura-compra-ficha-error`: reproducido y arreglado. Suite FE 490/490 sobre `e5a69ea`. Solo frontend: sin auditor. Verificador: ver bitácora.
+
 - **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
 
 - **02/12 · #216 en develop (`643ee0d`).**
