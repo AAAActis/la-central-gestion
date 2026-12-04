@@ -22,7 +22,7 @@ public class CrearProveedorUseCase
             return Result<CrearProveedorResponse>.Failure(TipoError.Invalido, "Código y Razón Social son obligatorios.");
         }
 
-        if (!string.IsNullOrWhiteSpace(request.UrlReferencia) && !Uri.TryCreate(request.UrlReferencia, UriKind.Absolute, out _))
+        if (!Proveedor.EsUrlReferenciaValida(request.UrlReferencia))
         {
             return Result<CrearProveedorResponse>.Failure(TipoError.Invalido, "La URL de referencia no tiene un formato válido. Debe incluir http:// o https://");
         }

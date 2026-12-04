@@ -89,4 +89,20 @@ public class ModificarProveedorUseCaseTests
         Assert.Equal(TipoError.Conflicto, resultado.Tipo);
         Assert.Contains("ya pertenece", resultado.Error);
     }
+
+    // Auditoría 04/12 F6: una URI absoluta que no es http/https (javascript:, file:, ftp:) no es una URL de referencia.
+    [Theory]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("file:///C:/Windows")]
+    [InlineData("ftp://proveedor.com/lista")]
+    public async Task Ejecutar_UrlQueNoEsHttpNiHttps_DevuelveInvalido(string url)
+    {
+        var proveedor = CrearProveedorBdActivo();
+        _repoMock.Setup(r => r.ObtenerDetallePorIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(proveedor);
+
+        var resultado = await CrearCasoDeUso().EjecutarAsync(1, CrearRequestValido() with { UrlReferencia = url });
+
+        Assert.Equal(TipoError.Invalido, resultado.Tipo);
+        _repoMock.Verify(r => r.ActualizarAsync(It.IsAny<Proveedor>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
 }
