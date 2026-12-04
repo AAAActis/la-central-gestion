@@ -522,4 +522,33 @@ describe('FacturaCompra · HU-FCO-06', () => {
     expect(c.lineas.length).toBe(2);
     expect(raiz().querySelector('[data-totales]')).toBeNull();
   });
+
+  // Auditoría 04/12 F5: la factura ya se guardó; si leer las fichas falla, no puede quedar colgado.
+  it('F5 · si después de registrar falla la lectura de las fichas, dice que la factura se registró y muestra el error', () => {
+    cargarFactura();
+    c.registrar();
+    servidor.expectOne('/api/facturas-compra/calculo').flush({ neto: 166.73, iva: 0, percepciones: 12.5, total: 179.23 });
+    fixture.detectChanges();
+
+    c.confirmar();
+    servidor.expectOne('/api/facturas-compra').flush({ id: 9 });
+    servidor.expectOne('/api/articulos/1').flush({ title: 'Error' }, { status: 500, statusText: 'Internal Server Error' });
+    fixture.detectChanges();
+
+    expect(raiz().textContent).toContain('Factura 99-00001234 registrada');
+    expect(raiz().querySelector('[role="alert"]')?.textContent).toContain('registrada');
+    expect(c.registrando()).toBeFalse();
+  });
+
+  it('F5 · si la ficha del artículo elegido no se puede leer, lo dice', () => {
+    c.textoArticulo = 'FIL-0712';
+    c.enterArticulo();
+    servidor.expectOne(r => r.url === '/api/articulos').flush(pagina(articulo(1, 'FIL-0712')));
+    expect(raiz().querySelector('p.error')).toBeNull();
+
+    servidor.expectOne('/api/articulos/1').flush({ title: 'Error' }, { status: 500, statusText: 'Internal Server Error' });
+    fixture.detectChanges();
+
+    expect(raiz().querySelector('p.error')?.textContent?.trim()).toBeTruthy();
+  });
 });

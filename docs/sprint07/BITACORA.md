@@ -2020,3 +2020,76 @@ El spec está sin versionar en el checkout principal (no en esta rama).
     - Resolución en `feature/034-adapta-219` (`25777dd`, FE 181/181), avisada a Javi en el #219.
     - `feature/194-pantallas-adapta-219` (`e207491`) junta 058c + 027 + #219: FE 193/193.
 - 03/12 · #227 mergeado (`208eac2`). #228: merge de `develop`; conflictos solo en docs. Los docs quedan como en `develop` más las líneas propias de la rama (unir los dos lados del conflicto repetía bloques). `dotnet build`: 0 errores, la advertencia CS8631 de `develop`. `CorregirDestino|Alicuota` contra `lacentral_test`: `Con error: 0, Superado: 99, Total: 99`. Sin cambios en `frontend/`; `UseCases` sin referencias.
+## 04/12/2026 14:30 · fixes de la auditoría del 04/12 (SPEC-FIXES-AUDITORIA-2026-12-04), noche sin Lauti
+
+**Instrucción recibida (verbatim):**
+> Soy Lauti. Trabajá toda la noche sin esperarme: no voy a estar hasta mañana. Seguí CLAUDE.md al pie de la letra (bitácora con esta instrucción verbatim, ESTADO antes de cada push, política de pruebas, verificadores, un PR por tema, nada de rebase).
+>
+> TAREA: resolver docs/sprint07/SPEC-FIXES-AUDITORIA-2026-12-04.md (base auditada develop @ b168760). Leelo entero primero. Orden: T1 → F1 → F2 → F3 → F4 → F5 → F6 → sección 4 (docs).
+>
+> REGLAS DE ESTA NOCHE:
+> 1. Antes de cada tarea: git fetch y comparación con origin/develop. Rama fix/… (o chore/… para T1) desde develop actualizado. Un PR por ítem; F6 un PR por tema o anotado como deuda en el ESTADO si no vale un PR.
+> 2. Cada bug se reproduce primero con una prueba en rojo por un camino real, en un commit aparte. Si no se reproduce, no se arregla: anotalo en la bitácora y seguí con el siguiente.
+> 3. Lo que toque persistencia: PostgreSQL real y relectura con un contexto nuevo. Sin cambios de esquema, sin migraciones, sin tocar LaCentral.Data/Models/.
+> 4. Pruebas: unitarias y PostgreSQL filtradas mientras trabajás. Suite completa una sola vez por PR, sobre su último commit. Antes de la suite completa, fijate que nadie más esté corriendo contra lacentral_test (sesiones activas de otras máquinas); si hay, esperá y mientras tanto seguí escribiendo código de la tarea siguiente. Nunca dos suites ni dos verificadores a la vez.
+> 5. Verificadores: al cerrar cada PR, verificador-tdd y, si toca backend, auditor-persistencia, acotados a los commits del PR y con hash, línea literal y conteo de la suite. Sacá los worktrees antes. Cada NO APTO lo arreglás vos, hasta 3 rondas.
+> 6. NO mergees nada. Los PR quedan listos para que los revisen Santi o Javi.
+> 7. T1: escribí backend/db/demo/sembrar_comparador_demo.sql y su sección del README con todas las reglas del spec, pero NO lo apliques: lo aplica Santi o Javi con el rol dueño. Lo mismo el GRANT del Paso 0. Dejá los dos en una sección «PARA SANTI» de la bitácora, con el bloque fish listo para pegar (su máquina usa fish y entra a la base con: ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_demo -v ON_ERROR_STOP=1). Nunca nada contra lacentral ni lacentral_test fuera de los esquemas de prueba.
+> 8. Sección 3 (D1 a D5): NO se programa. Juntá las preguntas en «PREGUNTAS PARA SANTI» del ESTADO, cortas y de negocio, y seguí.
+> 9. Si algo te bloquea (permisos, base caída, una regla que falta), escribí BLOQUEADO EN en la bitácora y pasá a la tarea siguiente. No te quedes esperando.
+> 10. Para ahorrar contexto: graphify antes de abrir archivos, salidas largas filtradas, no releas lo que ya está en la bitácora.
+> 11. Si lacentral_test no responde (la Arch está offline en Tailscale), no te frenes: hacé primero lo que no necesita base (F4, F5, la parte de pantalla del F2, el script de la T1, las unitarias de F1 y F3) y dejá las pruebas PostgreSQL escritas y anotadas como «falta correr». Cada media hora probá de nuevo la conexión; cuando vuelva, corré lo pendiente en orden. Los PR que dependan de pruebas contra la base quedan en borrador hasta que pasen.
+>
+> AL TERMINAR, un solo mensaje con: cada ítem del spec y su estado (PR número, APTO, suite; o «no se reprodujo»; o deuda), los bloques PARA SANTI pendientes y las PREGUNTAS PARA SANTI.
+
+**Plan:**
+1. T1 `chore/demo-comparador-mock`: script `sembrar_comparador_demo.sql` + README, sin aplicar; GRANT y bloque fish en «PARA SANTI».
+2. F1 `fix/costo-al-anular-compra-posterior`: rojo (unitaria + PostgreSQL A/B), fix en `CostoAlAnular` y repositorio.
+3. F2 `fix/validacion-terceros`: rojos HTTP por fila de la tabla, validación en casos de uso, `maximo` en el formulario.
+4. F3 `fix/buscar-cliente-cuit-sin-guiones`: rojo PostgreSQL, CUIT canónico; revisar proveedores.
+5. F4 `fix/comparador-pedido-viejo`: spec con respuestas invertidas, cancelar el anterior (y `cargarFicha()`).
+6. F5 `fix/factura-compra-ficha-error`: spec alta 2xx + ficha en error.
+7. F6: un PR por tema o deuda en el ESTADO.
+8. Sección 4 (docs) y «PREGUNTAS PARA SANTI» (D1–D5) en el ESTADO.
+
+**Estado:** en curso
+- 14:30 · Bloque anterior «03/12/2026 00:44 · #226, #227 y #228» sigue «en curso» aunque los tres están en `develop` (`b168760`); el spec pide confirmarlo con quien lo abrió: no lo cierro.
+- 14:30 · `git fetch`: `origin/develop` = `b168760`, sin commits nuevos. Sin worktrees extra.
+- **BLOQUEADO EN:** la Arch figura `offline, last seen 1h ago` en `tailscale status`: sin `lacentral_test`. Sigo con lo que no necesita base (regla 11) y pruebo la conexión cada media hora.
+- **BLOQUEADO EN:** no hay `gh` en esta máquina (ni en el PATH ni en `Program Files`): puedo pushear ramas pero no abrir PRs. Dejo cada rama pusheada con su cuerpo de PR en `docs/sprint07/prs/<ítem>.md` (un archivo por rama, para que no choquen); abrirlos depende de Lauti, Santi o Javi.
+- 14:45 · Docker Desktop de esta máquina arrancado: PostgreSQL 18 local descartable (`pg_noche_t1`, puerto 55432, base `lacentral_demo` LOCAL, no la del equipo) con `base_completa.sql` + 01 a 17 (el 03 corta como corresponde: no hay columnas fantasma). Sirve para probar SQL sin la Arch; no reemplaza a `lacentral_test`.
+- 15:20 · **T1** (`chore/demo-comparador-mock`): `backend/db/demo/sembrar_comparador_demo.sql`, `medir_comparador_demo.sql` y la sección 5 del README. NO aplicado en la demo (regla 7). En la base local, con una siembra que imita `sembrar_demo.cs` (mismos nombres, proveedores y patrón de códigos, más un proveedor «real» con LC-000017 vinculado): la primera corrida deja 53 filas y el NOTICE de los 6 casos; la segunda, `diff` vacío de `proveedor_articulo`, `scrape_corrida`, historial, códigos y URL. Guardas probadas: base `postgres` → «solo corre en lacentral_demo»; sensor vinculado a un catálogo → corta. La prueba local encontró dos errores del script antes del commit (`vencido` NULL para artículos sin caso; `CASE … THEN` dentro de un `IF` de PL/pgSQL).
+- 15:20 · **T1 · medición local** (no es la demo): 100.000 renglones en un proveedor, LC-000017 con 4 códigos → `Execution Time: 68.887 ms`, `Buffers: shared hit=20398`. El plan entra por `proveedor_id` y filtra `upper(btrim(codigo))` renglón por renglón: recorre el catálogo entero del proveedor por cada código. En la netbook y con caché fría va a ser peor. Lo decide el equipo (índice por expresión = cambio de esquema).
+
+### PARA SANTI · T1 (04/12/2026) · aplicar en `lacentral_demo` con el rol dueño
+
+Nada de esto se aplicó. Desde la raíz del repo, en fish, con la rama pusheada (`git fetch` antes). Los tres van **solo** contra `lacentral_demo`; el script tiene guarda.
+
+```fish
+git fetch origin
+
+# 1. GRANT del Paso 0 (la app de la demo corre como lacentral_santi; ESTADO, «Permiso de la demo»)
+echo "GRANT SELECT ON proveedor_articulo, scrape_corrida TO lacentral_santi;" | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_demo -v ON_ERROR_STOP=1
+
+# 2. Datos del comparador: dos veces. La primera termina en «TODO OK» con la lista de casos;
+#    la segunda tiene que dar el mismo NOTICE sin insertar nada.
+git show origin/chore/demo-comparador-mock:backend/db/demo/sembrar_comparador_demo.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_demo -v ON_ERROR_STOP=1
+git show origin/chore/demo-comparador-mock:backend/db/demo/sembrar_comparador_demo.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_demo -v ON_ERROR_STOP=1
+
+# 3. Medición (solo lectura, termina en ROLLBACK). Pasame «Execution Time» y las líneas de Buffers.
+git show origin/chore/demo-comparador-mock:backend/db/demo/medir_comparador_demo.sql | ssh atiz@arch docker exec -i lacentral_db psql -U lacentral -d lacentral_demo -v ON_ERROR_STOP=1
+```
+
+Después: recorrer en el navegador la tabla de la sección 5 del README, en vista Compra y Venta, y anotar qué se vio.
+- 14:39 · Las pruebas `[PostgreSqlFact]` corren contra una `lacentral_test` LOCAL (mismo esquema 01 a 17, en el contenedor descartable) con `LACENTRAL_TEST_PG` solo en el comando: `CatalogoProveedorPostgreSqlTests|PostgreSqlSeguridadTests` 17/17. Uso eso para ver rojos y verdes; **los conteos que valen para los PR son los de la Arch** y quedan «falta correr» hasta que vuelva.
+- 14:39 · **Corrección:** las horas «14:45» y «15:20» de las líneas de T1 de arriba están mal (las estimé en vez de leer el reloj); todo eso pasó entre 14:30 y 14:38. Desde acá, cada hora sale de `date`. La Arch sigue `offline, last seen 1h ago`; `origin/develop` sin cambios.
+- 14:41 · **F1** (`fix/costo-al-anular-compra-posterior`): reproducido. `CA002_Anular_SiHayUnaCompraPosteriorValidaAlMismoCosto_QuedaElActualYElProveedorDeLaPosterior` (PostgreSQL, caso de uso y repositorios reales, relectura con contexto nuevo) en rojo contra la base local: `Expected: 100 / Actual: 50,00`. Falta correrla en la Arch.
+- 14:42 · **F1** arreglo: `CostoAlAnular.Decidir` no cambia el costo si `HayCompraPosterior` (solo con costo previo guardado; las líneas anteriores al 13 siguen como v1.1, con test). El repositorio lo calcula: registro no anulado de otra factura posterior por (`fecha`, `id`). Dos unitarias nuevas. `FacturasCompra|NotasCreditoCompra` contra la base LOCAL: `Con error: 0, Superado: 480, Total: 480`. Falta: Arch, suite, verificadores.
+- 14:46 · **F2** (`fix/validacion-terceros`): reproducido. `TercerosValidacionApiPostgreSqlTests` (HTTP con `WebApplicationFactory` y PostgreSQL, relectura con contexto nuevo), una o más por fila de la tabla del spec: contra la base LOCAL `Con error: 17, Superado: 0, Total: 17`, las 17 con `Actual: InternalServerError`. Pantalla: `terceros.spec.ts` «F2 · cada teléfono…» rojo, `Expected -1 to be 60` / `-1 to be 120`. Falta correr las HTTP en la Arch.
+- 14:55 · **F2** arreglo: `ValidacionTerceros` (UseCases/Comun) con los límites de la base, llamada desde alta y modificación de clientes y proveedores; condición fiscal contra la lista del CHECK en `ClienteValidaciones`; `maximo` 60/120 en teléfonos y direcciones y `maxlength` en los ítems multivaluados del formulario compartido. Fixtures que usaban datos que la base rechaza (`30111111118`, `Responsable Inscripto`, `RI`) pasados al formato real. Base LOCAL: `Cliente|Proveedor|Terceros|CicloCompleto` `Con error: 0, Superado: 328, Total: 328`; FE terceros + formulario `TOTAL: 36 SUCCESS`.
+- 14:56 · **F2:** el primer push (`ca6f87f`) salió sin el commit de ESTADO (faltaba la carpeta `prs/` en esta rama y el commit de docs falló). Contra la regla «ESTADO antes del push»; lo corrijo en el push siguiente, con ESTADO y cuerpo del PR.
+- 14:57 · **F3** (`fix/buscar-cuit-sin-guiones`): reproducido en clientes **y en proveedores** (`ProveedorRepositorio.BuscarAsync` con `porCuit` tiene el mismo `== texto`). `BusquedaPorCuitPostgreSqlTests` contra la base LOCAL: `Con error: 2, Total: 2`, `«27314159265»: 0 resultado(s)` en los dos.
+- 14:57 · **F3** arreglo: los dos repositorios arman `NN-NNNNNNNN-N` con los 11 dígitos y comparan contra eso; los datos no se tocan. Base LOCAL: `Busqueda|ClienteRepositorio|ProveedorRepositorio|ConsultarCliente|ConsultarProveedores|CicloCompleto` `Con error: 0, Superado: 48, Total: 48`.
+- 14:59 · **F4** (`fix/comparador-pedido-viejo`): reproducido. Comparador: `Expected $[0] = 50 to equal 60` y `'500.00' to contain '600'` (precios de A bajo B). Artículos (`cargarFicha`): ficha e historial quedan de LC-000007 tras abrir LC-000008. FE `TOTAL: 2 FAILED, 19 SUCCESS`.
+- 15:00 · **F4** arreglo `5dd69de`: comparador y `cargarFicha` guardan la suscripción y la cancelan al elegir otro (patrón de `compartido/listado.ts`). FE comparador + artículos `TOTAL: 41 SUCCESS`. **Suite FE completa sobre `5dd69de`: `TOTAL: 490 SUCCESS`.** Backend sin cambios: no se corre (no aplica).
+- 15:01 · **F5** (`fix/factura-compra-ficha-error`): reproducido. `factura-compra-fco06.spec.ts`: alta 2xx + ficha 500 → sigue el formulario, `Expected true to be false` en `registrando`, sin «registrada»; ficha 500 al elegir artículo → `Expected undefined to be truthy` (ningún aviso).
