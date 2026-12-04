@@ -66,6 +66,16 @@ describe('FacturaCompra · fechas abreviadas', () => {
       });
     }
 
+    for (const accion of ['registrar', 'confirmar'] as const) {
+      it(`al ${accion}, tras el rechazo se puede volver a intentar`, () => {
+        enviar(accion, mensaje);
+
+        const boton = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'))
+          .find(b => b.textContent!.includes('Ver total'))!;
+        expect(boton.disabled).toBeFalse();
+      });
+    }
+
     it('otro 400 no marca la emisión', () => {
       enviar('registrar', 'La factura tiene que tener al menos una línea de detalle.');
 

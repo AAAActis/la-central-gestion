@@ -668,6 +668,18 @@ public class RegistrarFacturaCompraUseCaseTests
         Assert.Equal((2.02m, 0m, 0m, 2.02m), Importes(resultado.Value));
     }
 
+    // #230 CA 2: la emisión futura se rechaza ya al pedir el total.
+    [Fact]
+    public void Fco06_Totales_EmisionFutura_Invalido()
+    {
+        var emision = Hoy.AddDays(1);
+
+        var resultado = Caso().CalcularTotales(Request(emision: emision, vencimiento: emision));
+
+        AssertFallo(resultado, TipoError.Invalido);
+        Assert.StartsWith("La fecha de emisión", resultado.Error);
+    }
+
     [Fact]
     public void Fco06_Totales_ConDatosInvalidos_Invalido()
     {
