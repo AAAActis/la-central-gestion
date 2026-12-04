@@ -540,6 +540,25 @@ describe('FacturaCompra · HU-FCO-06', () => {
     expect(c.registrando()).toBeFalse();
   });
 
+  // Verificador F5, ronda 1 (M3): las fichas llegan en un update aparte; tienen que verse en la tabla.
+  it('F5 · al registrar, la tabla muestra cómo quedaron los artículos según la ficha que responde la API', () => {
+    cargarFactura();
+    c.registrar();
+    servidor.expectOne('/api/facturas-compra/calculo').flush({ neto: 166.73, iva: 0, percepciones: 12.5, total: 179.23 });
+    fixture.detectChanges();
+
+    c.confirmar();
+    servidor.expectOne('/api/facturas-compra').flush({ id: 9 });
+    servidor.expectOne('/api/articulos/1').flush(ficha(1, 85.5));
+    fixture.detectChanges();
+
+    const filas = Array.from(raiz().querySelectorAll('tbody tr')).map(f => f.textContent ?? '');
+    expect(filas.length).toBe(1);
+    expect(filas[0]).toContain('A1');
+    expect(filas[0]).toContain('85,50');
+    expect(raiz().querySelector('[role="alert"]')).toBeNull();
+  });
+
   it('F5 · si la ficha del artículo elegido no se puede leer, lo dice', () => {
     c.textoArticulo = 'FIL-0712';
     c.enterArticulo();
