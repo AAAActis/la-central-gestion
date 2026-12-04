@@ -2124,3 +2124,25 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 - 03/12 · Mutación `>` a `>=` en el caso de uso: `Con error: 1, Superado: 92, Total: 93` (cae `EmisionDeHoyOAyer_Registra(dias: 0)`); restaurado 93/93.
 
 **BLOQUEADO EN:** el OK de Javi para pushear las tres ramas y abrir los PR.
+
+## 03/12/2026 · push, verificador-tdd en la rama de la fecha y PR
+
+**Instrucción recibida (verbatim):**
+> Sí, pusheá. Antes de abrir el PR de la fecha, corré el `verificador-tdd` sobre esa rama. Es una regla de negocio nueva y es el tipo de cambio donde una mutación puede sobrevivir. El `auditor-persistencia` no hace falta, porque la regla está en el caso de uso y no toca repositorios.
+> Orden sugerido de los PR contra develop:
+> 1. Front (`6579c53`).
+> 2. Fecha (`436d2ba`), con `Closes #230` si ese issue corresponde a esta regla.
+> 3. Docs al final, porque registra lo que se mergeó.
+> Las tres ramas salen de develop, así que no deberían pisarse. Si el PR de docs toca `BITACORA.md` o `ESTADO.md` después de que entren los otros, puede aparecer el conflicto de siempre en esos dos archivos. Se resuelve conservando los dos lados.
+> Sobre el informe, para tener en cuenta:
+> * MEDIO, el reloj. `DateTime.UtcNow.AddHours(-3)` funciona hoy, pero el borde de las 21 a las 24 h no se puede probar con hora fija. .NET 10 trae `TimeProvider` en la librería base, sin paquetes nuevos, así que usarlo no rompe la regla de que UseCases no dependa de nada. Se registra explícito en `Program.cs`, y en los tests se usa un reloj falso. Es un cambio chico y conviene hacerlo antes del PR. Si preferís dejarlo, anotalo como deuda en #230. La decisión es tuya.
+> * Fecha de imputación y nota de crédito. No les agregues la regla por inercia. Una imputación contable futura puede ser legítima y la fecha de la nota de crédito no está definida en ninguna HU. Conviene preguntárselo a Santi, o a Sergio vía Santi, y dejarlo en #230 como pregunta abierta.
+> * Flujo de PDF. Ya queda cubierto porque pasa por el mismo caso de uso. Si el PDF trae una fecha futura por error de lectura, el operador va a recibir el 400 al confirmar; probá que el mensaje se entienda en ese flujo.
+> * Compra de 2066 (id 16). Es de la demo. No la anules desde la pantalla, porque anular mueve stock y costo. Si te molesta para la defensa, corregí `fecha_emision` con un `UPDATE` a mano, solo sobre `lacentral_demo`; si no, dejala. Después de cualquier cambio, ejecutá la consulta de nuevo para confirmar que no queda ninguna con emisión futura.
+> * Obs. 5, las pruebas. Está bien que el primer caso (tipo vacío con habitual) no haya pasado de rojo a verde: ya funcionaba, y mostrar que falla si se rompe la propuesta cubre lo mismo. Las pruebas del caso con habitual en pantalla siguen siendo simuladas, así que el review va a pivotar sobre los tests del componente.
+> Después del push, pasame los links de los PR y los reviso en ese orden.
+
+**Plan:** 1. fetch y push del front, PR. 2. `TimeProvider` con TDD y test del flujo PDF en la rama de la fecha. 3. suite completa y `verificador-tdd`. 4. push y PR de fecha y docs. 5. pregunta abierta en #230. La compra de 2066 se deja como está.
+
+**Estado:** en curso
+- 03/12 · `git fetch`: `origin/develop` sin commits nuevos. Reloj: se pasa a `TimeProvider`.
