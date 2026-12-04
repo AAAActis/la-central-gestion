@@ -293,8 +293,9 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
             // Un registro válido de otra factura, posterior al de esta: «lo cambió otra compra».
             var hayPosterior = await _context.ArticuloHistorialCompra.AsNoTracking()
                 .Where(f => f.ArticuloId == articuloId && f.FacturaCompraId == anulacion.FacturaId)
+                // Las filas de esta factura ya quedaron anuladas arriba: !h.Anulado las excluye.
                 .AnyAsync(f => _context.ArticuloHistorialCompra.Any(h => h.ArticuloId == articuloId && !h.Anulado
-                    && h.FacturaCompraId != anulacion.FacturaId && (h.Fecha > f.Fecha || (h.Fecha == f.Fecha && h.Id > f.Id))), ct);
+                    && (h.Fecha > f.Fecha || (h.Fecha == f.Fecha && h.Id > f.Id))), ct);
             var articulo = _context.Articulo.Where(a => a.Id == articuloId);
             var actual = await articulo.AsNoTracking().Select(a => a.PrecioCosto).SingleAsync(ct);
 
