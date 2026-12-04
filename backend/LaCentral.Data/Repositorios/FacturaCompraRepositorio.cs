@@ -290,11 +290,16 @@ public class FacturaCompraRepositorio : IFacturaCompraRepositorio
                 .Where(d => d.FacturaCompraId == anulacion.FacturaId && d.ArticuloId == articuloId)
                 .Select(d => new { d.CostoPrevioGuardado, d.CostoPrevio })
                 .FirstAsync(ct);
+            // Un registro válido de otra factura, posterior al de esta: «lo cambió otra compra».
+            var hayPosterior = await _context.ArticuloHistorialCompra.AsNoTracking()
+                .Where(f => f.ArticuloId == articuloId && f.FacturaCompraId == anulacion.FacturaId)
+                .AnyAsync(f => _context.ArticuloHistorialCompra.Any(h => h.ArticuloId == articuloId && !h.Anulado
+                    && h.FacturaCompraId != anulacion.FacturaId && (h.Fecha > f.Fecha || (h.Fecha == f.Fecha && h.Id > f.Id))), ct);
             var articulo = _context.Articulo.Where(a => a.Id == articuloId);
             var actual = await articulo.AsNoTracking().Select(a => a.PrecioCosto).SingleAsync(ct);
 
             var efecto = CostoAlAnular.Decidir(new CostoDeArticuloAlAnular(
-                actual, puesto, primera.CostoPrevioGuardado, primera.CostoPrevio, anterior));
+                actual, puesto, primera.CostoPrevioGuardado, primera.CostoPrevio, anterior, hayPosterior));
             if (efecto.CambiaCosto)
                 await articulo.ExecuteUpdateAsync(s => s
                     .SetProperty(a => a.PrecioCosto, efecto.Costo)
