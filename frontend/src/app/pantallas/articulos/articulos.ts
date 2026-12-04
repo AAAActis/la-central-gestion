@@ -1,7 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { map } from 'rxjs';
+import { map, Subscription } from 'rxjs';
 import { ConfirmacionMotivo } from '../../compartido/confirmacion-motivo';
 import { Consulta, Listado } from '../../compartido/listado';
 import {
@@ -253,17 +253,22 @@ export class Articulos {
     this.cargarFicha(articulo.id);
   }
 
+  /** Ficha e historial del artículo abierto: abrir otro los cancela, así no quedan de artículos distintos. */
+  private pedidoFicha?: Subscription;
+
   private cargarFicha(id: number) {
+    this.pedidoFicha?.unsubscribe();
+    this.pedidoFicha = new Subscription();
     this.errorFicha.set(null);
     this.alicuotas.set(null);
     this.errorAlicuota.set(null);
     this.historial.set([]);
     this.errorHistorial.set(null);
-    this.api.historialCompras(id).subscribe({
+    this.pedidoFicha.add(this.api.historialCompras(id).subscribe({
       next: h => this.historial.set(h),
       error: e => this.errorHistorial.set(mensajeDeError(e)),
-    });
-    this.api.ficha(id).subscribe({
+    }));
+    this.pedidoFicha.add(this.api.ficha(id).subscribe({
       next: f => {
         this.ficha.set(f);
         this.edicion = Articulos.edicionDe(f);
@@ -277,7 +282,7 @@ export class Articulos {
         this.ficha.set(null);
         this.errorFicha.set(mensajeDeError(e));
       },
-    });
+    }));
   }
 
   nombreModalidad(m: Modalidad) {
