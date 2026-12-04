@@ -29,6 +29,8 @@ public class CrearClienteUseCase
             request.CondicionPago
         );
 
+        if (validacion.IsSuccess)
+            validacion = ValidacionTerceros.Validar(request.Cuit, request.Telefonos, request.Direcciones);
         if (!validacion.IsSuccess)
         {
             return Result<CrearClienteResponse>.Failure(validacion.Tipo, validacion.Error);

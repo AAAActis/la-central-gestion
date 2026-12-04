@@ -29,6 +29,8 @@ public class ModificarClienteUseCase
             request.Codigo, request.RazonSocial, request.Cuit, request.CondicionFiscal, request.CondicionPago);
         
         if (!validacion.IsSuccess) return validacion;
+        validacion = ValidacionTerceros.Validar(request.Cuit, request.Telefonos, request.Direcciones);
+        if (!validacion.IsSuccess) return validacion;
 
         // CRÍTICO 3: el código nuevo no puede ser el de otro cliente. El índice
         // único cliente_codigo_key lo garantiza ante dos modificaciones simultáneas.
