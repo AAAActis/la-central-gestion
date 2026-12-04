@@ -364,7 +364,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 ## PRÓXIMA SESIÓN
 
 - **04/12 · fixes de la auditoría (SPEC-FIXES-AUDITORIA-2026-12-04), noche de Lauti.** Bitácora, bloque «04/12/2026 14:30». Sin `gh` en la máquina: ramas pusheadas, PR sin abrir (cuerpos en `docs/sprint07/prs/`). La Arch estuvo offline al arrancar.
-  - **F2** `fix/validacion-terceros`: reproducido (17 HTTP en 500 y spec de pantalla) y arreglado. Arch: filtradas 328/328, suite backend 1156/1156 y FE 489/489 sobre `b548b23`. Verificadores: ver bitácora.
+  - **F2** `fix/validacion-terceros`: reproducido (17 HTTP en 500 y spec de pantalla) y arreglado. Ronda 1 NO APTO (bordes del CUIT y lista), tests `197d962`. Suite backend 1164/1164 sobre `197d962`; FE 489/489. Ronda 2: ver bitácora.
 
 - **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
 
