@@ -218,6 +218,28 @@ Juntadas al cerrar el código de la 053, la 054 y el comparador (D-S7-13). Mient
 | D-S7-24 | **Pedido de compra fuera del alcance de la tesis; queda para post-tesis (junto al Sprint 9 de devoluciones).** | Santi, 29/11/2026 | Cierra la PS-03. CA4 de la 054 reescrito sin el pedido de compra |
 | D-S7-25 | **054b · retiro y copia (script 17).** Desvincular (CA7): si el código (`proveedor_id`, `codigo`) no figura en ninguna factura de compra de ese proveedor, se borra la fila. Si figura (CA8): queda con `fecha_retiro` y `usuario_retiro_id`, no aparece en búsquedas, comparador, candidatos ni compras nuevas, y no se vuelve a vincular (PS-02; la unicidad del 16 queda). «Figura en una factura» = una línea de una factura de ese proveedor con ese artículo, en cualquier estado: la línea no guarda el código usado. CA9: `factura_compra` copia `proveedor_razon_social` y `proveedor_codigo` al registrarse (las existentes se completan desde `proveedor`), y el historial muestra la copia. | Asistente, 29/11/2026 (D-S7-13), con el OK de Santi | 054b, script 17 |
 
+## PREGUNTAS PARA SANTI · 04/12/2026 (spec de la auditoría, sección 3: no se programa sin respuesta)
+
+- **D1 · Retirar un código desde la ficha del artículo (C7-08).** Hoy borra el código aunque figure en facturas, la ficha muestra los ya retirados con botón «Retirar», y un retirado cuenta para «un código por proveedor».
+  - ¿El retiro desde la ficha sigue la misma regla que desvincular (D-S7-25: no se borra, se marca retirado), solo para ADMINISTRADOR?
+  - ¿La ficha oculta los retirados o los muestra marcados, sin botón?
+  - Si se vuelve a cargar en el mismo artículo un código que estaba retirado: ¿se reactiva el mismo o es un error?
+- **D2 · Proveedor sin CUIT (los «en negro»).** El alta lo admite, la modificación lo exige: no se les puede cambiar ni la URL. ¿La modificación acepta CUIT vacío? (Lo decide Javi; relacionado con que la app no escribe `cuit_simulado`.)
+- **D3 · Seguridad · el acceso sigue después de una baja.** Un usuario dado de baja, con clave restablecida o con otro rol sigue entrando hasta que vence el token (12 h). ¿Se acepta así, o se revalida contra la base en cada pedido (más carga) o se versiona la sesión (cambio de esquema)?
+- **D4 · Costo tomado de una factura anulada.** Costo 80; factura A a 90; factura B a 100. Se anula A (queda 100) y después B: hoy queda 90, el costo que puso A, ya anulada. ¿Corresponde 90 o 80?
+- **D5 · Redondeo.** Se redondea el costo unitario antes de multiplicar; en un PDF real de Fazio el total queda 2 centavos arriba del impreso. ¿Se redondea al final (como el impreso) o se deja así?
+- **T1 · Medición del comparador.** Con 100.000 renglones en un proveedor (base local), la consulta de un artículo tarda ~69 ms y recorre el catálogo entero del proveedor por cada código. Si en la demo da lento: ¿se agrega un índice por expresión sobre `upper(trim(codigo))` (cambio de esquema)?
+- **Bitácora · bloque «03/12/2026 00:44 · #226, #227 y #228»** sigue «en curso» aunque los tres están mergeados. ¿Lo cierra quien lo abrió?
+
+## Deuda · F6 de la auditoría del 04/12/2026 (no valían un PR esta noche)
+
+- **Nota de crédito, primeras 100 facturas:** `nota-credito-compra.ts` (`elegirProveedor`) pide 100 facturas del proveedor y las demás no se pueden elegir. Pide diseño de pantalla (buscar por número o paginar): queda para el equipo.
+- **«Último administrador activo» fuera de la transacción de la baja:** dos bajas simultáneas de los dos últimos administradores pasarían las dos. Es de la misma familia que C7-07 (falta de `FOR UPDATE`); conviene resolverlas juntas, con prueba de dos conexiones contra PostgreSQL.
+- **Roles con números mágicos (1, 2)** en Acceso y en `UsuarioRepositorio`: prolijidad, sin defecto observable.
+- **`?? 21m` literal en repositorios** en lugar de `AlicuotasIva.General`: prolijidad, sin defecto observable.
+- **`RestablecerContrasena` ignora el `bool` de `ActualizarAsync`:** no se reproduce (no hay borrado de usuarios; el `false` no es alcanzable). Si algún día se borran usuarios, devolver `NoEncontrado`.
+- **Hecho como PR:** la URL de referencia solo http/https (`fix/url-referencia-solo-http`).
+
 ## PREGUNTAS PARA SANTI · 30/11/2026
 
 - **PS-06 · 058 · las percepciones de una devolución (regla de negocio que falta).**
@@ -363,50 +385,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
-- **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
-
-- **02/12 · #216 en develop (`643ee0d`).**
-  - Quedan abiertos:
-    - #224 y #225: review de Javi.
-    - #220 y #219: aprobados. El #219 choca con develop en `compras-registradas.ts`; la resolución está en `feature/034-adapta-219`.
-    - #226, #227 y #228: APTO, esperan su base.
-
-- **03/12 · #227:** develop (`12c37d5`, con el #226) traído con merge; PDF|Fazio 165/165. Base `develop`, falta el merge.
-
-- **03/12 · #226:** develop (`f1806fb`) traído con merge; NotaCredito|Alicuota 133/133. Base `develop`, falta el merge.
-
-- **03/12 · #225:** develop (`aa646ec`) traído con merge. FE 488/488; bundle 533,59 kB contra 500. Falta el OK de Javi para pushearlo.
-
-- **03/12 · #219:** develop (`89385de`, con el #220) traído con merge; conflictos solo en docs.
-
-- **03/12 · #220:** develop (`9adc67a`) traído con merge; build sin errores y PDF/Fazio 162/162.
-- **03/12 · #219:** develop (`9adc67a`) traído con merge. FE 475/475; bundle 527,82 kB contra 500. «Totales» llega con el #225, con la resolución de `feature/194-pantallas-adapta-219`.
-
-- **02/12 · PR de Javi revisados:** #218 aprobado, #220 aprobado, #219 con cambios pedidos (íconos de `vinculacion` y `comparador`; si no, develop queda 1 FAILED).
-  - Orden de merge: #218 → #222 → #221 → #220 → #219 → #216 → #223 → #224 → #225.
-  - Adaptaciones mías después de cada merge:
-    - el 027 y la 058c, al #219;
-    - la 058b, al #220: la columna IVA de la factura A de Fazio da la alícuota de la línea (058 CA-007).
-  - #214 y #215 en develop; #217 cerrado por Santi.
-
-- **02/12 · 058, pila completa y APTO:** #223 (058a) → #224 (058b) → #225 (058c).
-  - #223: verificador ronda 3 y auditor, 978/978.
-  - #224: verificador ronda 2 y auditor, 992/992.
-  - #225: verificador ronda 3, solo frontend, 438/438 FE.
-  - Se mergean en ese orden; cada uno pasa a develop cuando entra el de abajo.
-  - Pregunta para el equipo (#224): «la factura más reciente» hoy es la última cargada (id), no la de fecha de emisión.
-
-- **02/12 · Estado de la cola:**
-  - En develop: #221 y #229. **develop compila.**
-  - Listo para mergear: **#216**.
-  - Para review de Javi: #224 y #225.
-  - #219 aprobado: los íconos están; develop + #219 da FE 468/468; bundle 523,71 kB contra 500.
-  - #220 aprobado desde antes.
-  - APTO, esperando su base:
-    - #226 (D-S7-33), sobre el #224;
-    - #227 (Fazio A), sobre el #224 + #220;
-    - #228 (alícuota al juntar), sobre el #225 + #216.
-  - Cuando entre el #219: traer develop al #216 o al #225, con la resolución ya hecha en `feature/034-adapta-219` y `feature/194-pantallas-adapta-219`.
+- **04/12 · al día (sección 4 del spec de la auditoría):** la cola del 02 y 03/12 está toda en `develop` (`b168760`): #216, #219, #220, #221, #224, #225, #226, #227, #228 y #229 mergeados. Ya no queda nada de esa cola pendiente; lo que figuraba como «falta el merge» o «esperan su base» se sacó de acá (está en el historial de git y en la bitácora).
 
 - **02/12 · Scripts en la real (`lacentral`):** el 13, el 16, el 17 y el 15 están aplicados (Santi, 02/12/2026, con backup antes). Ya no quedan scripts del Sprint 7 por aplicar en la real.
 - **02/12 · Review de Javi:**
@@ -415,8 +394,8 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
   - #224 retargeteado a develop y con develop adentro (`5eaf2d1`). #225 sigue sobre el #224 (`7fee3ce`).
   - Nit del #216: el summary de CorregirDestino, acomodado.
 
-- **02/12 · develop no compila desde el merge del #223** (`b0a570b`, entró `8a4b17f` sin el arreglo `7f85f80`). El arreglo es el **#229**: mergearlo antes que cualquier otro.
-- **02/12 · Cierre en código del Sprint 7 (en curso):**
+- **02/12 · (resuelto: #229 en develop)** develop no compila desde el merge del #223 (`b0a570b`, entró `8a4b17f` sin el arreglo `7f85f80`). El arreglo es el **#229**: mergearlo antes que cualquier otro.
+- **02/12 · Cierre en código del Sprint 7 (las ramas de abajo ya entraron como #226, #227 y #228):**
   - #216 con 054b: no junta líneas con distinto código del proveedor. Suite sobre `2844044`: backend 1039/1039, FE 450/450.
   - Ramas nuevas, sin PR todavía:
     - `feature/194-alicuota-devolucion` (D-S7-33), sobre la 058b.
