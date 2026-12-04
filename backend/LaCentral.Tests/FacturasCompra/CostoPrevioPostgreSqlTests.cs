@@ -283,5 +283,26 @@ public class CostoPrevioPostgreSqlTests
         Assert.Equal(50m, await CostoAsync(e));
     }
 
+    // Verificador F1, ronda 2 (M12): con la misma fecha, la de id MENOR (cargada antes) no es posterior.
+    [PostgreSqlFact]
+    public async Task CA002_Anular_ConLaMismaFechaDeRegistro_LaDeIdMenorNoEsPosterior()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+        var p2 = await CrearAsync(fixture, new Proveedor { Codigo = "PRV-CP7", RazonSocial = "Misma fecha, id menor", Activo = true }, p => p.Id);
+        var f2 = await RegistrarAsync(e, p2, "A-0001-00000084", e.X, 120m);
+        await using (var c = fixture.CrearContexto())
+        {
+            var fecha = new DateTime(2026, 10, 2, 13, 0, 0, DateTimeKind.Utc);
+            await c.ArticuloHistorialCompra.Where(h => h.FacturaCompraId == e.F1 || h.FacturaCompraId == f2)
+                .ExecuteUpdateAsync(s => s.SetProperty(h => h.Fecha, fecha));
+        }
+
+        await AnularAsync(e, f2);
+
+        // F1 (id menor, misma fecha) no es posterior a F2: vuelve el costo previo de F2, el que había puesto F1.
+        Assert.Equal(100m, await CostoAsync(e));
+    }
+
     private sealed record LineaCostoPrevio(decimal? CostoPrevio, bool Guardado);
 }
