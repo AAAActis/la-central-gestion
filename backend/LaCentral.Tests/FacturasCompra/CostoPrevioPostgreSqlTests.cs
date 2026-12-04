@@ -192,5 +192,96 @@ public class CostoPrevioPostgreSqlTests
         Assert.Equal(p2, articulo.UltimoProveedorId);
     }
 
+    private static async Task<int> CrearAsync<T>(PostgreSqlPruebas fixture, T entidad, Func<T, int> id) where T : class
+    {
+        await using var c = fixture.CrearContexto();
+        c.Add(entidad);
+        await c.SaveChangesAsync();
+        return id(entidad);
+    }
+
+    private static async Task<int> RegistrarAsync(Escenario e, int proveedor, string numero, int articulo, decimal precio)
+    {
+        await using var c = e.Fixture.CrearContexto();
+        var registro = await new RegistrarFacturaCompraUseCase(new FacturaCompraRepositorio(c), new ProveedorRepositorio(c),
+                new ArticuloRepositorio(c), new UnidadDeTrabajo(c), Sesion(e).Object, new CalcularPreciosArticuloUseCase(new ArticuloRepositorio(c)))
+            .EjecutarAsync(new RegistrarFacturaCompraRequest(proveedor, numero, new DateOnly(2026, 10, 2), null, 0m, 0m, 0m, 0m,
+                [new LineaFacturaCompraRequest(articulo, e.S1, 1m, precio, 0m)], TipoComprobante: "A"));
+        Assert.True(registro.IsSuccess, registro.Error);
+        return registro.Value.Id;
+    }
+
+    // Verificador F1, ronda 1 (M5): una compra posterior que ya se anuló no cuenta como «la cambió otra compra».
+    [PostgreSqlFact]
+    public async Task CA002_Anular_SiLaCompraPosteriorYaSeAnulo_VuelveAlDeAntesDeLaFactura()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+        var p2 = await CrearAsync(fixture, new Proveedor { Codigo = "PRV-CP4", RazonSocial = "Posterior anulada", Activo = true }, p => p.Id);
+        var f2 = await RegistrarAsync(e, p2, "A-0001-00000080", e.X, 100m);
+
+        await AnularAsync(e, f2);
+        await AnularAsync(e);
+
+        Assert.Equal(50m, await CostoAsync(e));
+    }
+
+    // Verificador F1, ronda 1 (M9): la compra posterior de OTRO artículo no cuenta.
+    [PostgreSqlFact]
+    public async Task CA002_Anular_SiLaCompraPosteriorEsDeOtroArticulo_VuelveAlDeAntesDeLaFactura()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+        var y = await CrearAsync(fixture, new Articulo { CodigoInterno = "CP-Y", Nombre = "Otro artículo costo previo", Activo = true, PrecioCosto = 40m }, a => a.Id);
+        await RegistrarAsync(e, e.P1, "A-0001-00000081", y, 100m);
+
+        await AnularAsync(e);
+
+        Assert.Equal(50m, await CostoAsync(e));
+    }
+
+    // Verificador F1, ronda 1 (M6, M11): con la misma fecha (sembrar_demo.cs reescribe fecha_registro y la del
+    // historial a las 10 h del día de emisión), la posterior es la de id mayor, como en «el último registro válido».
+    [PostgreSqlFact]
+    public async Task CA002_Anular_ConLaMismaFechaDeRegistro_LaPosteriorEsLaDeIdMayor()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+        var p2 = await CrearAsync(fixture, new Proveedor { Codigo = "PRV-CP5", RazonSocial = "Misma fecha", Activo = true }, p => p.Id);
+        var f2 = await RegistrarAsync(e, p2, "A-0001-00000082", e.X, 100m);
+        await using (var c = fixture.CrearContexto())
+        {
+            var fecha = new DateTime(2026, 10, 2, 13, 0, 0, DateTimeKind.Utc);
+            await c.ArticuloHistorialCompra.Where(h => h.FacturaCompraId == e.F1 || h.FacturaCompraId == f2)
+                .ExecuteUpdateAsync(s => s.SetProperty(h => h.Fecha, fecha));
+        }
+
+        await AnularAsync(e);
+
+        Assert.Equal(100m, await CostoAsync(e));
+    }
+
+    // Verificador F1, ronda 1 (M11): manda la fecha; el id solo desempata. Una compra cargada después pero con fecha
+    // de registro anterior (fechas reescritas, como hace sembrar_demo.cs) no es posterior.
+    [PostgreSqlFact]
+    public async Task CA002_Anular_SiLaOtraCompraTieneFechaAnterior_AunqueSuIdSeaMayor_NoEsPosterior()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+        var p2 = await CrearAsync(fixture, new Proveedor { Codigo = "PRV-CP6", RazonSocial = "Fecha anterior", Activo = true }, p => p.Id);
+        var f2 = await RegistrarAsync(e, p2, "A-0001-00000083", e.X, 100m);
+        await using (var c = fixture.CrearContexto())
+        {
+            await c.ArticuloHistorialCompra.Where(h => h.FacturaCompraId == e.F1)
+                .ExecuteUpdateAsync(s => s.SetProperty(h => h.Fecha, new DateTime(2026, 10, 2, 13, 0, 0, DateTimeKind.Utc)));
+            await c.ArticuloHistorialCompra.Where(h => h.FacturaCompraId == f2)
+                .ExecuteUpdateAsync(s => s.SetProperty(h => h.Fecha, new DateTime(2026, 10, 1, 13, 0, 0, DateTimeKind.Utc)));
+        }
+
+        await AnularAsync(e);
+
+        Assert.Equal(50m, await CostoAsync(e));
+    }
+
     private sealed record LineaCostoPrevio(decimal? CostoPrevio, bool Guardado);
 }
