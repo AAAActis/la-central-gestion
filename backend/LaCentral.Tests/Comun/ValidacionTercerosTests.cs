@@ -32,6 +32,8 @@ public class ValidacionTercerosTests
     [InlineData("30-12345678-99", false)]
     [InlineData("3O-12345678-9", false)]
     [InlineData("٣٠-12345678-9", false)] // dígitos árabes: \d los aceptaría, el CHECK no
+    [InlineData("X30-12345678-9", false)] // verificador F2, ronda 1: texto antes del formato
+    [InlineData("30-1234567-9", false)]   // 7 dígitos en el medio
     public void Cuit_SoloConElFormatoDeLaBase(string? cuit, bool valido)
     {
         var r = ValidacionTerceros.Validar(cuit, null, null);
@@ -55,4 +57,15 @@ public class ValidacionTercerosTests
         Assert.Contains("CUIT", ValidacionTerceros.ValidarProveedor("P", "30123456789", null, null, null).Error);
         Assert.Contains("teléfono", ValidacionTerceros.ValidarProveedor("P", null, null, [new string('1', 61)], null).Error);
     }
+
+    // Verificador F2, ronda 1: los cinco valores del CHECK cliente_condicion_fiscal_valida se aceptan.
+    [Theory]
+    [InlineData("RESPONSABLE_INSCRIPTO")]
+    [InlineData("MONOTRIBUTO")]
+    [InlineData("EXENTO")]
+    [InlineData("CONSUMIDOR_FINAL")]
+    [InlineData("NO_CATEGORIZADO")]
+    public void Cliente_CadaCondicionFiscalDelCheck_EsValida(string condicion)
+        => Assert.True(LaCentral.UseCases.Clientes.ClienteValidaciones
+            .ValidarLimites("CLI-1", "Cliente", null, condicion, "Contado").IsSuccess, condicion);
 }

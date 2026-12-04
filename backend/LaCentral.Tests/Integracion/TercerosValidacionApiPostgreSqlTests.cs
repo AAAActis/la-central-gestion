@@ -163,6 +163,22 @@ public class TercerosValidacionApiPostgreSqlTests : IClassFixture<WebApplication
         Assert.False(await lectura.Proveedor.AnyAsync(p => p.Cuit == sinGuiones));
     }
 
+    // Verificador F2, ronda 1: en .NET «$» acepta un salto de línea final y el CHECK no, pero el caso no llega a la base:
+    // el alta lo corta el DTO y la modificación el largo de ClienteValidaciones (14 > 13); proveedor recorta el CUIT.
+    [PostgreSqlFact]
+    public async Task ModificarCliente_ConCuitYSaltoDeLineaFinal_Es400YNoCambia()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        using var http = Http(fixture, await fixture.CrearUsuarioAsync());
+        var id = await AltaClienteAsync(http, fixture);
+
+        var respuesta = await http.PutAsJsonAsync($"/api/clientes/{id}", ClienteBody(cuit: CuitValido + "\n"));
+
+        await Afirmar400Async(respuesta, "CUIT");
+        await using var lectura = fixture.CrearContexto();
+        Assert.Null((await lectura.Cliente.AsNoTracking().SingleAsync(c => c.Id == id)).CuitCuil);
+    }
+
     // ── Fila 4 · condición fiscal fuera de la lista (CHECK cliente_condicion_fiscal_valida, solo por API) ─
 
     [Theory]
