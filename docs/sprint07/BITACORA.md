@@ -2144,5 +2144,9 @@ El spec está sin versionar en el checkout principal (no en esta rama).
 
 **Plan:** 1. fetch y push del front, PR. 2. `TimeProvider` con TDD y test del flujo PDF en la rama de la fecha. 3. suite completa y `verificador-tdd`. 4. push y PR de fecha y docs. 5. pregunta abierta en #230. La compra de 2066 se deja como está.
 
-**Estado:** en curso
+**Estado:** terminada
 - 03/12 · `git fetch`: `origin/develop` sin commits nuevos. Reloj: se pasa a `TimeProvider`.
+- 03/12 · Front pusheado: PR #231 (`6579c53`).
+- 03/12 · Rama de la fecha: `TimeProvider` (`6d404ce` en rojo, 4 de 96; `7256528`, 96/96), test del flujo PDF (`5532668`). Suite 1132/1132. `verificador-tdd` ronda 1: NO APTO, dos mutaciones vivas (botón sin rehabilitar tras el 400; guarda fuera del cálculo del total). `268e7eb`, solo tests: suite `Con error: 0, Superado: 1133, Total: 1133`, FE 495/495. Ronda 2: APTO. Corrido sobre un clon local aislado (R1 aborta con el worktree de la sesión). PR #232, `Closes #230`.
+- 03/12 · #230: comentadas las preguntas abiertas (imputación y nota de crédito). La compra de 2066 de `lacentral_demo` se deja como está.
+- 03/12 · PR de docs: este. Queda abierto: review y merge de #231, #232 y este, en ese orden.
