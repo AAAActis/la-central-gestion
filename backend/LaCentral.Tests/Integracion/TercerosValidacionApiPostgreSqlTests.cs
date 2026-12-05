@@ -215,6 +215,27 @@ public class TercerosValidacionApiPostgreSqlTests : IClassFixture<WebApplication
         Assert.Null((await relectura.Cliente.AsNoTracking().SingleAsync(c => c.Id == id)).CuitCuil);
     }
 
+    // Verificador F2, ronda 3 (C5, M5): un CUIT válido llega tal cual a cuit_cuil en el alta y en la modificación.
+    [PostgreSqlFact]
+    public async Task Cliente_ConCuitValido_LoGuardaEnElAltaYEnLaModificacion()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        using var http = Http(fixture, await fixture.CrearUsuarioAsync());
+
+        Assert.Equal(HttpStatusCode.OK, (await http.PostAsJsonAsync("/api/clientes", ClienteBody(cuit: CuitValido))).StatusCode);
+        int id;
+        await using (var lectura = fixture.CrearContexto())
+        {
+            var fila = await lectura.Cliente.AsNoTracking().SingleAsync(c => c.Codigo == "CLI-F2");
+            Assert.Equal(CuitValido, fila.CuitCuil);
+            id = fila.Id;
+        }
+
+        Assert.Equal(HttpStatusCode.NoContent, (await http.PutAsJsonAsync($"/api/clientes/{id}", ClienteBody(cuit: "27-31415926-5"))).StatusCode);
+        await using var relectura = fixture.CrearContexto();
+        Assert.Equal("27-31415926-5", (await relectura.Cliente.AsNoTracking().SingleAsync(c => c.Id == id)).CuitCuil);
+    }
+
     // ── Fila 4 · condición fiscal fuera de la lista (CHECK cliente_condicion_fiscal_valida, solo por API) ─
 
     [Theory]
