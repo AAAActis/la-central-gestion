@@ -81,7 +81,7 @@ function obligatorio(control: AbstractControl): ValidationErrors | null {
             <legend>{{ c.etiqueta }}</legend>
             @for (item of lista(c).controls; track item; let i = $index) {
               <div class="campo-item">
-                <input [id]="id(c) + '-' + i" [type]="c.tipo ?? 'text'" [formControl]="item"
+                <input [id]="id(c) + '-' + i" [type]="c.tipo ?? 'text'" [formControl]="item" [attr.maxlength]="c.maximo ?? null"
                        [attr.aria-label]="c.etiqueta + ' ' + (i + 1)"
                        [attr.aria-invalid]="error(c) ? 'true' : null" [attr.aria-describedby]="descriptores(c)" />
                 <button type="button" class="chico" (click)="lista(c).removeAt(i)"
