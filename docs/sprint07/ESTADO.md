@@ -364,7 +364,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 ## PRÓXIMA SESIÓN
 
 - **04/12 · fixes de la auditoría (SPEC-FIXES-AUDITORIA-2026-12-04), noche de Lauti.** Bitácora, bloque «04/12/2026 14:30». Sin `gh` en la máquina: ramas pusheadas, PR sin abrir (cuerpos en `docs/sprint07/prs/`). La Arch estuvo offline al arrancar.
-  - **F3** `fix/buscar-cuit-sin-guiones`: reproducido en clientes y en proveedores, arreglado en los dos. Verde contra un PostgreSQL local; **borrador** hasta correr filtradas y suite en la Arch y pasar verificadores.
+  - **F3** `fix/buscar-cuit-sin-guiones`: reproducido en clientes y en proveedores, arreglado en los dos. Arch: filtradas 48/48. **Borrador:** la suite completa no se pudo cerrar (la Arch dio 3, 8 y 10 timeouts de lectura en tres corridas, todos en clases ajenas, que pasan filtradas). Falta suite y verificadores.
 
 - **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
 
