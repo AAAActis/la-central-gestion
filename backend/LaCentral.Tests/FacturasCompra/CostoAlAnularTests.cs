@@ -62,4 +62,21 @@ public class CostoAlAnularTests
         var efecto = CostoAlAnular.Decidir(new(130m, 100m, false, null, AnteriorValido: null));
         Assert.Equal(new EfectoEnArticulo(false, 130m, null), efecto);
     }
+
+    [Fact]
+    public void CA002_SiLoCambioUnaCompraPosteriorAlMismoValor_QuedaElActual()
+    {
+        // Auditoría 04/12 F1: el costo coincide con el que puso la factura, pero lo puso otra compra posterior.
+        var efecto = CostoAlAnular.Decidir(new(CostoActual: 100m, CostoPuestoPorLaFactura: 100m,
+            CostoPrevioGuardado: true, CostoPrevio: 90m, AnteriorValido: Anterior, HayCompraPosterior: true));
+        Assert.Equal(new EfectoEnArticulo(false, 100m, 3), efecto);
+    }
+
+    [Fact]
+    public void LineaAnteriorAl13_ConCompraPosterior_SigueComoV11()
+    {
+        // El último registro válido ya es el de la compra posterior.
+        var efecto = CostoAlAnular.Decidir(new(130m, 100m, false, null, Anterior, HayCompraPosterior: true));
+        Assert.Equal(new EfectoEnArticulo(true, 80m, 3), efecto);
+    }
 }

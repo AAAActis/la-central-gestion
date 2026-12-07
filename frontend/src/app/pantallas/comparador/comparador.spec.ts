@@ -167,4 +167,33 @@ describe('Comparador · HU-UI-12 (050)', () => {
     expect(raiz().querySelector('[role="status"]')!.textContent).toContain('no tiene filas de catálogo vinculadas');
     expect(raiz().querySelector('tr.proveedor')).toBeNull();
   });
+
+  // Auditoría 04/12 F4: se elige A y enseguida B, y la respuesta de A llega última. Lo que queda es B.
+  it('F4 · si se elige otro artículo antes de que responda el primero, quedan los precios del último elegido', () => {
+    fixture.componentInstance.texto = 'bomba';
+    raiz().querySelector<HTMLFormElement>('form.filtros')!.dispatchEvent(new Event('submit'));
+    servidor.expectOne(r => r.url === '/api/articulos').flush({
+      articulos: [{ id: 5, codigoInterno: 'ART-5', nombre: 'Bomba de agua', activo: true, codigosProveedor: [] },
+        { id: 6, codigoInterno: 'ART-6', nombre: 'Bomba de nafta', activo: true, codigosProveedor: [] }],
+      total: 2, pagina: 1, tamanoPagina: 20, conflictos: [],
+    });
+    fixture.detectChanges();
+    const [a, b] = Array.from(raiz().querySelectorAll<HTMLButtonElement>('button.opcion'));
+    a.click();
+    const comparadorA = servidor.expectOne('/api/articulos/5/comparador');
+    const fichaA = servidor.expectOne('/api/articulos/5');
+    b.click();
+
+    servidor.expectOne('/api/articulos/6/comparador').flush({ articuloId: 6, filas: [fila(60)], existenciaPorProveedor: [], mensaje: null });
+    servidor.expectOne('/api/articulos/6').flush({ ...ficha(600), id: 6, nombre: 'Bomba de nafta' });
+    // La respuesta vieja llega tarde (si el pedido sigue vivo).
+    if (!comparadorA.cancelled) comparadorA.flush({ articuloId: 5, filas: [fila(50)], existenciaPorProveedor: [], mensaje: null });
+    if (!fichaA.cancelled) fichaA.flush(ficha(500));
+    fixture.detectChanges();
+
+    expect(proveedores()).toEqual([60]);
+    raiz().querySelector<HTMLButtonElement>('button.vista-venta')!.click();
+    fixture.detectChanges();
+    expect(raiz().querySelector('.precio-estimado')!.textContent).toContain('600');
+  });
 });

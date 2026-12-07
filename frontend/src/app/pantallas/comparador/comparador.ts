@@ -1,7 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { forkJoin, Subscription } from 'rxjs';
 import {
   ApiLaCentral, ArticuloResultado, Comparador as DatosComparador, FichaArticulo, FilaComparador, mensajeDeError,
 } from '../../nucleo/api';
@@ -145,11 +145,15 @@ export class Comparador {
     });
   }
 
+  /** El pedido del artículo elegido: elegir otro lo cancela, así una respuesta vieja no pisa la nueva. */
+  private pedido?: Subscription;
+
   elegir(a: ArticuloResultado) {
     this.elegido.set(a);
     this.datos.set(null);
     this.error.set(null);
-    forkJoin({ comparador: this.api.comparador(a.id), ficha: this.api.ficha(a.id) }).subscribe({
+    this.pedido?.unsubscribe();
+    this.pedido = forkJoin({ comparador: this.api.comparador(a.id), ficha: this.api.ficha(a.id) }).subscribe({
       next: r => { this.datos.set(r.comparador); this.ficha.set(r.ficha); },
       error: e => this.error.set(mensajeDeError(e)),
     });

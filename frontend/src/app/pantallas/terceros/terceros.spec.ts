@@ -121,6 +121,18 @@ describe('Clientes (045)', () => {
     expect(h.raiz().querySelector('[role="status"]')?.textContent).toContain('CLI-002');
   });
 
+  // Auditoría 04/12 F2: un teléfono de más de 60 o una dirección de más de 120 la base los rechaza (22001).
+  it('F2 · cada teléfono admite hasta 60 caracteres y cada dirección hasta 120, como la base', () => {
+    h.boton('Nuevo cliente').click();
+    h.fixture.detectChanges();
+    h.boton('Agregar a Teléfonos').click();
+    h.boton('Agregar a Direcciones').click();
+    h.fixture.detectChanges();
+
+    expect(h.raiz().querySelector<HTMLInputElement>('input[aria-label="Teléfonos 1"]')!.maxLength).toBe(60);
+    expect(h.raiz().querySelector<HTMLInputElement>('input[aria-label="Direcciones 1"]')!.maxLength).toBe(120);
+  });
+
   it('CA-004 · si la API rechaza el alta (CUIT repetido), muestra su mensaje y no cierra el formulario', () => {
     h.boton('Nuevo cliente').click();
     h.fixture.detectChanges();

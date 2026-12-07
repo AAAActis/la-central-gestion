@@ -386,6 +386,56 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 ## PRÓXIMA SESIÓN
 
 - **04/12 · al día (sección 4 del spec de la auditoría):** la cola del 02 y 03/12 está toda en `develop` (`b168760`): #216, #219, #220, #221, #224, #225, #226, #227, #228 y #229 mergeados. Ya no queda nada de esa cola pendiente; lo que figuraba como «falta el merge» o «esperan su base» se sacó de acá (está en el historial de git y en la bitácora).
+- **04/12 · fixes de la auditoría (SPEC-FIXES-AUDITORIA-2026-12-04), noche de Lauti.** Bitácora, bloque «04/12/2026 14:30». Sin `gh` en la máquina: ramas pusheadas, PR sin abrir (cuerpos en `docs/sprint07/prs/`).
+  - **F5** `fix/factura-compra-ficha-error`: reproducido y arreglado. Suite FE 491/491 sobre `b0c24f6`. Solo frontend: sin auditor. Verificador ronda 1 NO APTO (M3), arreglado con un test; **ronda 2 APTO**. Listo para review. Deuda que encontró el verificador (no es de este PR): en `elegirArticulo()`, las guardas `linea.articulo.id === articulo.id` y `p?.alicuotaIva == null` no tienen test que las discrimine.
+  - **F4** `fix/comparador-pedido-viejo`: reproducido y arreglado (comparador y ficha de artículos). Suite FE 490/490 sobre `5dd69de`. Solo frontend: sin auditor. **Verificador APTO** (ronda 1, 8/8 mutaciones muertas). Listo para review.
+  - **F2** `fix/validacion-terceros`: reproducido (17 HTTP en 500 y spec de pantalla) y arreglado. Ronda 1 NO APTO (bordes del CUIT y lista), tests `197d962`. Suite backend 1164/1164 sobre `197d962`; FE 489/489. **Ronda 2 APTO.** Auditor NO APTO (CUIT de cliente en blanco → 500): rojo `4de528b`, arreglo `07ac52d`. Verificador sobre el arreglo NO APTO (CUIT válido sin test): test `1596ffa`. Suite 1167/1167 sobre `1596ffa` (3 hilos: el rol de tests choca con su límite de 10 conexiones con 5). **Verificador APTO, auditor APTO (ronda 2). Listo para review.** Deuda menor: el regex del CUIT usa `$` (acepta un salto de línea final que hoy cortan otras guardas); `z` lo cerraría en origen.
+  - **F1** `fix/costo-al-anular-compra-posterior`: reproducido y arreglado (rojo `011e3b1`, arreglo `236e890`). Ronda 1 del verificador NO APTO (M5, M9, M6, M11), arreglada con tests (`3fb4762`) y M10 borrada (`5517507`). Ronda 2 NO APTO (M12), test `c8fc3f0`. Suite en la Arch 1132/1132 sobre `c8fc3f0`. **Ronda 3 APTO; auditor APTO. Listo para review.**
+
+- **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
+
+- **02/12 · #216 en develop (`643ee0d`).**
+  - Quedan abiertos:
+    - #224 y #225: review de Javi.
+    - #220 y #219: aprobados. El #219 choca con develop en `compras-registradas.ts`; la resolución está en `feature/034-adapta-219`.
+    - #226, #227 y #228: APTO, esperan su base.
+
+- **03/12 · #227:** develop (`12c37d5`, con el #226) traído con merge; PDF|Fazio 165/165. Base `develop`, falta el merge.
+
+- **03/12 · #226:** develop (`f1806fb`) traído con merge; NotaCredito|Alicuota 133/133. Base `develop`, falta el merge.
+
+- **03/12 · #225:** develop (`aa646ec`) traído con merge. FE 488/488; bundle 533,59 kB contra 500. Falta el OK de Javi para pushearlo.
+
+- **03/12 · #219:** develop (`89385de`, con el #220) traído con merge; conflictos solo en docs.
+
+- **03/12 · #220:** develop (`9adc67a`) traído con merge; build sin errores y PDF/Fazio 162/162.
+- **03/12 · #219:** develop (`9adc67a`) traído con merge. FE 475/475; bundle 527,82 kB contra 500. «Totales» llega con el #225, con la resolución de `feature/194-pantallas-adapta-219`.
+
+- **02/12 · PR de Javi revisados:** #218 aprobado, #220 aprobado, #219 con cambios pedidos (íconos de `vinculacion` y `comparador`; si no, develop queda 1 FAILED).
+  - Orden de merge: #218 → #222 → #221 → #220 → #219 → #216 → #223 → #224 → #225.
+  - Adaptaciones mías después de cada merge:
+    - el 027 y la 058c, al #219;
+    - la 058b, al #220: la columna IVA de la factura A de Fazio da la alícuota de la línea (058 CA-007).
+  - #214 y #215 en develop; #217 cerrado por Santi.
+
+- **02/12 · 058, pila completa y APTO:** #223 (058a) → #224 (058b) → #225 (058c).
+  - #223: verificador ronda 3 y auditor, 978/978.
+  - #224: verificador ronda 2 y auditor, 992/992.
+  - #225: verificador ronda 3, solo frontend, 438/438 FE.
+  - Se mergean en ese orden; cada uno pasa a develop cuando entra el de abajo.
+  - Pregunta para el equipo (#224): «la factura más reciente» hoy es la última cargada (id), no la de fecha de emisión.
+
+- **02/12 · Estado de la cola:**
+  - En develop: #221 y #229. **develop compila.**
+  - Listo para mergear: **#216**.
+  - Para review de Javi: #224 y #225.
+  - #219 aprobado: los íconos están; develop + #219 da FE 468/468; bundle 523,71 kB contra 500.
+  - #220 aprobado desde antes.
+  - APTO, esperando su base:
+    - #226 (D-S7-33), sobre el #224;
+    - #227 (Fazio A), sobre el #224 + #220;
+    - #228 (alícuota al juntar), sobre el #225 + #216.
+  - Cuando entre el #219: traer develop al #216 o al #225, con la resolución ya hecha en `feature/034-adapta-219` y `feature/194-pantallas-adapta-219`.
 
 - **02/12 · Scripts en la real (`lacentral`):** el 13, el 16, el 17 y el 15 están aplicados (Santi, 02/12/2026, con backup antes). Ya no quedan scripts del Sprint 7 por aplicar en la real.
 - **02/12 · Review de Javi:**

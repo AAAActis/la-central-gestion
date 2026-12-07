@@ -139,7 +139,7 @@ public class CicloCompletoIntegracionTests : IClassFixture<WebApplicationFactory
             Codigo = codigoClientePrueba,
             RazonSocial = "Cliente Integracion SA",
             Cuit = (string?)null,
-            CondicionFiscal = "Responsable Inscripto",
+            CondicionFiscal = "RESPONSABLE_INSCRIPTO",
             CondicionPago = "Contado",
             Telefonos = new List<string> { "3510000000" },
             Direcciones = new List<string> { "Bv. San Juan 500" }
@@ -165,7 +165,7 @@ public class CicloCompletoIntegracionTests : IClassFixture<WebApplicationFactory
             Codigo = codigoClientePrueba,
             RazonSocial = "Cliente Integracion SA Modificado",
             Cuit = (string?)null,
-            CondicionFiscal = "Responsable Inscripto",
+            CondicionFiscal = "RESPONSABLE_INSCRIPTO",
             CondicionPago = "Contado",
             Telefonos = new List<string> { "3510000000", "3511111111" },
             Direcciones = new List<string> { "Bv. San Juan 500" }
