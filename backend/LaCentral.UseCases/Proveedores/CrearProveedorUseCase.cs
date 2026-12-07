@@ -22,6 +22,13 @@ public class CrearProveedorUseCase
             return Result<CrearProveedorResponse>.Failure(TipoError.Invalido, "Código y Razón Social son obligatorios.");
         }
 
+        var validacion = ValidacionTerceros.ValidarProveedor(request.RazonSocial.Trim(), request.Cuit?.Trim(),
+            request.UrlReferencia?.Trim(), request.Telefonos, request.Direcciones);
+        if (!validacion.IsSuccess)
+        {
+            return Result<CrearProveedorResponse>.Failure(validacion.Tipo, validacion.Error);
+        }
+
         if (!string.IsNullOrWhiteSpace(request.UrlReferencia) && !Uri.TryCreate(request.UrlReferencia, UriKind.Absolute, out _))
         {
             return Result<CrearProveedorResponse>.Failure(TipoError.Invalido, "La URL de referencia no tiene un formato válido. Debe incluir http:// o https://");

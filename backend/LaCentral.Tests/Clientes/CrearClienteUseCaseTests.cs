@@ -24,8 +24,8 @@ public class CrearClienteUseCaseTests
     private CrearClienteRequest CrearRequestValido() => new CrearClienteRequest(
         "CLI-001", 
         "La Central S.A.", 
-        "30111111118", 
-        "Responsable Inscripto", 
+        "30-11111111-8", 
+        "RESPONSABLE_INSCRIPTO", 
         "Contado",
         new List<string> { "3511234567" }, 
         new List<string> { "Av. Colón 123" }
