@@ -34,8 +34,9 @@ const CUIT: CampoFormulario = {
   nombre: 'cuit', etiqueta: 'CUIT', maximo: 13, patron: '\\d{2}-\\d{8}-\\d', mensajeFormato: 'El CUIT va como 30-12345678-9.',
 };
 const CONTACTO: CampoFormulario[] = [
-  { nombre: 'telefonos', etiqueta: 'Teléfonos', multivaluado: true, tipo: 'tel' },
-  { nombre: 'direcciones', etiqueta: 'Direcciones', multivaluado: true },
+  // Por ítem: los de cliente_telefono.numero y *_direccion.calle.
+  { nombre: 'telefonos', etiqueta: 'Teléfonos', multivaluado: true, tipo: 'tel', maximo: 60 },
+  { nombre: 'direcciones', etiqueta: 'Direcciones', multivaluado: true, maximo: 120 },
 ];
 
 const CLIENTES: ConfigTerceros = (() => {

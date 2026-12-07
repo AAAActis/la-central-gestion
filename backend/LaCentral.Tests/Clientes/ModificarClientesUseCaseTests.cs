@@ -15,7 +15,7 @@ public class ModificarClienteUseCaseTests
     private ModificarClienteUseCase CrearCasoDeUso() => new(_repoMock.Object);
 
     private ModificarClienteRequest CrearRequestValido() => new(
-        "CLI-001", "Cliente Editado", "30-12345678-9", "RI", "Contado", null, null);
+        "CLI-001", "Cliente Editado", "30-12345678-9", "RESPONSABLE_INSCRIPTO", "Contado", null, null);
 
     private Cliente CrearClienteBdActivo() => new()
     {
