@@ -363,6 +363,9 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **04/12 · fixes de la auditoría (SPEC-FIXES-AUDITORIA-2026-12-04), noche de Lauti.** Bitácora, bloque «04/12/2026 14:30». PR abiertos contra `develop` el 04/12: T1 #234, F1 #235, F2 #236, F3 #237, F4 #238, F5 #239, F6·URL #240, docs #241. La Arch estuvo offline al arrancar.
+  - **F1** `fix/costo-al-anular-compra-posterior`: reproducido y arreglado (rojo `011e3b1`, arreglo `236e890`). Ronda 1 del verificador NO APTO (M5, M9, M6, M11), arreglada con tests (`3fb4762`) y M10 borrada (`5517507`). Ronda 2 NO APTO (M12), test `c8fc3f0`. Suite en la Arch 1132/1132 sobre `c8fc3f0`. **Ronda 3 APTO; auditor APTO. Listo para review.**
+
 - **03/12 · Observaciones del cierre, en review:** #231 (front, obs. 1 a 5, FE 492/492) → #232 (obs. 6, `Closes #230`: emisión posterior a hoy rechazada; backend 1133/1133, FE 495/495, `verificador-tdd` APTO en ronda 2) → el PR de docs. Se mergean en ese orden; si chocan `BITACORA.md` o `ESTADO.md`, se conservan los dos lados.
   - Preguntas abiertas en #230 (para Santi): la misma regla en fecha de imputación y nota de crédito. La compra de `lacentral_demo` con emisión 2066 (id 16) se deja.
 
