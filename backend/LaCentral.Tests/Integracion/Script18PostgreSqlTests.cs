@@ -47,6 +47,17 @@ public class Script18PostgreSqlTests
         return await comando.ExecuteScalarAsync();
     }
 
+    /// <summary>
+    /// El esquema aislado se clona de public, que ya tiene el 18 (si no, el modelo no valida). Para correr los ALTER de
+    /// verdad, primero se saca lo que agrega el 18, solo en el esquema aislado.
+    /// </summary>
+    private static async Task<List<string>> AplicarDesdeCeroAsync(PostgreSqlPruebas fixture)
+    {
+        await EscalarAsync(fixture,
+            "ALTER TABLE proveedor_articulo DROP CONSTRAINT IF EXISTS proveedor_articulo_url_producto_http, DROP COLUMN IF EXISTS url_producto");
+        return await AplicarAsync(fixture);
+    }
+
     /// <summary>Un proveedor y su corrida abierta. Los Ids los genera la base.</summary>
     private static async Task<(int Proveedor, int Corrida)> SembrarAsync(PostgreSqlPruebas fixture)
     {
@@ -70,18 +81,45 @@ public class Script18PostgreSqlTests
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
 
-        var primera = await AplicarAsync(fixture);
+        var primera = await AplicarDesdeCeroAsync(fixture);
         var segunda = await AplicarAsync(fixture);
 
-        Assert.Contains("18: TODO OK.", primera);
-        Assert.Equal(["there is no transaction in progress", "18: TODO OK."], segunda);
+        Assert.Equal(["18: proveedor_articulo.url_producto agregada.", "18: CHECK proveedor_articulo_url_producto_http agregado.", "18: TODO OK."],
+            primera.Where(a => a.StartsWith("18: ")));
+        Assert.Equal(["18: TODO OK."], segunda.Where(a => a.StartsWith("18: ")));
+        Assert.Equal("character varying(1000)", await EscalarAsync(fixture,
+            "SELECT format_type(atttypid, atttypmod) FROM pg_attribute WHERE attrelid = 'proveedor_articulo'::regclass AND attname = 'url_producto' AND NOT attnotnull"));
+    }
+
+    [PostgreSqlFact]
+    public async Task SinElScript12_SeCorta_SinTocarNada()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        await EscalarAsync(fixture, "DROP TABLE proveedor_articulo CASCADE");
+
+        var pg = await Assert.ThrowsAsync<PostgresException>(() => AplicarAsync(fixture));
+
+        Assert.Equal("18: falta proveedor_articulo (script 12). Aplicá el 12 primero.", pg.MessageText);
+    }
+
+    [PostgreSqlFact]
+    public async Task UnCheckConElMismoNombrePeroOtraRegla_NoPasaLaVerificacion()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        await EscalarAsync(fixture,
+            "ALTER TABLE proveedor_articulo DROP CONSTRAINT IF EXISTS proveedor_articulo_url_producto_http, " +
+            "ADD CONSTRAINT proveedor_articulo_url_producto_http CHECK (true)");
+
+        var pg = await Assert.ThrowsAsync<PostgresException>(() => AplicarAsync(fixture));
+
+        Assert.Equal("18: falta el CHECK proveedor_articulo_url_producto_http.", pg.MessageText);
     }
 
     [PostgreSqlFact]
     public async Task UrlHttpHttpsONula_Entra_YSeReleeTalCual()
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
-        await AplicarAsync(fixture);
+        await AplicarDesdeCeroAsync(fixture);
         var s = await SembrarAsync(fixture);
 
         Assert.Equal("http://expoyer.example/p/1", await InsertarAsync(fixture, s, "C-1", "http://expoyer.example/p/1"));
@@ -96,7 +134,7 @@ public class Script18PostgreSqlTests
     public async Task UrlQueNoEsHttpNiHttps_LaRechazaLaBase(string url)
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
-        await AplicarAsync(fixture);
+        await AplicarDesdeCeroAsync(fixture);
         var s = await SembrarAsync(fixture);
 
         var pg = await Assert.ThrowsAsync<PostgresException>(() => InsertarAsync(fixture, s, "C-1", url));

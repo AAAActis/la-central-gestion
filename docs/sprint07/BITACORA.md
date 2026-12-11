@@ -2279,3 +2279,4 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 - Paso 5a: spec CA-004 (034 v1.1) en rojo: 1 FAILED de 510; espera la ficha y llega `https://sur.example/` (y `null` para Norte).
 - Paso 5b: «Abrir sitio» usa `urlProducto || urlReferencia`. Spec del comparador 14/14.
 - Paso 6: proforma 034 v1.1 (CA-004 y fila de control de cambios), README del rescaffold (fila del 18), ESTADO (D-S7-34 y lo que falta). El contrato `$20` ya estaba en el paso 2b.
+- /code-review (medium) sobre `c93cd489..08d1ab4f`: 2 importantes y 4 menores. Arreglo 1: `UrlProducto` obligatorio en `FilaCatalogoVinculada` (sin default, junto a `UrlReferencia`). Rojo: `Script18` sin CHECK verificado por regla (1) y b) con saltos de línea / espacio interno (1); `Script18` ahora corre los ALTER desde cero y prueba la guarda del 12.
