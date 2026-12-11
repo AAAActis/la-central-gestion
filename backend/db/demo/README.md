@@ -76,6 +76,61 @@ Después del anterior, `marcar_en_negro_demo.sql` pone `cuit_simulado = true` **
 nunca por razón social. No marca a ETMAN ni a Expoyer, y no desmarca nada.
 Solo `lacentral_demo` (tiene guarda), idempotente; lo aplica Javi o Santi.
 
+## 5 · Datos del comparador (T1 del spec de la auditoría del 04/12/2026)
+
+`sembrar_comparador_demo.sql` carga filas de catálogo **inventadas** para `DEMO-01` a `DEMO-05`, así el
+comparador tiene qué mostrar para los artículos de `sembrar_demo.cs` (sus códigos `AC-…`, `RM…`, etc.
+no están en ningún catálogo real). Lo aplica Javi o Santi con el rol dueño. **Nunca** en `lacentral`
+ni en `lacentral_test`: tiene guarda.
+
+**Antes de aplicarlo:**
+
+- La demo tiene que tener los scripts 12, 15, 16 y 17 y `sembrar_demo.cs` corrido.
+- El rol con el que corre la app necesita leer el catálogo; sin eso el comparador da 500 (42501) y
+  estos datos no cambian nada. GRANT mínimo, solo en `lacentral_demo`:
+  `GRANT SELECT ON proveedor_articulo, scrape_corrida TO <rol de la app>;`
+
+**Qué hace:**
+
+- Solo `DEMO-01` a `DEMO-05`. No toca los proveedores que scrapea n8n (Expoyer, Autocor, Fazio,
+  ETMAN): su próximo cierre de corrida marcaría vencidas las filas mockeadas.
+- Una corrida `SUCCESS` por proveedor, con su `proveedor_articulo_historial` (`cantidad_items` =
+  filas del historial), y una fila de catálogo por cada código vigente, copiado tal cual de
+  `articulo_codigo_alternativo`. **Excluye** el «Sensor de oxígeno (sonda lambda)», LC-000017 y
+  cualquier artículo que ya tenga vinculada una fila de un catálogo real.
+- Sin ids ni códigos a mano: proveedores por `codigo`, artículos por `nombre`; corta si falta uno.
+  Los dos códigos extra (el segundo del habitáculo en DEMO-04 y el retirado de las pastillas en
+  DEMO-02) se derivan del sembrado, con sufijo `-2` y `-R`.
+- Precios a partir de `articulo.precio_costo` (10.000 si es NULL), con un factor por proveedor;
+  `precio_lista` = neto sin descuentos × 1,40. Nombres y marcas con «(demo)».
+- `url_referencia` `https://example.com/demo-0x` en DEMO-01 a 04, solo si está NULL. DEMO-05 sin URL.
+- Una transacción, idempotente: la segunda corrida no inserta ni cambia nada (las corridas se
+  reconocen por `ejecucion_n8n` = `demo-comparador…`).
+
+| Artículo | Armado | Qué se tiene que ver |
+|---|---|---|
+| Filtro de combustible diésel en línea | DEMO-02 a 05, netos distintos, `HAY`, `NO_HAY`, `A_CONFIRMAR` y NULL | orden por neto, diferencia, «Último comprado» (030 CA-002, 032) |
+| Filtro de aire panel rectangular | DEMO-05 con `precio_neto` NULL | al final, «No informa precio bonificado» (032 CA-004) |
+| Bujía de encendido níquel (juego x4) | DEMO-02 vencida y la más barata | no aparece (D-S7-10) |
+| Filtro de habitáculo con carbón activado | dos códigos en DEMO-04, otra marca, stock 4 y 7 | dos filas del mismo proveedor; stock del proveedor 7, no 11 (054 CA4) |
+| Pastillas de freno delanteras | código `-R` de DEMO-02 retirado por `admin.demo`, fila a mitad de precio | no aparece (D-S7-25) |
+| Sensor de oxígeno (sonda lambda) | sin filas | «Sin proveedores» (030 CA-004) |
+| Todas las de DEMO-03 | corrida `FAILED` posterior a la `SUCCESS` | «Falló la última consulta: precio del dd/mm/aaaa» (050 CA-003) |
+| Todas las de DEMO-04 | corrida `RUNNING` posterior a la `SUCCESS` | sin aviso de falla (050 CA-003) |
+| DEMO-01 a 04 / DEMO-05 | con URL / sin URL | «Abrir sitio» en unas sí y en otras no (034) |
+
+La verificación final corta con excepción si algún caso no quedó así, o si LC-000017 o el sensor
+quedan con filas de DEMO-0x; si el último proveedor del combustible no es DEMO-02 a 05 solo avisa
+(depende de las compras de la demo). Al final lista artículo, código interno y caso.
+
+Probado el 04/12/2026 en un PostgreSQL 18 local descartable (esquema de `base_completa.sql` + 01 a
+17, siembra que imita `sembrar_demo.cs`): dos corridas, la segunda sin diferencias; las guardas de
+base equivocada y de sensor vinculado cortan. **Falta** aplicarlo en la demo, recorrer la tabla en
+el navegador (vistas Compra y Venta) y medir con `EXPLAIN (ANALYZE, BUFFERS)` la consulta del
+comparador sobre LC-000017: el join aplica `upper(trim(…))` sobre `proveedor_articulo.codigo` y
+puede recorrer los ~100.000 renglones de cada proveedor. Un índice por expresión es cambio de
+esquema: lo decide el equipo.
+
 ## Ensayo del 04/11/2026
 
 Sobre el esquema de `develop` (scripts 01 a 04), en `lacentral_test.demo_ensayo_c3`:
