@@ -2132,7 +2132,11 @@ Después: recorrer en el navegador la tabla de la sección 5 del README, en vist
 3. Test de caracterización: la modificación acepta http/https.
 4. Suite completa sobre el último commit, `verificador-tdd` y `auditor-persistencia` acotados al PR.
 
-**Estado:** en curso
+**Estado:** terminada
 
 - Suite completa sobre `42893d9`, en un PostgreSQL 18 descartable (no la Arch: `base_completa` parte A + scripts 01, 02, 04 y 07 a 17): `Passed! - Failed: 0, Passed: 1183, Total: 1183`.
 - `/code-review`: sin bugs bloqueantes. Falta el caso válido en la modificación (se suma ahora). Queda como pregunta: si en `lacentral` hay URLs guardadas que no son http/https, ese proveedor no se puede modificar sin vaciarlas.
+- `48677e8` · test de caracterización `Ejecutar_UrlHttpOHttps_Actualiza` (2 casos). Suite completa sobre `48677e8`: `Passed! - Failed: 0, Passed: 1185, Total: 1185`.
+- **verificador-tdd APTO** (`c6234e3`, `01d6dff`, `48677e8`): rojo real de 6 unitarias por aserción; 10 mutaciones, ninguna viva (M8 la mata `48677e8`). No repitió la suite: usó la de arriba.
+- **auditor-persistencia: no aplica** (guarda de dominio con Moq; no toca repositorios ni esquema). Anota que `base_completa.sql:544` dice que ningún proveedor tiene URL cargada: la regla nueva no traba a nadie en la modificación.
+- Abierto: `Ejecutar_UrlHttpOHttps_Registra` (alta) pasó en el commit rojo, es caracterización. Falta re-review de Javi.
