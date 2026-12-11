@@ -2251,6 +2251,60 @@ Después: recorrer en el navegador la tabla de la sección 5 del README, en vist
 - 22:57 · Suites sobre `1596ffa`: la primera, `Con error: 1, Total: 1167` (`PostgreSqlPruebasLimpiezaTests`, 53300); filtrada 8/8. La segunda, `Con error: 2` (`Fco05_PostDesdePdf_201…` y un caso de `Proveedor_ConTelefono…`, los dos 53300: el rol `lacentral_lauti` tiene límite 10 y la suite corre con 5 hilos); filtrados 5/5. **Final, con `-- xUnit.MaxParallelThreads=3` (solo por línea de comandos, sin tocar el repo): `Correctas! - Con error:     0, Superado:  1167, Omitido:     0, Total:  1167, Duración: 41 m 20 s`.** Propuesta para el equipo: subir el límite de conexiones del rol de tests o bajar `maxParallelThreads`.
 - 23:00 · **F2: verificador-tdd APTO** sobre el arreglo del auditor (C5 y M5 muertas con `1596ffa`; C1–C5 y M1–M5, todas). Sigue el auditor, ronda 2.
 - 23:01 · **F2: auditor-persistencia APTO (ronda 2).** Los dos hallazgos cerrados. Sin probar (no bloquea): modificar un cliente con CUIT a uno en blanco para borrarlo. **#236 fuera de borrador: listo para review.**
+- 05/12 00:28 · **F3 contra la Arch:** filtradas `Busqueda|ClienteRepositorio|ProveedorRepositorio|ConsultarCliente|ConsultarProveedores|CicloCompleto` `Con error: 0, Superado: 48, Total: 48`. Suite completa sobre `3822160` (3 hilos): `Con error: 3, Total: 1126`, los tres `Timeout during reading attempt` al mismo tiempo, en clases ajenas; filtrados 3/3. Suite final: `Con error: 8, Total: 1126`, los ocho otra vez `Timeout during reading attempt`, ajenos a F3; filtrados `Superado: 11, Total: 11`. `pg_stat_activity` sin otras sesiones en `lacentral_test` (la netbook comparte recursos con otros contenedores).
+- **BLOQUEADO EN:** suite completa de F3: la Arch da timeouts de lectura cada vez más seguido (3 y después 8 por corrida). No es el código (todo lo que falla pasa filtrado), pero sin una corrida completa en verde no hay número para el PR. Dejo un único reintento en 30 min con `-- xUnit.MaxParallelThreads=2`; si vuelve a fallar por timeouts, F3, F6·URL y T1 quedan en borrador y lo decide el equipo (¿bajar `maxParallelThreads` o subir el límite del rol?).
+- 05/12 02:03 · Reintento de la suite de F3 (00:58–02:02, `-- xUnit.MaxParallelThreads=2`): `Con error: 10, Superado: 1116, Total: 1126, Duración: 1 h 4 m`; 9 `Timeout during reading attempt` y 1 transitorio, todos en clases ajenas a F3. Con menos hilos empeoró: la Arch está degradada.
+- **BLOQUEADO EN:** suites completas contra `lacentral_test`: la Arch no sostiene una corrida completa (3, 8 y 10 timeouts seguidos). Quedan en **borrador**: F3 #237 (filtradas 48/48 en la Arch; falta suite y verificadores), F6·URL #240 (unitarias 144/144; falta suite y verificadores) y T1 #234 (sin código: falta aplicarlo en la demo, «PARA SANTI · T1»). Depende de que la Arch se estabilice (Santi) o de que el equipo baje `maxParallelThreads` / suba el límite de conexiones del rol `lacentral_lauti` (hoy 10).
+
+## 11/12/2026 17:10 · F3 (#237): suite, verificadores y fuera de borrador (Santi, con Claude)
+
+## 11/12/2026 16:40 · F6 (#240): evidencia, test de la modificación y verificadores (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> si primero revisate los pr de javi y lauti que estan ahi colgados, de javi revisalos y si estan bien aprobalos, si les falta algo hacele el commit y aprobalos fijate si aca podes hacer el /code review externo ese asi automatizazmos mas el proceso, verifcate esos PR y los del lauti como borrador intenta que salgan andando t ambien son fixes
+
+**Plan:**
+1. Suite completa sobre `bb710fe` (0 commits detrás de `develop`).
+2. `/code-review`, `verificador-tdd` y `auditor-persistencia` acotados a `79f7580`, `d0a2b07` y lo que sume.
+3. Cuerpo del PR y pasarlo a Ready.
+
+**Estado:** terminada
+
+- Suite completa sobre `bb710fe`, en un PostgreSQL 18 descartable (no la Arch: `base_completa` parte A + scripts 01, 02, 04 y 07 a 17): `Passed! - Failed: 0, Passed: 1177, Total: 1177`.
+- `/code-review`: sin bugs. Observaciones menores: la rama CUIT se toma con 11 dígitos aunque el texto tenga letras, y `char.IsDigit` acepta dígitos no ASCII.
+- **verificador-tdd, ronda 1: NO APTO.** Rojo real (2 por aserción). C1–C4 y P1–P4 muertas; sobrevivían C5 y P5 (comparar ignorando el dígito verificador).
+- `9e2adde` · el test suma un vecino `27-31415926-3`: con C5 o P5, `«27-31415926-5»: 2 resultado(s) (CUIT-1, CUIT-3)`. Suite completa sobre `9e2adde`: `Passed! - Failed: 0, Passed: 1177, Total: 1177`.
+- **verificador-tdd, ronda 2 (solo `9e2adde`): APTO.** C5 y P5 mueren.
+- **auditor-persistencia: APTO.** Relectura con contexto nuevo, sin Ids a mano, CHECK de formato y UNIQUE verificados en la base.
+- Abierto: re-review de Javi.
+1. Suite completa sobre `42893d9` (ya trae el #236 de F2: el cruce del punto 4 de Javi está resuelto, 0 commits detrás de `develop`).
+2. `/code-review` del diff.
+3. Test de caracterización: la modificación acepta http/https.
+4. Suite completa sobre el último commit, `verificador-tdd` y `auditor-persistencia` acotados al PR.
+
+**Estado:** terminada
+
+- Suite completa sobre `42893d9`, en un PostgreSQL 18 descartable (no la Arch: `base_completa` parte A + scripts 01, 02, 04 y 07 a 17): `Passed! - Failed: 0, Passed: 1183, Total: 1183`.
+- `/code-review`: sin bugs bloqueantes. Falta el caso válido en la modificación (se suma ahora). Queda como pregunta: si en `lacentral` hay URLs guardadas que no son http/https, ese proveedor no se puede modificar sin vaciarlas.
+- `48677e8` · test de caracterización `Ejecutar_UrlHttpOHttps_Actualiza` (2 casos). Suite completa sobre `48677e8`: `Passed! - Failed: 0, Passed: 1185, Total: 1185`.
+- **verificador-tdd APTO** (`c6234e3`, `01d6dff`, `48677e8`): rojo real de 6 unitarias por aserción; 10 mutaciones, ninguna viva (M8 la mata `48677e8`). No repitió la suite: usó la de arriba.
+- **auditor-persistencia: no aplica** (guarda de dominio con Moq; no toca repositorios ni esquema). Anota que `base_completa.sql:544` dice que ningún proveedor tiene URL cargada: la regla nueva no traba a nadie en la modificación.
+- Abierto: `Ejecutar_UrlHttpOHttps_Registra` (alta) pasó en el commit rojo, es caracterización. Falta re-review de Javi.
+
+## 11/12/2026 16:52 · CI: suites completas en cada PR (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> armate las CI o las actions para correr esas pruebas me parece bien, si tiene costo adicional el claude review no, prefiero que corramos manualmente el /code review de aca
+
+**Plan:**
+1. `scripts/armar-base-test.sh`: arma el esquema vigente en una base de pruebas vacía (parte A de `base_completa.sql` + rescaffold, sin el 03, el 05 ni `*_deshacer`). Tiene guarda: corta si la base no es `test_*` o `*_test`.
+2. `.github/workflows/pruebas.yml`: backend contra un `postgres:18` del runner y frontend en ChromeHeadless, en cada PR y push a `develop` y `main`.
+3. PR contra `develop`. El review sigue siendo manual, con `/code-review`; sin bot pago.
+
+**Estado:** terminada
+
+- Script probado en un PostgreSQL 18 local, con una base `ci_test` vacía: 33 tablas en `public`. Suite backend contra esa base: `Passed! - Failed: 0, Passed: 1175, Total: 1175`. La guarda corta con `PGDATABASE=lacentral` (exit 1).
+- 11/12 22:35 · Javi aprobó el #242. Merge de `origin/develop` en la rama (conflicto solo en esta bitácora: se conservaron los dos lados). Workflow verde en GitHub sobre `1f72ebb` (backend 1175/1175, frontend 494/494). Abierto: nada.
 
 ## 11/12/2026 17:15 · 034 v1.1: «Abrir sitio» lleva a la página del artículo (Santi, con Claude)
 
@@ -2287,3 +2341,4 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 - verificador-tdd ronda 3 (`1c2363b3..9a6bcbe9`): **APTO** (`<= 1001` muere por E-3). auditor-persistencia sobre `c93cd489..9a6bcbe9`: **APTO**; su observación (DROP sin calificar en `SinElScript12_SeCorta`) arreglada en `24f21a8b`, solo test, Script18 10/10.
 - Paso 7: suite completa sobre `24f21a8b`: backend `Passed!  - Failed: 0, Passed: 1196, Skipped: 0, Total: 1196`; frontend 510/510 sobre `7954a896` (después no cambió `frontend/`). `/code-review` medium: 2 importantes y 4 menores, todos arreglados. PR contra develop.
 - Queda abierto: Santi aplica el 18 en `lacentral_test`, `lacentral_demo` y `lacentral` ANTES del merge; después, `$20` en los workflows de n8n. Pregunta: de qué campo sale la URL del artículo en cada scrape.
+- 11/12 22:40 · Merge de `origin/develop` (trae el CI del #242); conflicto solo en esta bitácora, se conservan los dos lados.

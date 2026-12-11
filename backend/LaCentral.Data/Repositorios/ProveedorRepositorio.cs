@@ -76,7 +76,9 @@ public class ProveedorRepositorio : IProveedorRepositorio
 
         if (porCuit && soloDigitos.Length == 11)
         {
-            query = query.Where(p => p.Cuit == texto).OrderBy(p => p.Id);
+            // El formato que guarda la base (CHECK proveedor_cuit_formato), con los 11 dígitos tipeados.
+            var cuit = $"{soloDigitos[..2]}-{soloDigitos[2..10]}-{soloDigitos[10..]}";
+            query = query.Where(p => p.Cuit == cuit).OrderBy(p => p.Id);
         }
         else if (!porCuit)
         {
