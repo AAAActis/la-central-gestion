@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import {
   ApiLaCentral, DestinoFacturaCompra, FacturaCompraResumen, FiltroFacturasCompra, ProveedorResumen, TotalesFacturaCompra, mensajeDeError,
   textoAlicuota,
@@ -89,8 +90,9 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
               </tbody>
             </table>
           </div>
-          @if (errorTotales()) { <p class="error" role="alert">{{ errorTotales() }}</p> }
+          @if (errorTotales()) { <p class="error" role="alert" #panelTotales>{{ errorTotales() }}</p> }
           @if (totales(); as t) {
+            <div #panelTotales>
             <h2>Total de la factura {{ t.numero }}</h2>
             <table class="sin-seleccion" data-totales>
               <tbody>
@@ -104,6 +106,7 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
                 <tr><th>Total</th><th>$ {{ t.total | number: '1.2-2' }}</th></tr>
               </tbody>
             </table>
+            </div>
           }
           <div class="listado-pie">
             <p class="tenue">Mostrando {{ (r.pagina - 1) * r.tamanoPagina + 1 }}–{{ (r.pagina - 1) * r.tamanoPagina + r.items.length }} de {{ r.total }}</p>
@@ -145,9 +148,9 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
           }
           <p class="tenue">Mueve el stock de la sucursal de antes a la nueva; puede quedar en negativo.</p>
           @if (errorDestino()) { <p class="error" role="alert">{{ errorDestino() }}</p> }
-          <div class="fila">
-            <button type="button" class="primario" [disabled]="enviando()" (click)="corregirDestino()">{{ enviando() ? 'Guardando…' : 'Guardar' }}</button>
+          <div class="fila al-final">
             <button type="button" class="secundario" (click)="destinoAbierto.set(false)">Cancelar</button>
+            <button type="button" class="primario" [disabled]="enviando()" (click)="corregirDestino()">{{ enviando() ? 'Guardando…' : 'Guardar' }}</button>
           </div>
         </div>
       }
@@ -164,6 +167,12 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
 })
 export class ComprasRegistradas {
   private readonly api = inject(ApiLaCentral);
+  private readonly panelTotales = viewChild<ElementRef<HTMLElement>>('panelTotales');
+
+  constructor() {
+    // El panel sale debajo de la tabla: con muchas filas queda fuera de la vista.
+    effect(() => this.panelTotales()?.nativeElement.scrollIntoView({ block: 'nearest' }));
+  }
 
   textoProveedor = '';
   numero = '';
@@ -223,6 +232,10 @@ export class ComprasRegistradas {
 
   irA(pagina: number) {
     this.error.set(null);
+    // Los totales son de una factura del listado anterior: no se arrastran a la búsqueda o página nueva.
+    this.pedidoTotales?.unsubscribe();
+    this.totales.set(null);
+    this.errorTotales.set(null);
     this.api.facturasCompra(this.buscado, pagina, TAMANO_PAGINA).subscribe({
       next: r => this.resultado.set(r),
       error: e => { this.resultado.set(null); this.error.set(mensajeDeError(e)); },
@@ -233,11 +246,13 @@ export class ComprasRegistradas {
   readonly totales = signal<(TotalesFacturaCompra & { numero: string }) | null>(null);
   readonly errorTotales = signal<string | null>(null);
   readonly textoAlicuota = textoAlicuota;
+  private pedidoTotales?: Subscription;
 
   verTotales(f: FacturaCompraResumen) {
     this.totales.set(null);
     this.errorTotales.set(null);
-    this.api.totalesFacturaCompra(f.id).subscribe({
+    this.pedidoTotales?.unsubscribe();
+    this.pedidoTotales = this.api.totalesFacturaCompra(f.id).subscribe({
       next: t => this.totales.set({ ...t, numero: f.numero }),
       error: e => this.errorTotales.set(mensajeDeError(e)),
     });

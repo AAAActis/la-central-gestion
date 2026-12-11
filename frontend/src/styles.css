@@ -185,6 +185,7 @@ fieldset { min-width: 0; border: 1px solid var(--linea); border-radius: var(--ra
 
 .fila { display: flex; gap: var(--esp-12); align-items: center; margin-bottom: var(--esp-8); flex-wrap: wrap; }
 .fila > input:not(.corto) { flex: 1; min-width: 180px; }
+.fila.al-final { justify-content: flex-end; }
 .fila.de-campos { align-items: flex-end; }
 .fila.de-campos > label { margin: 0; }
 .fila.de-campos > label.ancho { flex: 1 1 220px; }
@@ -323,6 +324,15 @@ table.lineas input.corto { width: 96px; }
 table.lineas input[aria-label^='Descuento'] { width: 64px; }
 table.lineas select { min-width: 140px; }
 table.lineas td:first-child { min-width: 160px; }
+/* Factura de compra: sus diez columnas entran a 1366 px. Sin las flechas, que en 56 px tapan el valor. */
+table.lineas.compra th, table.lineas.compra td { padding-inline: var(--esp-4); }
+table.lineas.compra td:first-child { min-width: 130px; }
+table.lineas.compra .mono { white-space: nowrap; }
+table.lineas.compra select { min-width: 0; padding-inline: var(--esp-6); }
+table.lineas.compra input.corto { padding-inline: var(--esp-6); appearance: textfield; }
+table.lineas.compra input.corto::-webkit-inner-spin-button { appearance: none; }
+table.lineas.compra input[aria-label='Cantidad'] { width: 64px; }
+table.lineas.compra input[aria-label^='Descuento'] { width: 56px; }
 td.acciones, table.registros td, .listado td.mono { white-space: nowrap; }
 table.registros td:nth-child(2) { min-width: 160px; white-space: normal; }
 td.acciones > * + * { margin-left: var(--esp-8); }
