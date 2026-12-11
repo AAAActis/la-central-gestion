@@ -43,7 +43,8 @@ workflows de n8n, que están fuera del repo y los actualiza Santi.
 ## Errores
 
 - Una URL sin http/https desde n8n no es un error: b) la guarda NULL y ese renglón cae al respaldo de CA-001.
-  Si el scrape arma URLs relativas (`/p/123`), el workflow las tiene que completar con el dominio antes de b).
+  Lo mismo una de más de 1000 caracteres. Si el scrape arma URLs relativas (`/p/123`), el workflow las tiene que
+  completar con el dominio antes de b).
 - Una URL de otro esquema escrita fuera del contrato la rechaza la base (23514 `proveedor_articulo_url_producto_http`).
 
 ## Pruebas
