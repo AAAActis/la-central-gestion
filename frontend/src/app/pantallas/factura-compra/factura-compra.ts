@@ -127,7 +127,7 @@ const ALICUOTA_GENERAL = 21;
               <select name="tipo" [ngModel]="tipoComprobante" (ngModelChange)="cambiarTipo($event)" required
                 [attr.aria-invalid]="revisar('tipoComprobante') || null">
                 <option value="" disabled>Elegí</option>
-                <option value="A">A · suma 21 % de IVA</option>
+                <option value="A">A · con IVA discriminado</option>
                 <option value="B">B · sin IVA</option>
               </select>
             </label>
@@ -142,7 +142,7 @@ const ALICUOTA_GENERAL = 21;
               </label>
             }
           </div>
-          <p class="ayuda">El tipo se propone según lo que suele emitir el proveedor; se puede cambiar. El B lleva 99 en el primer tramo; el A se copia tal cual. Fechas: 5 es el día 5 de este mes; 2010, el 20/10 de este año. La imputación arranca en hoy; sin imputación, va la emisión.</p>
+          <p class="ayuda">Si todavía no elegiste el tipo, se propone el que suele emitir el proveedor; se puede cambiar. El B lleva 99 en el primer tramo; el A se copia tal cual. Fechas: 5 es el día 5 de este mes; 2010, el 20/10 de este año. La imputación arranca en hoy; sin imputación, va la emisión.</p>
           @if (sucursales().length > 0) {
             <label>Destino de las líneas nuevas @if (revisar('sucursalSugeridaId')) { <span class="etiqueta revisar">Revisar</span> }
               <select name="sucursalCabecera" [(ngModel)]="sucursalCabecera" (ngModelChange)="quitarRevisar('sucursalSugeridaId')">
@@ -158,7 +158,7 @@ const ALICUOTA_GENERAL = 21;
             <p class="vacio">Todavía no hay líneas. Escribí el código o el nombre de un artículo.</p>
           } @else {
             <div class="tabla-caja">
-            <table class="sin-seleccion lineas">
+            <table class="sin-seleccion lineas compra">
               <thead><tr><th>Artículo</th><th>Destino</th><th>Cantidad</th><th>Precio unitario</th><th>Desc. 1 %</th><th>Desc. 2 %</th><th>Desc. 3 %</th><th>Desc. 4 %</th><th>IVA</th><th></th></tr></thead>
               <tbody>
                 @for (l of lineas; track $index; let i = $index) {
@@ -410,10 +410,12 @@ export class FacturaCompra {
     this.quitarRevisar('proveedorId');
     this.proveedor.set(p);
     this.proveedores.set([]);
-    // CA-004: solo una propuesta; el usuario la cambia cuando quiera. Con el formulario del PDF
-    // (049), el tipo es el del comprobante y no se propone el habitual.
-    if (!this.desdePdf) this.cambiarTipo(p.tipoComprobanteHabitual ?? '');
-    else if (this.sinResolver.length > 0) this.buscarCodigos(this.archivoPdf!, p.id);
+    // CA-004: solo una propuesta, y solo con el tipo vacío: lo ya elegido no se pisa. Con el
+    // formulario del PDF (049), el tipo es el del comprobante y no se propone el habitual.
+    if (!this.desdePdf) {
+      this.invalidarTotales();
+      if (!this.tipoComprobante && p.tipoComprobanteHabitual) this.cambiarTipo(p.tipoComprobanteHabitual);
+    } else if (this.sinResolver.length > 0) this.buscarCodigos(this.archivoPdf!, p.id);
   }
 
   /** 049 CA-003: el PDF no trajo un proveedor reconocible; se buscan los códigos sin resolver en el elegido. */
@@ -656,10 +658,7 @@ export class FacturaCompra {
         this.registrando.set(false);
         if (version === this.version) this.totales.set(t);
       },
-      error: e => {
-        this.registrando.set(false);
-        this.errorRegistro.set(mensajeDeError(e));
-      },
+      error: e => this.alRechazar(e, version),
     });
   }
 
@@ -668,6 +667,7 @@ export class FacturaCompra {
     if (!factura) return;
     this.errorRegistro.set(null);
     this.registrando.set(true);
+    const version = this.version;
     this.api.registrarFacturaCompra(factura).subscribe({
       next: () => {
         // F5: la factura ya está guardada; se informa enseguida y las fichas se leen aparte, con su error.
@@ -679,11 +679,18 @@ export class FacturaCompra {
           error: e => this.registrada.update(r => r && { ...r, errorFichas: mensajeDeError(e) }),
         });
       },
-      error: e => {
-        this.registrando.set(false);
-        this.errorRegistro.set(mensajeDeError(e));
-      },
+      error: e => this.alRechazar(e, version),
     });
+  }
+
+  private alRechazar(e: unknown, version: number) {
+    this.registrando.set(false);
+    // El rechazo es de una factura que ya no está en pantalla («Cargar otra factura» o un PDF nuevo).
+    if (version !== this.version) return;
+    const mensaje = mensajeDeError(e);
+    this.errorRegistro.set(mensaje);
+    // La API no dice qué campo rechazó: la regla de la emisión futura se reconoce por cómo empieza su mensaje.
+    if (mensaje.startsWith('La fecha de emisión')) this.errorFecha.update(x => ({ ...x, fechaEmision: mensaje }));
   }
 
   elegirPdf(evento: Event) {

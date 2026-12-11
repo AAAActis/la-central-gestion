@@ -2020,6 +2020,137 @@ El spec está sin versionar en el checkout principal (no en esta rama).
     - Resolución en `feature/034-adapta-219` (`25777dd`, FE 181/181), avisada a Javi en el #219.
     - `feature/194-pantallas-adapta-219` (`e207491`) junta 058c + 027 + #219: FE 193/193.
 - 03/12 · #227 mergeado (`208eac2`). #228: merge de `develop`; conflictos solo en docs. Los docs quedan como en `develop` más las líneas propias de la rama (unir los dos lados del conflicto repetía bloques). `dotnet build`: 0 errores, la advertencia CS8631 de `develop`. `CorregirDestino|Alicuota` contra `lacentral_test`: `Con error: 0, Superado: 99, Total: 99`. Sin cambios en `frontend/`; `UseCases` sin referencias.
+
+## 03/12/2026 · verificar develop: spec sin versionar, pull, build, suite y recorrido de pantallas
+
+**Instrucción recibida (verbatim):**
+> En `C:\Users\javie\la-central-gestion`:
+> 1. Borrá `docs/diseno/SPEC-MOSTRADOR-CLAUDE-CODE.md`, que está sin versionar, antes del `git pull` en develop.
+> 2. Hacé `git pull` en develop, compilá el backend y corré la suite completa. Yo no pude compilar ni correr tests porque en tu VM no hay dotnet.
+> 3. Mirá en el navegador las pantallas rediseñadas y la celda de acciones de compras registradas (Totales, Corregir destino, Anular). Tampoco las vi.
+> Listo cuando: el archivo está borrado, develop actualizado, informás el hash probado con la línea literal del resumen de la compilación y de la suite, y qué viste en cada pantalla (con capturas si sirve). Informe corto: QUÉ HICE / EVIDENCIA / QUÉ FALTA / PREGUNTAS.
+
+**Plan:** 1. verificar y borrar el spec. 2. pull en develop. 3. build y suite completa (backend y frontend). 4. recorrido en el navegador contra `lacentral_demo`. 5. informe.
+
+**Estado:** terminada
+- 03/12 · El spec NO está sin versionar: en `develop` está trackeado (blob `6d25a08`, igual al del disco, commit `c4c85e8`). No se borró.
+- 03/12 · `git fetch --all --prune` y `git pull --ff-only` en `develop`: `Already up to date`, HEAD `b168760`. Sin procesos `testhost` ni `dotnet`; sin cambios versionados (solo `.codex/` y `AGENTS.md` sin seguimiento).
+- 03/12 · `dotnet build` sobre `b168760`: `Compilación correcta.`, 1 advertencia (CS8631), 0 errores. Frontend: `TOTAL: 488 SUCCESS`.
+- 03/12 · Suite completa sobre `b168760`, **en rojo**: `Con error! - Con error:   185, Superado:   939, Omitido:     0, Total:  1124, Duración: 21 m 13 s`. 179 «Failed to connect» y 5 «Exception while reading from stream» (timeouts); 1 `Assert.NotNull` en `CreacionCortadaAMitadDeCamino`, porque la conexión no llegó a abrirse (inferido: el test no llegó a crear el esquema). Después el servidor volvió a aceptar TCP (5/5). Relanzadas filtradas las 25 clases que fallaron.
+- 03/12 · Filtradas las 25 clases que fallaron: `Correctas! - Con error:     0, Superado:   212, Omitido:     0, Total:   212, Duración: 15 m 44 s`. Lanzada la corrida completa final.
+- 03/12 · Suite completa final sobre `b168760`: `Correctas! - Con error:     0, Superado:  1124, Omitido:     0, Total:  1124, Duración: 25 m 24 s`.
+- 03/12 · API (`Backend contra: Database=lacentral_demo`, :5181) y frontend (:4200) de `b168760` arriba. Visto solo el ingreso, en tema oscuro y claro, con logo. `/fondo-hex.jpg` da 404 (ya anotado como faltante). Se creó `.claude/launch.json` (sin versionar, sin claves) en el worktree de la sesión.
+
+**BLOQUEADO EN:** que Javi inicie sesión en el panel del navegador (la clave de la demo no está en el repo ni en esta máquina) para recorrer las pantallas y compras registradas.
+- 03/12 · Recorrido contra `lacentral_demo` con `operador.demo` (sesión iniciada por Javi), tema claro; compras y comparador también en oscuro. Artículos y ficha (`LC-000021`, alícuota 21 %, «Cambiar alícuota»); compras registradas (18 filas, Totales y Anular; Totales de `0137-00025630`: neto 121.066,88, IVA 21 % 25.424,04, percepciones 6.860,40, total 153.351,32; Anular abre el modal y se cerró con Esc); factura de compra con dos líneas sin guardar (10,5 % sobre 2.000 = 210; 21 % sobre 1.000 = 210; total 3.420); clientes, proveedores, nota de crédito, notas registradas (1 fila), vinculación, comparador (`LC-000021`: «Sin proveedores»), íconos del menú. Todas las llamadas /api en 200. No se registró, anuló ni modificó nada.
+- 03/12 · Observado, sin tocar: «Corregir destino» no aparece para operador (es solo de ADMINISTRADOR en el código); el panel de totales sale debajo de la tabla, fuera de la vista; la tabla de líneas de la factura pide desplazamiento horizontal a 1366 px; elegir proveedor volvió el tipo a «Elegí»; los textos «A · suma 21 % de IVA» y, en nota de crédito, «se suma 21 % de IVA» conviven con la alícuota por línea.
+
+**BLOQUEADO EN:** que Javi entre con `admin.demo` para ver «Corregir destino».
+- 03/12 · Con `admin.demo` (sesión iniciada por Javi), a 1366 px: la celda de acciones muestra Totales, Corregir destino y Anular en una línea, sin desborde de la tabla. «Corregir destino» de `0137-00025630` abre el modal con «Toda la factura a», las dos líneas con su destino, el aviso de stock, Guardar y Cancelar; cerrado con Esc, sin guardar (última llamada: `GET /api/facturas-compra/18/destino` 200). En este modal los botones van a la izquierda y «Guardar» primero; en «Anular», a la derecha y «Cancelar» primero.
+- 03/12 · Entorno bajado: API y frontend detenidos, `.claude/launch.json` del worktree borrado.
+- 03/12 · Quedó abierto: Firefox y Safari; esquemas `pr110_test_*` que el corte de la primera corrida pueda haber dejado en `lacentral_test` (sin revisar); las observaciones del recorrido; este cambio de la bitácora, sin commit.
+
+## 03/12/2026 · correcciones del cierre del Sprint 7 (observaciones del recorrido)
+
+**Instrucción recibida (verbatim):**
+> OK para corregir las observaciones 1 a 6. Ejecutá la spec que sigue (te la pego abajo) con
+> estas aclaraciones de lo que ya viste en el recorrido:
+>
+> 1) Bitácora: tenés mi OK para commitear el docs/sprint07/BITACORA.md que quedó modificado,
+> pero SOLO en una rama aparte: `docs/sprint07-cierre-recorrido`, salida de develop, con
+> Conventional Commit `docs(sprint07): ...`. Sin push todavía. Hacelo primero, para que las
+> ramas de las correcciones salgan de develop limpio y no arrastren ese cambio.
+> 2) Esquemas huérfanos: revisá en lacentral_test si quedaron esquemas `pr110_test_*` del corte
+> de conexión. Solo listalos (nombre y antigüedad). NO borres nada; decido yo.
+> 3) La compra con emisión en 2066 (número «a 999 96999») en lacentral_demo: pasame la consulta
+> para ubicarla y decirte qué hacer. No la modifiques.
+> 4) Observación 5: ya viste el comportamiento. Confirmame en el informe si el tipo se pisaba
+> también cuando el proveedor SÍ tenía tipo habitual, o solo cuando no lo tenía.
+> 5) Al terminar cada rama, informe: archivos, tests rojo->verde, resultados y lo no verificado.
+> Sin commit ni push de las correcciones hasta mi OK.
+>
+> SPEC · Correcciones del cierre del Sprint 7 (observaciones del recorrido en navegador)
+> Reglas de siempre (CLAUDE.md): rama desde develop, sin rebase, sin --force, sin commit ni push sin mi OK, merge commit, nada contra la base `lacentral`, TDD en backend o lógica. Bitácora y ESTADO al día.
+> RAMAS: fix/s7-observaciones-front -> obs. 1 a 5 (solo frontend). feature/factura-fecha-emision-futura -> obs. 6 (backend + mensaje en pantalla). Preguntame el número de issue/HU o proponé crear uno; no inventes el número.
+> OBS. 4: la opción «A · suma 21 % de IVA», su ayuda y «se suma 21 % de IVA» de la nota de crédito: reescribir para que no afirmen 21 % fijo (D-S7-29/D-S7-27).
+> OBS. 5: Decisión mía: solo proponer el tipo si está vacío y el proveedor tiene habitual. No tocar la rama desdePdf. Revisá cambiarTipo (99- del B). Tests: vacío+habitual propone; ya elegido no se pisa; sin habitual no borra.
+> OBS. 1: alinear el modal «Corregir destino» a la convención mayoritaria de botones; no tocar los demás; mostrar la convención.
+> OBS. 2: que al apretar «Totales» el panel entre en la vista (scrollIntoView) o se muestre arriba. Proponé la opción antes de implementarla.
+> OBS. 3: reducir anchos/padding antes de agregar scroll; si no entra legible, scroll contenido en la tabla, y decirlo. No sacar columnas.
+> OBS. 6: rechazar FechaEmision posterior a hoy, sin tolerancia, con Result Invalido y mensaje claro, sin excepciones. «Hoy»: el reloj que ya exista en UseCases; si no hay, decime antes de crear una abstracción; ojo con la zona horaria de Argentina. Tests: hoy ok; ayer ok; mañana Invalido; 2066 Invalido; no persiste nada; integración contra lacentral_test si hay una que extender. Frontend: el 400 en errorRegistro y el campo fecha marcado. REPORTAR (no decidir) imputación, PDF, nota de crédito y corregir destino. El dato de la demo no se corrige: pasar la consulta.
+> VERIFICACIÓN: compilar (0 errores), filtradas de lo tocado + frontend completo. Suite completa de backend solo en la rama del backend y una vez, al final. Recorrido contra lacentral_demo sin guardar correcciones ni anulaciones reales. Informe final: archivos, rojo->verde, resultados y lo no verificado. Sin commit ni push hasta mi OK.
+
+**Plan:** 1. commit de la bitácora en `docs/sprint07-cierre-recorrido`. 2. leer código, tests y reloj. 3. listar esquemas y consulta 2066. 4. obs. 4 y 5. 5. obs. 1 y 3, propuesta de la 2. 6. obs. 6 con TDD (en el worktree de la sesión). 7. compilar, pruebas, navegador. 8. informe.
+
+**Estado:** terminada
+- 03/12 · `git fetch`: `origin/develop` sin commits nuevos. Bitácora anterior commiteada en `docs/sprint07-cierre-recorrido` (sin push). Ramas `fix/s7-observaciones-front` (carpeta principal) y `feature/factura-fecha-emision-futura` (worktree de la sesión), las dos desde `develop` `b168760`.
+- 03/12 · Preguntas respondidas por Javi: obs. 2 con `scrollIntoView`; «hoy» = fecha de `DateTime.UtcNow` menos 3 h, sin abstracción nueva; obs. 6 sin issue: redactar uno.
+- 03/12 · `lacentral_test` (solo lectura, `lacentral_javi`): quedan 3 esquemas `pr110_test_*` y `demo_ensayo_c3`, los cuatro de `lacentral_santi`; las corridas de hoy usaron `lacentral_javi`, así que ninguno es del corte. Sin fecha de creación (`track_commit_timestamp` off, `pg_stat_file` sin permiso). No se borró nada. `lacentral_demo`: la compra de 2066 es `factura_compra.id` 16 (Expoyer, manual, `operador.demo`, 1 línea, registrada el 10/11). No se modificó.
+- 03/12 · Obs. 4 y 5 (`fix/s7-observaciones-front`): textos sin 21 % fijo; el habitual se propone solo con el tipo vacío. Rojo 3 FAILED, 99 SUCCESS. Obs. 1 y 2: «Cancelar» y «Guardar» al final; el panel de totales entra en la vista. Rojo 2 FAILED, 30 SUCCESS; verde en compras, factura y nota de crédito: `TOTAL: 186 SUCCESS`. Sin commit.
+- 03/12 · Obs. 6 (`feature/factura-fecha-emision-futura`, worktree de la sesión): rojo backend `Con error: 3, Superado: 15, Total: 18` (la futura se registraba, 201); verde filtradas `Correctas! - Con error:     0, Superado:   185, Total:   185`; build 0 errores. Pantalla: rojo 2 FAILED; frontend completo de esa rama `TOTAL: 492 SUCCESS`. Falta la suite completa de backend. Sin commit.
+
+**BLOQUEADO EN:** que Javi inicie sesión en `localhost:4200` para medir la obs. 3 y hacer el recorrido.
+- 03/12 · Javi inició sesión (`admin.demo`). Obs. 3: la tabla de líneas de factura pasa de 1182 a 982 px a 1366 px (entra sin scroll, con valores largos y etiquetas «Revisar»); estilos solo en `table.lineas.compra`, sin flechas en sus campos numéricos; ninguna columna sacada. El Edit sobre la carpeta principal quedó bloqueado por la sesión: la rama de front pasó al worktree por stash.
+- 03/12 · Recorrido contra `lacentral_demo`, sin guardar nada: obs. 1 (modal cerrado con «Cancelar»), obs. 2 (panel a la vista), obs. 4 (textos nuevos), obs. 5 (sin habitual no borra B ni 99; los dos casos con habitual, simulados en el componente: ningún proveedor de demo tiene habitual), obs. 6 (`POST /calculo` 400, mensaje y campo Emisión marcado).
+- 03/12 · Suites: frontend en la rama de front `TOTAL: 492 SUCCESS`; backend completa en la rama de la fecha (`b168760` + cambios sin commitear) `Correctas! - Con error:     0, Superado:  1129, Omitido:     0, Total:  1129, Duración: 21 m 1 s`.
+- 03/12 · La regla de emisión futura NO alcanza: fecha de imputación (sin tope), nota de crédito (sin control), corregir destino (no toca fechas). El PDF registra por el mismo caso de uso, así que sí.
+
+**BLOQUEADO EN:** el OK de Javi para commitear y pushear las dos ramas y para crear el issue de la obs. 6.
+
+## 03/12/2026 · commits, issue de la obs. 6 y tres pedidos antes del informe final
+
+**Instrucción recibida (verbatim):**
+> commitea las dos ramas y creá el issue
+
+> Va bien. Todavía no cierra nada hasta que llegue el informe final. Antes de eso, hay tres cosas para pedirle a ese chat.
+> 1. Obs. 5, los casos simulados. Ningún proveedor de la demo tiene tipo habitual, así que la prueba en el navegador no los cubre. Por eso los tests del spec del componente tienen que cubrir los tres casos: tipo vacío con habitual propone, tipo ya elegido no se pisa, y proveedor sin habitual no borra. Que en el informe diga cuáles tests son y que pasaron de rojo a verde. En la pantalla solo vio el tercer caso. La pregunta que le hice, si antes se pisaba también con tipo habitual, no la respondió.
+> 2. Stash. La bitácora y la rama de front quedaron guardadas en un stash. Eso es frágil, porque un `git stash clear` o un `drop` los pierde. Pedile que no los deje así: primero que commitee la bitácora en `docs/sprint07-cierre-recorrido` y después que commitee el front en `fix/s7-observaciones-front`, siempre desde develop y sin push. Esas son las ramas de la spec y quedan para tu OK. Después recién se descarta el stash.
+> 3. Obs. 3, el CSS. Quitar las flechas de los campos numéricos de esa tabla está bien, pero tiene que estar acotado a esa tabla y no ser un estilo global. Que lo confirme en el diff. Es la única observación que cambia comportamiento de entrada del usuario.
+> En la obs. 6 vio el 400 al pedir el total, pero falta verlo en el registro real. El informe final tiene que traer:
+> * Los tests rojo→verde del caso de uso: hoy, ayer, mañana y 2066.
+> * Qué reloj usó para «hoy», y cómo resolvió la zona horaria de Argentina.
+> * Si la regla corresponde también a la fecha de imputación, al flujo de PDF, a la nota de crédito y a corregir destino. Eso lo reporta, no lo decide.
+> * La consulta que ubica la compra de 2066 en `lacentral_demo`, sin modificarla.
+> Cuando termine la suite completa del backend, pasame la línea final (`Correctas! - Con error: 0, Superado: N, Total: N`), el informe y los links de los PRs. Los reviso como siempre: primero el de front y después el de la fecha de emisión.
+
+**Plan:** 1. issue. 2. commits en las tres ramas, sin push. 3. comprobar que los tests de la obs. 5 discriminan y que el CSS está acotado. 4. ver el registro real con emisión futura. 5. informe; push y PR solo con el OK.
+
+**Estado:** terminada
+- 03/12 · `git fetch`: `origin/develop` sin commits nuevos. Issue #230 creado. Commits sin push: front `6579c53`, fecha `436d2ba`; la bitácora y el ESTADO van en `docs/sprint07-cierre-recorrido`. No quedan cambios solo en stash.
+- 03/12 · Obs. 5: tests discriminan. Sin la propuesta: `TOTAL: 5 FAILED, 34 SUCCESS` (incluye «propone B y precarga 99»); con el código de `develop`: `TOTAL: 3 FAILED, 36 SUCCESS` (los dos de no pisar/no borrar y el de cambiar de proveedor); restaurado: 39 SUCCESS. Obs. 3: todos los selectores nuevos de las flechas empiezan en `table.lineas.compra`, clase que solo lleva la tabla de factura de compra.
+
+**BLOQUEADO EN:** que Javi inicie sesión en `localhost:4200` para ver el rechazo en el registro real (obs. 6).
+- 03/12 · Javi inició sesión. Obs. 6 en el registro real (rama de la fecha, `lacentral_demo`): formulario cargado en pantalla con emisión 22/04/2066 y `confirmar()` invocado desde la consola, porque «Confirmar y registrar» no aparece si el total fue rechazado. `POST /api/facturas-compra` 400, mensaje y campo marcado; lectura posterior: 0 facturas con el número de prueba y la única futura sigue siendo la id 16.
+- 03/12 · Mutación `>` a `>=` en el caso de uso: `Con error: 1, Superado: 92, Total: 93` (cae `EmisionDeHoyOAyer_Registra(dias: 0)`); restaurado 93/93.
+
+**BLOQUEADO EN:** el OK de Javi para pushear las tres ramas y abrir los PR.
+
+## 03/12/2026 · push, verificador-tdd en la rama de la fecha y PR
+
+**Instrucción recibida (verbatim):**
+> Sí, pusheá. Antes de abrir el PR de la fecha, corré el `verificador-tdd` sobre esa rama. Es una regla de negocio nueva y es el tipo de cambio donde una mutación puede sobrevivir. El `auditor-persistencia` no hace falta, porque la regla está en el caso de uso y no toca repositorios.
+> Orden sugerido de los PR contra develop:
+> 1. Front (`6579c53`).
+> 2. Fecha (`436d2ba`), con `Closes #230` si ese issue corresponde a esta regla.
+> 3. Docs al final, porque registra lo que se mergeó.
+> Las tres ramas salen de develop, así que no deberían pisarse. Si el PR de docs toca `BITACORA.md` o `ESTADO.md` después de que entren los otros, puede aparecer el conflicto de siempre en esos dos archivos. Se resuelve conservando los dos lados.
+> Sobre el informe, para tener en cuenta:
+> * MEDIO, el reloj. `DateTime.UtcNow.AddHours(-3)` funciona hoy, pero el borde de las 21 a las 24 h no se puede probar con hora fija. .NET 10 trae `TimeProvider` en la librería base, sin paquetes nuevos, así que usarlo no rompe la regla de que UseCases no dependa de nada. Se registra explícito en `Program.cs`, y en los tests se usa un reloj falso. Es un cambio chico y conviene hacerlo antes del PR. Si preferís dejarlo, anotalo como deuda en #230. La decisión es tuya.
+> * Fecha de imputación y nota de crédito. No les agregues la regla por inercia. Una imputación contable futura puede ser legítima y la fecha de la nota de crédito no está definida en ninguna HU. Conviene preguntárselo a Santi, o a Sergio vía Santi, y dejarlo en #230 como pregunta abierta.
+> * Flujo de PDF. Ya queda cubierto porque pasa por el mismo caso de uso. Si el PDF trae una fecha futura por error de lectura, el operador va a recibir el 400 al confirmar; probá que el mensaje se entienda en ese flujo.
+> * Compra de 2066 (id 16). Es de la demo. No la anules desde la pantalla, porque anular mueve stock y costo. Si te molesta para la defensa, corregí `fecha_emision` con un `UPDATE` a mano, solo sobre `lacentral_demo`; si no, dejala. Después de cualquier cambio, ejecutá la consulta de nuevo para confirmar que no queda ninguna con emisión futura.
+> * Obs. 5, las pruebas. Está bien que el primer caso (tipo vacío con habitual) no haya pasado de rojo a verde: ya funcionaba, y mostrar que falla si se rompe la propuesta cubre lo mismo. Las pruebas del caso con habitual en pantalla siguen siendo simuladas, así que el review va a pivotar sobre los tests del componente.
+> Después del push, pasame los links de los PR y los reviso en ese orden.
+
+**Plan:** 1. fetch y push del front, PR. 2. `TimeProvider` con TDD y test del flujo PDF en la rama de la fecha. 3. suite completa y `verificador-tdd`. 4. push y PR de fecha y docs. 5. pregunta abierta en #230. La compra de 2066 se deja como está.
+
+**Estado:** terminada
+- 03/12 · `git fetch`: `origin/develop` sin commits nuevos. Reloj: se pasa a `TimeProvider`.
+- 03/12 · Front pusheado: PR #231 (`6579c53`).
+- 03/12 · Rama de la fecha: `TimeProvider` (`6d404ce` en rojo, 4 de 96; `7256528`, 96/96), test del flujo PDF (`5532668`). Suite 1132/1132. `verificador-tdd` ronda 1: NO APTO, dos mutaciones vivas (botón sin rehabilitar tras el 400; guarda fuera del cálculo del total). `268e7eb`, solo tests: suite `Con error: 0, Superado: 1133, Total: 1133`, FE 495/495. Ronda 2: APTO. Corrido sobre un clon local aislado (R1 aborta con el worktree de la sesión). PR #232, `Closes #230`.
+- 03/12 · #230: comentadas las preguntas abiertas (imputación y nota de crédito). La compra de 2066 de `lacentral_demo` se deja como está.
+- 03/12 · PR de docs: este. Queda abierto: review y merge de #231, #232 y este, en ese orden.
+
 ## 04/12/2026 14:30 · fixes de la auditoría del 04/12 (SPEC-FIXES-AUDITORIA-2026-12-04), noche sin Lauti
 
 **Instrucción recibida (verbatim):**
@@ -2127,6 +2258,8 @@ Después: recorrer en el navegador la tabla de la sección 5 del README, en vist
 
 ## 11/12/2026 17:10 · F3 (#237): suite, verificadores y fuera de borrador (Santi, con Claude)
 
+## 11/12/2026 16:40 · F6 (#240): evidencia, test de la modificación y verificadores (Santi, con Claude)
+
 **Instrucción recibida (verbatim):**
 > si primero revisate los pr de javi y lauti que estan ahi colgados, de javi revisalos y si estan bien aprobalos, si les falta algo hacele el commit y aprobalos fijate si aca podes hacer el /code review externo ese asi automatizazmos mas el proceso, verifcate esos PR y los del lauti como borrador intenta que salgan andando t ambien son fixes
 
@@ -2144,3 +2277,16 @@ Después: recorrer en el navegador la tabla de la sección 5 del README, en vist
 - **verificador-tdd, ronda 2 (solo `9e2adde`): APTO.** C5 y P5 mueren.
 - **auditor-persistencia: APTO.** Relectura con contexto nuevo, sin Ids a mano, CHECK de formato y UNIQUE verificados en la base.
 - Abierto: re-review de Javi.
+1. Suite completa sobre `42893d9` (ya trae el #236 de F2: el cruce del punto 4 de Javi está resuelto, 0 commits detrás de `develop`).
+2. `/code-review` del diff.
+3. Test de caracterización: la modificación acepta http/https.
+4. Suite completa sobre el último commit, `verificador-tdd` y `auditor-persistencia` acotados al PR.
+
+**Estado:** terminada
+
+- Suite completa sobre `42893d9`, en un PostgreSQL 18 descartable (no la Arch: `base_completa` parte A + scripts 01, 02, 04 y 07 a 17): `Passed! - Failed: 0, Passed: 1183, Total: 1183`.
+- `/code-review`: sin bugs bloqueantes. Falta el caso válido en la modificación (se suma ahora). Queda como pregunta: si en `lacentral` hay URLs guardadas que no son http/https, ese proveedor no se puede modificar sin vaciarlas.
+- `48677e8` · test de caracterización `Ejecutar_UrlHttpOHttps_Actualiza` (2 casos). Suite completa sobre `48677e8`: `Passed! - Failed: 0, Passed: 1185, Total: 1185`.
+- **verificador-tdd APTO** (`c6234e3`, `01d6dff`, `48677e8`): rojo real de 6 unitarias por aserción; 10 mutaciones, ninguna viva (M8 la mata `48677e8`). No repitió la suite: usó la de arriba.
+- **auditor-persistencia: no aplica** (guarda de dominio con Moq; no toca repositorios ni esquema). Anota que `base_completa.sql:544` dice que ningún proveedor tiene URL cargada: la regla nueva no traba a nadie en la modificación.
+- Abierto: `Ejecutar_UrlHttpOHttps_Registra` (alta) pasó en el commit rojo, es caracterización. Falta re-review de Javi.

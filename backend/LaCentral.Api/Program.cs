@@ -77,6 +77,7 @@ builder.Services.AddSingleton(sp =>
 builder.Services.AddScoped<DarDeBajaArticuloUseCase>();
 builder.Services.AddScoped<ReactivarArticuloUseCase>();
 builder.Services.AddScoped<CalcularPreciosArticuloUseCase>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<RegistrarFacturaCompraUseCase>();
 builder.Services.AddScoped<ConsultarTotalesFacturaCompraUseCase>();
 builder.Services.AddScoped<ConsultarFacturasCompraUseCase>();
