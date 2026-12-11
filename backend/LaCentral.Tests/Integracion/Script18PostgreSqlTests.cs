@@ -102,13 +102,17 @@ public class Script18PostgreSqlTests
         Assert.Equal("18: falta proveedor_articulo (script 12). Aplicá el 12 primero.", pg.MessageText);
     }
 
-    [PostgreSqlFact]
-    public async Task UnCheckConElMismoNombrePeroOtraRegla_NoPasaLaVerificacion()
+    [Theory]
+    [InlineData("true")]
+    [InlineData("url_producto IS NOT NULL")]
+    [InlineData("url_producto IS NULL OR url_producto ~ '^https?://'")]   // distingue mayúsculas: HTTPS:// quedaría afuera
+    [InlineData("url_producto IS NULL OR url_producto ~* '^https?://' OR url_producto ~* '^ftp://'")]
+    public async Task UnCheckConElMismoNombrePeroOtraRegla_NoPasaLaVerificacion(string regla)
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
         await EscalarAsync(fixture,
             "ALTER TABLE proveedor_articulo DROP CONSTRAINT IF EXISTS proveedor_articulo_url_producto_http, " +
-            "ADD CONSTRAINT proveedor_articulo_url_producto_http CHECK (true)");
+            $"ADD CONSTRAINT proveedor_articulo_url_producto_http CHECK ({regla})");
 
         var pg = await Assert.ThrowsAsync<PostgresException>(() => AplicarAsync(fixture));
 

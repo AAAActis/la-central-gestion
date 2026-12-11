@@ -269,6 +269,9 @@ public class CatalogoProveedorPostgreSqlTests
         await n8n.ProductoAsync(primera, Producto.Expoyer("D-1", 103m) with { UrlProducto = "" });
         // Más larga que la columna (1000): sin el tope, el VARCHAR rechaza el renglón entero (22001) y se pierde el precio.
         await n8n.ProductoAsync(primera, Producto.Expoyer("E-1", 104m) with { UrlProducto = "https://expoyer.example/p?q=" + new string('x', 1000) });
+        // Justo en el tope de la columna: entra.
+        var mil = "https://expoyer.example/p?q=" + new string('y', 1000 - "https://expoyer.example/p?q=".Length);
+        await n8n.ProductoAsync(primera, Producto.Expoyer("E-2", 108m) with { UrlProducto = mil });
         // Un salto de línea o un tab en los extremos se recortan; un espacio en el medio no es una URL.
         await n8n.ProductoAsync(primera, Producto.Expoyer("F-1", 105m) with { UrlProducto = "https://expoyer.example/p/105\r\n" });
         await n8n.ProductoAsync(primera, Producto.Expoyer("G-1", 106m) with { UrlProducto = "\n\thttps://expoyer.example/p/106" });
@@ -278,7 +281,7 @@ public class CatalogoProveedorPostgreSqlTests
         Assert.Equal(new (string, string?, decimal?)[]
             {
                 ("A-1", "HTTPS://expoyer.example/p/100", 100m), ("B-1", null, 101m), ("C-1", null, 102m), ("D-1", null, 103m),
-                ("E-1", null, 104m), ("F-1", "https://expoyer.example/p/105", 105m), ("G-1", "https://expoyer.example/p/106", 106m),
+                ("E-1", null, 104m), ("E-2", mil, 108m), ("F-1", "https://expoyer.example/p/105", 105m), ("G-1", "https://expoyer.example/p/106", 106m),
                 ("H-1", null, 107m),
             }, await UrlsAsync(fixture, proveedorId));
 
