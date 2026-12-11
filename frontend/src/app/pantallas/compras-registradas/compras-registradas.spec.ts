@@ -398,4 +398,63 @@ describe('ComprasRegistradas · HU-FCO-02', () => {
     expect(raiz().querySelector('[data-totales]')).toBeNull();
     expect(raiz().textContent).toContain('No existe.');
   });
+
+  // Obs. 2 del cierre del Sprint 7: con muchas filas el panel queda debajo de la tabla.
+  it('«Totales» lleva a la vista el panel de totales', () => {
+    const aLaVista = spyOn(Element.prototype, 'scrollIntoView');
+    buscar();
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(pagina([factura(41, '0001-00000041')]));
+    fixture.detectChanges();
+
+    Array.from(raiz().querySelectorAll('button')).find(b => b.textContent!.trim() === 'Totales')!.click();
+    expect(aLaVista).not.toHaveBeenCalled();
+    servidor.expectOne('/api/facturas-compra/41/totales').flush({ neto: 400, iva: 84, percepciones: 0, total: 484 });
+    TestBed.tick();
+    fixture.detectChanges();
+
+    expect(aLaVista).toHaveBeenCalledTimes(1);
+    expect((aLaVista.calls.mostRecent().object as Element).querySelector('[data-totales]')).not.toBeNull();
+  });
+
+  // Los totales son de una factura de la búsqueda anterior: una búsqueda o página nueva no los arrastra,
+  // ni los vuelve a traer a la vista cuando la tabla se rearma.
+  it('una búsqueda nueva saca el panel de totales de la anterior y no lo lleva a la vista', () => {
+    const aLaVista = spyOn(Element.prototype, 'scrollIntoView');
+    buscar();
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(pagina([factura(41, '0001-00000041')]));
+    fixture.detectChanges();
+    Array.from(raiz().querySelectorAll('button')).find(b => b.textContent!.trim() === 'Totales')!.click();
+    servidor.expectOne('/api/facturas-compra/41/totales').flush({ neto: 400, iva: 84, percepciones: 0, total: 484 });
+    TestBed.tick();
+    fixture.detectChanges();
+    aLaVista.calls.reset();
+
+    buscar();
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(pagina([]));
+    fixture.detectChanges();
+    buscar();
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(pagina([factura(52, '0001-00000052')]));
+    TestBed.tick();
+    fixture.detectChanges();
+
+    expect(raiz().querySelector('[data-totales]')).toBeNull();
+    expect(raiz().textContent).not.toContain('0001-00000041');
+    expect(aLaVista).not.toHaveBeenCalled();
+  });
+
+  it('«Siguiente» saca el panel de totales de la página anterior', () => {
+    buscar();
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(pagina([factura(41, '0001-00000041')], 40));
+    fixture.detectChanges();
+    Array.from(raiz().querySelectorAll('button')).find(b => b.textContent!.trim() === 'Totales')!.click();
+    servidor.expectOne('/api/facturas-compra/41/totales').flush({ detail: 'No existe.' }, { status: 404, statusText: 'Not Found' });
+    fixture.detectChanges();
+    expect(raiz().textContent).toContain('No existe.');
+
+    Array.from(raiz().querySelectorAll('button')).find(b => b.textContent!.trim() === 'Siguiente')!.click();
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(pagina([factura(52, '0001-00000052')], 40, 2));
+    fixture.detectChanges();
+
+    expect(raiz().textContent).not.toContain('No existe.');
+  });
 });
