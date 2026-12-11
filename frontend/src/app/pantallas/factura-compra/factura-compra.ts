@@ -648,7 +648,7 @@ export class FacturaCompra {
         this.registrando.set(false);
         if (version === this.version) this.totales.set(t);
       },
-      error: e => this.alRechazar(e),
+      error: e => this.alRechazar(e, version),
     });
   }
 
@@ -657,6 +657,7 @@ export class FacturaCompra {
     if (!factura) return;
     this.errorRegistro.set(null);
     this.registrando.set(true);
+    const version = this.version;
     this.api.registrarFacturaCompra(factura).subscribe({
       next: () => {
         const lineas = factura.lineas;
@@ -665,12 +666,14 @@ export class FacturaCompra {
           this.registrada.set({ numero: factura.numero, fichas: fichas.map((f, i) => ({ ficha: f, sucursalId: lineas[i].sucursalId })) });
         });
       },
-      error: e => this.alRechazar(e),
+      error: e => this.alRechazar(e, version),
     });
   }
 
-  private alRechazar(e: unknown) {
+  private alRechazar(e: unknown, version: number) {
     this.registrando.set(false);
+    // El rechazo es de una factura que ya no está en pantalla («Cargar otra factura» o un PDF nuevo).
+    if (version !== this.version) return;
     const mensaje = mensajeDeError(e);
     this.errorRegistro.set(mensaje);
     // La API no dice qué campo rechazó: la regla de la emisión futura se reconoce por cómo empieza su mensaje.
