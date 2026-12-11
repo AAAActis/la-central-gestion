@@ -2277,3 +2277,4 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 - Paso 4a: `CA004_034_CadaFilaTraeLaUrlDeSuArticulo_YSinUrlVieneNull` en rojo: `KeyNotFoundException` (la fila no trae `urlProducto`).
 - Paso 4b: `urlProducto` en repositorio, `FilaCatalogoVinculada`, `FilaComparadorDto` y caso de uso. Filtrado `~Comparador`: 16/16.
 - Paso 5a: spec CA-004 (034 v1.1) en rojo: 1 FAILED de 510; espera la ficha y llega `https://sur.example/` (y `null` para Norte).
+- Paso 5b: «Abrir sitio» usa `urlProducto || urlReferencia`. Spec del comparador 14/14.
