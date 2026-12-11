@@ -6,9 +6,9 @@ namespace LaCentral.UseCases.Comparador;
 /// <c>UrlProducto</c>: la ficha del artículo en el sitio del proveedor, si el scrape la trajo (034 CA-004, D-S7-34).
 /// </summary>
 public sealed record FilaCatalogoVinculada(
-    int ProveedorId, string Proveedor, string? UrlReferencia, string Codigo, string Nombre, string? Marca,
+    int ProveedorId, string Proveedor, string? UrlReferencia, string? UrlProducto, string Codigo, string Nombre, string? Marca,
     decimal? PrecioNeto, decimal? PrecioLista, string? EstadoStock, decimal? Stock, string? UrlImagen, DateTime UltimaLectura,
-    bool UltimaCorridaFallida = false, string? UrlProducto = null);
+    bool UltimaCorridaFallida = false);
 
 /// <summary>Lo que el comparador necesita de la base: las filas vinculadas y el último proveedor comprado (032 CA-003).</summary>
 public sealed record DatosComparador(int? UltimoProveedorId, IReadOnlyList<FilaCatalogoVinculada> Filas);
