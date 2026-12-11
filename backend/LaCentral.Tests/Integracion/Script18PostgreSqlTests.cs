@@ -95,7 +95,8 @@ public class Script18PostgreSqlTests
     public async Task SinElScript12_SeCorta_SinTocarNada()
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
-        await EscalarAsync(fixture, "DROP TABLE proveedor_articulo CASCADE");
+        // Calificado con el esquema aislado: después del DROP, el search_path dejaría ver public.proveedor_articulo.
+        await EscalarAsync(fixture, "DO $$ BEGIN EXECUTE format('DROP TABLE %I.proveedor_articulo CASCADE', current_schema()); END $$");
 
         var pg = await Assert.ThrowsAsync<PostgresException>(() => AplicarAsync(fixture));
 
