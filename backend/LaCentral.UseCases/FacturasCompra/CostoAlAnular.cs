@@ -8,10 +8,11 @@ public sealed record RegistroCompraValido(decimal? PrecioCosto, int ProveedorId)
 /// primera línea de ese artículo se registró con el 13 y guardó <c>CostoPrevio</c> (null = no tenía
 /// costo). <c>CostoPuestoPorLaFactura</c>: el costo que dejó la factura (su fila del historial).
 /// <c>AnteriorValido</c>: el último registro válido del historial sin contar esta factura.
+/// <c>HayCompraPosterior</c>: hay un registro válido de otra factura posterior al de esta (por fecha e id).
 /// </summary>
 public sealed record CostoDeArticuloAlAnular(
     decimal? CostoActual, decimal? CostoPuestoPorLaFactura, bool CostoPrevioGuardado, decimal? CostoPrevio,
-    RegistroCompraValido? AnteriorValido);
+    RegistroCompraValido? AnteriorValido, bool HayCompraPosterior = false);
 
 /// <summary>Qué escribir en el artículo. <c>CambiaCosto</c> false: el costo queda como está.</summary>
 public sealed record EfectoEnArticulo(bool CambiaCosto, decimal? Costo, int? UltimoProveedorId);
@@ -24,9 +25,10 @@ public static class CostoAlAnular
         // Sin registro anterior válido, el artículo queda sin último proveedor comprado (en los dos casos).
         var ultimoProveedor = a.AnteriorValido?.ProveedorId;
         if (a.CostoPrevioGuardado)
+            // Lo cambió otra compra posterior (028 CA-002 v1.2): queda el actual, aunque sea el mismo valor.
             // Si el costo sigue siendo el que puso la factura, nadie lo cambió: vuelve el de antes (null incluido).
             // shortcut: un cambio a mano al MISMO valor no se distingue de «nadie lo tocó»; haría falta un historial de costos.
-            return a.CostoActual == a.CostoPuestoPorLaFactura
+            return !a.HayCompraPosterior && a.CostoActual == a.CostoPuestoPorLaFactura
                 ? new(true, a.CostoPrevio, ultimoProveedor)
                 : new(false, a.CostoActual, ultimoProveedor);
         // Líneas anteriores al 13 (v1.1): el último registro válido; sin ninguno, conserva el costo.
