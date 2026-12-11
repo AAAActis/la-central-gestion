@@ -88,9 +88,10 @@ public class ClienteRepositorio : IClienteRepositorio
 
         if (soloDigitos.Length == 11)
         {
-            // Coincidencia exacta: igual criterio que ExisteCuitAsync, sin normalizar
-            // el valor guardado en la base.
-            query = query.Where(c => c.CuitCuil == texto).OrderBy(c => c.Id);
+            // Coincidencia exacta contra el formato que guarda la base (CHECK cliente_cuit_formato),
+            // armado con los 11 dígitos tipeados.
+            var cuit = $"{soloDigitos[..2]}-{soloDigitos[2..10]}-{soloDigitos[10..]}";
+            query = query.Where(c => c.CuitCuil == cuit).OrderBy(c => c.Id);
         }
         else
         {
