@@ -2251,3 +2251,21 @@ Después: recorrer en el navegador la tabla de la sección 5 del README, en vist
 - 22:57 · Suites sobre `1596ffa`: la primera, `Con error: 1, Total: 1167` (`PostgreSqlPruebasLimpiezaTests`, 53300); filtrada 8/8. La segunda, `Con error: 2` (`Fco05_PostDesdePdf_201…` y un caso de `Proveedor_ConTelefono…`, los dos 53300: el rol `lacentral_lauti` tiene límite 10 y la suite corre con 5 hilos); filtrados 5/5. **Final, con `-- xUnit.MaxParallelThreads=3` (solo por línea de comandos, sin tocar el repo): `Correctas! - Con error:     0, Superado:  1167, Omitido:     0, Total:  1167, Duración: 41 m 20 s`.** Propuesta para el equipo: subir el límite de conexiones del rol de tests o bajar `maxParallelThreads`.
 - 23:00 · **F2: verificador-tdd APTO** sobre el arreglo del auditor (C5 y M5 muertas con `1596ffa`; C1–C5 y M1–M5, todas). Sigue el auditor, ronda 2.
 - 23:01 · **F2: auditor-persistencia APTO (ronda 2).** Los dos hallazgos cerrados. Sin probar (no bloquea): modificar un cliente con CUIT a uno en blanco para borrarlo. **#236 fuera de borrador: listo para review.**
+
+## 11/12/2026 17:15 · 034 v1.1: «Abrir sitio» lleva a la página del artículo (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> anda bien el comparador, el tema que no lleva a ningun lado los links, yo habia hecho scrapes estaria bueno qeu lleve al lugar que corresponda
+
+Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artículo (URL del scrape)». Las otras eran una plantilla de búsqueda por proveedor y cargar solo `url_referencia`.
+
+**Plan:**
+1. Spec: `docs/sprint07/SPEC-034-URL-PRODUCTO.md`.
+2. `Script18PostgreSqlTests` en rojo → script 18 (`proveedor_articulo.url_producto` + CHECK http/https).
+3. Aplicar el 18 en una `lacentral_test` local y hacer el re-scaffold.
+4. Test de API en rojo → repositorio, DTO y caso de uso.
+5. Test de pantalla en rojo → «Abrir sitio» con `urlProducto` y, si no hay, `urlReferencia`.
+6. Contrato de n8n (`$20`), README del rescaffold, proforma 034 v1.1, ESTADO.
+7. Suite completa, `/code-review`, verificadores y PR contra `develop`.
+
+**Estado:** en curso
