@@ -21,6 +21,7 @@ public class RegistrarFacturaCompraUseCase
     private readonly CalcularPreciosArticuloUseCase _calcularPrecios;
 
     private readonly AlicuotasIva _alicuotas;
+    private readonly TimeProvider _reloj;
 
     public RegistrarFacturaCompraUseCase(
         IFacturaCompraRepositorio facturas,
@@ -29,9 +30,11 @@ public class RegistrarFacturaCompraUseCase
         IUnidadDeTrabajo unidadDeTrabajo,
         IContextoUsuario contexto,
         CalcularPreciosArticuloUseCase calcularPrecios,
-        AlicuotasIva? alicuotas = null)
+        AlicuotasIva? alicuotas = null,
+        TimeProvider? reloj = null)
     {
         _alicuotas = alicuotas ?? AlicuotasIva.PorDefecto;
+        _reloj = reloj ?? TimeProvider.System;
         _facturas = facturas;
         _proveedores = proveedores;
         _articulos = articulos;
@@ -190,6 +193,9 @@ public class RegistrarFacturaCompraUseCase
             return Result.Failure(TipoError.Invalido, "El tipo de comprobante es obligatorio: A o B.");
         if (tipo == "B" && request.Numero.Trim().Split('-')[0] != "99")
             return Result.Failure(TipoError.Invalido, "El comprobante B lleva 99 en el primer tramo del número (por ejemplo, 99-00001234).");
+        // No se registra una compra todavía no emitida. «Hoy» es el de Argentina: UTC-3, sin horario de verano.
+        if (request.FechaEmision > DateOnly.FromDateTime(_reloj.GetUtcNow().UtcDateTime.AddHours(-3)))
+            return Result.Failure(TipoError.Invalido, $"La fecha de emisión ({request.FechaEmision:dd/MM/yyyy}) no puede ser posterior a hoy.");
         if (request.FechaVencimiento < request.FechaEmision)
             return Result.Failure(TipoError.Invalido, "El vencimiento no puede ser anterior a la emisión.");
         // CA4/D8: las percepciones se guardan como datos; solo se exige que no sean negativas

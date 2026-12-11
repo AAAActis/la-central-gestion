@@ -248,6 +248,27 @@ public class FacturasCompraApiPostgreSqlTests : IClassFixture<WebApplicationFact
     public Task Post_SucursalInexistente_400YNoEscribe() =>
         AfirmarRechazoSinEscrituraAsync(s => ("sucursalId", (decimal)short.MaxValue));
 
+    [PostgreSqlFact]
+    public async Task Post_EmisionFutura_400YNoEscribe()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var cliente = Cliente(fixture, "OPERADOR", s.UsuarioId);
+        var cuerpo = JsonSerializer.SerializeToNode(Cuerpo(s))!.AsObject();
+        // Mañana en Argentina (UTC-3).
+        var manana = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-3)).AddDays(1).ToString("yyyy-MM-dd");
+        cuerpo["fechaEmision"] = manana;
+        cuerpo["fechaVencimiento"] = manana;
+
+        var respuesta = await cliente.PostAsJsonAsync("/api/facturas-compra", cuerpo);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains("La fecha de emisión", (await respuesta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString());
+        await using var relectura = fixture.CrearContexto();
+        Assert.False(await relectura.FacturaCompra.AnyAsync());
+        Assert.Equal(1m, await relectura.Stock.Where(x => x.ArticuloId == s.ArticuloId).SumAsync(x => x.Cantidad));
+    }
+
     private async Task AfirmarRechazoSinEscrituraAsync(Func<Sembrado, (string Campo, decimal Valor)> cambio)
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);

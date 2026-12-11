@@ -1,3 +1,4 @@
+using System.Globalization;
 using LaCentral.Tests.Infraestructura;
 using LaCentral.UseCases.Articulos;
 using LaCentral.UseCases.Comun;
@@ -54,7 +55,15 @@ public class RegistrarFacturaCompraUseCaseTests
 
     private RegistrarFacturaCompraUseCase Caso() =>
         new(_facturas.Object, _proveedores.Object, _articulos.Object, _unidad.Object, _contexto.Object,
-            new CalcularPreciosArticuloUseCase(_precios.Object));
+            new CalcularPreciosArticuloUseCase(_precios.Object), reloj: _reloj);
+
+    // 11/06/2030 01:00 UTC: en Argentina todavía es 10/06 a las 22.
+    private TimeProvider _reloj = new RelojFijo(new DateTimeOffset(2030, 6, 11, 1, 0, 0, TimeSpan.Zero));
+
+    private sealed class RelojFijo(DateTimeOffset ahora) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => ahora;
+    }
 
     private static LineaFacturaCompraRequest Linea(int articuloId = 100, short sucursalId = 1,
         decimal cantidad = 5m, decimal precio = 200m, decimal descuento = 10m) =>
@@ -129,6 +138,52 @@ public class RegistrarFacturaCompraUseCaseTests
 
         AssertFallo(resultado, TipoError.Invalido);
         NoSeEscribioNada();
+    }
+
+    // ---- Emisión futura ----
+
+    // «Hoy» es el de Argentina (UTC-3, sin horario de verano), según el reloj de arriba.
+    private static readonly DateOnly Hoy = new(2030, 6, 10);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task EmisionDeHoyOAyer_Registra(int dias)
+    {
+        var emision = Hoy.AddDays(dias);
+
+        var resultado = await Caso().EjecutarAsync(Request(emision: emision, vencimiento: emision));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal(emision, _registrada!.FechaEmision);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(13_100)] // años adelante, como la emisión de 2066 de la demo
+    public async Task EmisionFutura_Invalido(int dias)
+    {
+        var emision = Hoy.AddDays(dias);
+
+        var resultado = await Caso().EjecutarAsync(Request(emision: emision, vencimiento: emision));
+
+        AssertFallo(resultado, TipoError.Invalido);
+        Assert.StartsWith("La fecha de emisión", resultado.Error);
+        NoSeEscribioNada();
+    }
+
+    [Theory]
+    [InlineData("2030-06-11T02:59:00Z", "2030-06-11", false)] // 23:59 del 10 en Argentina
+    [InlineData("2030-06-11T03:00:00Z", "2030-06-11", true)]  // 00:00 del 11
+    [InlineData("2020-01-02T01:00:00Z", "2020-01-02", false)] // manda el reloj inyectado, no el del sistema
+    public async Task EmisionEnElCambioDeDia_UsaLaFechaDeArgentina(string ahoraUtc, string emision, bool seRegistra)
+    {
+        _reloj = new RelojFijo(DateTimeOffset.Parse(ahoraUtc, CultureInfo.InvariantCulture));
+        var fecha = DateOnly.ParseExact(emision, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        var resultado = await Caso().EjecutarAsync(Request(emision: fecha, vencimiento: fecha));
+
+        Assert.Equal(seRegistra, resultado.IsSuccess);
     }
 
     [Fact]
@@ -611,6 +666,18 @@ public class RegistrarFacturaCompraUseCaseTests
 
         Assert.True(resultado.IsSuccess, resultado.Error);
         Assert.Equal((2.02m, 0m, 0m, 2.02m), Importes(resultado.Value));
+    }
+
+    // #230 CA 2: la emisión futura se rechaza ya al pedir el total.
+    [Fact]
+    public void Fco06_Totales_EmisionFutura_Invalido()
+    {
+        var emision = Hoy.AddDays(1);
+
+        var resultado = Caso().CalcularTotales(Request(emision: emision, vencimiento: emision));
+
+        AssertFallo(resultado, TipoError.Invalido);
+        Assert.StartsWith("La fecha de emisión", resultado.Error);
     }
 
     [Fact]
