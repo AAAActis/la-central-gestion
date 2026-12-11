@@ -2342,3 +2342,25 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 - Paso 7: suite completa sobre `24f21a8b`: backend `Passed!  - Failed: 0, Passed: 1196, Skipped: 0, Total: 1196`; frontend 510/510 sobre `7954a896` (después no cambió `frontend/`). `/code-review` medium: 2 importantes y 4 menores, todos arreglados. PR contra develop.
 - Queda abierto: Santi aplica el 18 en `lacentral_test`, `lacentral_demo` y `lacentral` ANTES del merge; después, `$20` en los workflows de n8n. Pregunta: de qué campo sale la URL del artículo en cada scrape.
 - 11/12 22:40 · Merge de `origin/develop` (trae el CI del #242); conflicto solo en esta bitácora, se conservan los dos lados.
+
+## 11/12/2026 19:55 · Corrida de scrape colgada en RUNNING (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> duplicate key value violates unique constraint "ux_scrape_corrida_en_curso"
+> Key (proveedor_id, estado)=(10, RUNNING) already exists. en autocor, como la cancelo y inciio la otra, si hay cosas que arreglar arreglalas, ya corri el 18 yo
+
+**Plan:**
+1. Test en rojo en `CatalogoProveedorPostgreSqlTests`: una corrida RUNNING de más de 6 horas se cierra FAILED con una sentencia nueva h) y deja abrir otra; una reciente no se toca.
+2. Sentencia h) en `CONTRATO-N8N.md` (antes de a), en el flujo).
+3. Los 4 scrapes de n8n con el nodo h) antes de «a) Abrir corrida» (archivos en la carpeta del proyecto, fuera del repo).
+4. Suite completa, `/code-review`, verificadores, PR contra `develop`.
+
+**Estado:** terminada
+- Paso 1: test en rojo. `CorridaColgada_…` → `KeyNotFoundException: h`; `Contrato_TieneLasOchoSentencias_…` → falta h. 2 de 11.
+- Paso 2: sentencia h) en `CONTRATO-N8N.md` (paso 4 del flujo, antes de a)). CatalogoProveedor 11/11.
+- Paso 3: nodo «h) Cerrar corrida colgada» entre el login y «a) Abrir corrida» en los 4 scrapes (`n8n-programados/*programado*.json`, fuera del repo).
+- (Las horas de esta bitácora en este bloque son de Córdoba; la línea «22:40» del bloque del 034 estaba en UTC: eran las 19:40.) /code-review medium sobre `origin/develop..9518c8fe`: 2 importantes (h) puede cerrar una corrida viva de más de 6 h; no hay cómo cancelar a mano una de menos de 6 h) y 4 menores. Rojo: `CorridaDeMasDeSeisHoras_QueSigueRegistrando_NoSeCierra` (esperaba 0, cerró 1).
+- Verde: h) exige además que no haya historial en los últimos 30 minutos; el primer test ahora también envejece el historial de la colgada (con historial recién escrito ya no es «colgada»). Contrato: receta para cancelar a mano y nota del proveedor dado de baja. ESTADO: D-S7-35. CatalogoProveedor 12/12.
+- verificador-tdd ronda 1 (`54083bcb..279e24ad`): NO APTO, vivas M6 (sin filtro de estado), M7 (sin filtro de proveedor), M14 (ventana de 30 min sin correlación) y M15 (id de ejecución en el mensaje). Tests de caracterización: corrida vieja ya cerrada del mismo proveedor, colgada de otro proveedor, historial reciente de otro proveedor y mensaje completo. Las 4 mutantes mueren (comprobado y revertido).
+- verificador-tdd ronda 2 (`279e24ad..b4b26bec`): **APTO** (M6, M7, M14 y M15 mueren). auditor-persistencia (`54083bcb..b4b26bec`): **APTO**; además comprobó con `SET LOCAL ROLE lacentral_n8n` + EXPLAIN que el rol de n8n puede correr h). Suite completa sobre `b4b26bec`: 1210/1210. PR contra develop.
+- Abierto: Santi importa los 4 scrapes con el nodo h) (carpeta del proyecto `n8n-programados`). Hasta el merge el SQL de h) vive en esos archivos; es el mismo del contrato.
