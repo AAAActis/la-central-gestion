@@ -17,6 +17,9 @@ public class BusquedaPorCuitPostgreSqlTests
 
     private const string Cuit = "27-31415926-5";
     private const string Otro = "27-31415927-5";
+    // Difiere solo en el dígito verificador: la base no lo valida (base_completa.sql documenta 19 de origen con el
+    // verificador mal), así que una comparación que lo ignore traería a los dos.
+    private const string MismoSalvoVerificador = "27-31415926-3";
     private static readonly string[] Tipeados = [Cuit, "27314159265", " 27 31415926 5 "];
 
     [PostgreSqlFact]
@@ -27,7 +30,8 @@ public class BusquedaPorCuitPostgreSqlTests
         {
             setup.Cliente.AddRange(
                 new Cliente { Codigo = "CUIT-1", RazonSocial = "Cliente buscado", CuitCuil = Cuit, Activo = true },
-                new Cliente { Codigo = "CUIT-2", RazonSocial = "Cliente vecino", CuitCuil = Otro, Activo = true });
+                new Cliente { Codigo = "CUIT-2", RazonSocial = "Cliente vecino", CuitCuil = Otro, Activo = true },
+                new Cliente { Codigo = "CUIT-3", RazonSocial = "Cliente otro verificador", CuitCuil = MismoSalvoVerificador, Activo = true });
             await setup.SaveChangesAsync();
         }
 
@@ -48,7 +52,8 @@ public class BusquedaPorCuitPostgreSqlTests
         {
             setup.Proveedor.AddRange(
                 new Proveedor { Codigo = "CUIT-1", RazonSocial = "Proveedor buscado", Cuit = Cuit, Activo = true },
-                new Proveedor { Codigo = "CUIT-2", RazonSocial = "Proveedor vecino", Cuit = Otro, Activo = true });
+                new Proveedor { Codigo = "CUIT-2", RazonSocial = "Proveedor vecino", Cuit = Otro, Activo = true },
+                new Proveedor { Codigo = "CUIT-3", RazonSocial = "Proveedor otro verificador", Cuit = MismoSalvoVerificador, Activo = true });
             await setup.SaveChangesAsync();
         }
 
