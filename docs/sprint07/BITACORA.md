@@ -2357,3 +2357,4 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 
 **Estado:** en curso
 - Paso 1: test en rojo. `CorridaColgada_…` → `KeyNotFoundException: h`; `Contrato_TieneLasOchoSentencias_…` → falta h. 2 de 11.
+- Paso 2: sentencia h) en `CONTRATO-N8N.md` (paso 4 del flujo, antes de a)). CatalogoProveedor 11/11.
