@@ -66,7 +66,7 @@ interface Origen { id: number; nombre: string; }
 
         <section class="tarjeta">
           <h2>Datos del comprobante</h2>
-          <p class="ayuda">Es siempre tipo A: el número se copia tal cual, sin 99, y se suma 21 % de IVA. No cambia el costo de los artículos.</p>
+          <p class="ayuda">Es siempre tipo A: el número se copia tal cual, sin 99, y lleva IVA: en una devolución, con la alícuota de la factura; en una bonificación, 21 %. No cambia el costo de los artículos.</p>
           <div class="campos">
             <label>Número @if (revisar('numero')) { <span class="etiqueta revisar">Revisar</span> } <input name="numero" [(ngModel)]="numero" maxlength="30" required class="mono" /></label>
             <label>Emisión @if (revisar('fechaEmision')) { <span class="etiqueta revisar">Revisar</span> } <input type="date" name="emision" [(ngModel)]="fechaEmision" required /></label>

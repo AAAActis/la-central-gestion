@@ -77,6 +77,25 @@ describe('FacturaCompra · HU-UI-11 · carga desde PDF', () => {
     expect((raiz().querySelector('input[type="file"]') as HTMLInputElement).disabled).toBeFalse();
   });
 
+  // #230: una emisión mal leída del PDF llega hasta «Ver total»; el rechazo se ve y señala el campo.
+  it('una emisión futura leída del PDF: el rechazo se muestra y marca «Emisión»', async () => {
+    const mensaje = 'La fecha de emisión (22/04/2066) no puede ser posterior a hoy.';
+    cargar(interpretada({ fechaEmision: '2066-04-22', fechaVencimiento: '2066-05-22' }));
+
+    verTotal().click();
+    const pedido = servidor.expectOne('/api/facturas-compra/calculo');
+    expect(pedido.request.body.fechaEmision).toBe('2066-04-22');
+    pedido.flush({ detail: mensaje }, { status: 400, statusText: 'Bad Request' });
+    fixture.detectChanges();
+
+    await fixture.whenStable();
+
+    expect(campo('emision').value).toBe('22/04/2066');
+    expect(campo('emision').getAttribute('aria-invalid')).toBe('true');
+    expect(raiz().querySelector('#error-emision')!.textContent).toContain(mensaje);
+    expect(raiz().textContent!.split(mensaje).length - 1).withContext('en el campo y junto al botón').toBe(2);
+  });
+
   it('CA-005: elegir el archivo en el campo lo manda a leer', () => {
     const entrada = raiz().querySelector('input[type="file"]') as HTMLInputElement;
     const archivos = new DataTransfer();
