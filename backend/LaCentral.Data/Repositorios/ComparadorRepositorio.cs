@@ -27,7 +27,8 @@ public class ComparadorRepositorio : IComparadorRepositorio
                     pa.Codigo, pa.Nombre, pa.Marca, pa.PrecioNeto, pa.PrecioLista, pa.EstadoStock, pa.Stock, pa.UrlImagen, pa.UltimaLectura,
                     // 050 CA-003: la última corrida TERMINADA del proveedor; una en curso todavía no dice nada.
                     _context.ScrapeCorrida.Where(sc => sc.ProveedorId == pa.ProveedorId && sc.Estado != "RUNNING")
-                        .OrderByDescending(sc => sc.Inicio).Select(sc => sc.Estado).FirstOrDefault() == "FAILED"))
+                        .OrderByDescending(sc => sc.Inicio).Select(sc => sc.Estado).FirstOrDefault() == "FAILED",
+                    pa.UrlProducto))
             .ToListAsync(ct);
         return new DatosComparador(articulo.UltimoProveedorId, filas);
     }
