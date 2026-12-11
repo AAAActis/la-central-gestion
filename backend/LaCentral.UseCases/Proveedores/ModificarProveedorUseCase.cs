@@ -33,6 +33,10 @@ public class ModificarProveedorUseCase
             return Result.Failure(TipoError.Invalido, "Razón Social y CUIT son obligatorios.");
         }
 
+        var validacion = ValidacionTerceros.ValidarProveedor(request.RazonSocial.Trim(), request.Cuit.Trim(),
+            request.UrlReferencia?.Trim(), request.Telefonos, request.Direcciones);
+        if (!validacion.IsSuccess) return validacion;
+
         if (!Proveedor.EsUrlReferenciaValida(request.UrlReferencia))
         {
             return Result.Failure(TipoError.Invalido, "La URL de referencia no tiene un formato válido. Debe incluir http:// o https://");

@@ -218,6 +218,28 @@ Juntadas al cerrar el código de la 053, la 054 y el comparador (D-S7-13). Mient
 | D-S7-24 | **Pedido de compra fuera del alcance de la tesis; queda para post-tesis (junto al Sprint 9 de devoluciones).** | Santi, 29/11/2026 | Cierra la PS-03. CA4 de la 054 reescrito sin el pedido de compra |
 | D-S7-25 | **054b · retiro y copia (script 17).** Desvincular (CA7): si el código (`proveedor_id`, `codigo`) no figura en ninguna factura de compra de ese proveedor, se borra la fila. Si figura (CA8): queda con `fecha_retiro` y `usuario_retiro_id`, no aparece en búsquedas, comparador, candidatos ni compras nuevas, y no se vuelve a vincular (PS-02; la unicidad del 16 queda). «Figura en una factura» = una línea de una factura de ese proveedor con ese artículo, en cualquier estado: la línea no guarda el código usado. CA9: `factura_compra` copia `proveedor_razon_social` y `proveedor_codigo` al registrarse (las existentes se completan desde `proveedor`), y el historial muestra la copia. | Asistente, 29/11/2026 (D-S7-13), con el OK de Santi | 054b, script 17 |
 
+## PREGUNTAS PARA SANTI · 04/12/2026 (spec de la auditoría, sección 3: no se programa sin respuesta)
+
+- **D1 · Retirar un código desde la ficha del artículo (C7-08).** Hoy borra el código aunque figure en facturas, la ficha muestra los ya retirados con botón «Retirar», y un retirado cuenta para «un código por proveedor».
+  - ¿El retiro desde la ficha sigue la misma regla que desvincular (D-S7-25: no se borra, se marca retirado), solo para ADMINISTRADOR?
+  - ¿La ficha oculta los retirados o los muestra marcados, sin botón?
+  - Si se vuelve a cargar en el mismo artículo un código que estaba retirado: ¿se reactiva el mismo o es un error?
+- **D2 · Proveedor sin CUIT (los «en negro»).** El alta lo admite, la modificación lo exige: no se les puede cambiar ni la URL. ¿La modificación acepta CUIT vacío? (Lo decide Javi; relacionado con que la app no escribe `cuit_simulado`.)
+- **D3 · Seguridad · el acceso sigue después de una baja.** Un usuario dado de baja, con clave restablecida o con otro rol sigue entrando hasta que vence el token (12 h). ¿Se acepta así, o se revalida contra la base en cada pedido (más carga) o se versiona la sesión (cambio de esquema)?
+- **D4 · Costo tomado de una factura anulada.** Costo 80; factura A a 90; factura B a 100. Se anula A (queda 100) y después B: hoy queda 90, el costo que puso A, ya anulada. ¿Corresponde 90 o 80?
+- **D5 · Redondeo.** Se redondea el costo unitario antes de multiplicar; en un PDF real de Fazio el total queda 2 centavos arriba del impreso. ¿Se redondea al final (como el impreso) o se deja así?
+- **T1 · Medición del comparador.** Con 100.000 renglones en un proveedor (base local), la consulta de un artículo tarda ~69 ms y recorre el catálogo entero del proveedor por cada código. Si en la demo da lento: ¿se agrega un índice por expresión sobre `upper(trim(codigo))` (cambio de esquema)?
+- **Bitácora · bloque «03/12/2026 00:44 · #226, #227 y #228»** sigue «en curso» aunque los tres están mergeados. ¿Lo cierra quien lo abrió?
+
+## Deuda · F6 de la auditoría del 04/12/2026 (no valían un PR esta noche)
+
+- **Nota de crédito, primeras 100 facturas:** `nota-credito-compra.ts` (`elegirProveedor`) pide 100 facturas del proveedor y las demás no se pueden elegir. Pide diseño de pantalla (buscar por número o paginar): queda para el equipo.
+- **«Último administrador activo» fuera de la transacción de la baja:** dos bajas simultáneas de los dos últimos administradores pasarían las dos. Es de la misma familia que C7-07 (falta de `FOR UPDATE`); conviene resolverlas juntas, con prueba de dos conexiones contra PostgreSQL.
+- **Roles con números mágicos (1, 2)** en Acceso y en `UsuarioRepositorio`: prolijidad, sin defecto observable.
+- **`?? 21m` literal en repositorios** en lugar de `AlicuotasIva.General`: prolijidad, sin defecto observable.
+- **`RestablecerContrasena` ignora el `bool` de `ActualizarAsync`:** no se reproduce (no hay borrado de usuarios; el `false` no es alcanzable). Si algún día se borran usuarios, devolver `NoEncontrado`.
+- **Hecho como PR:** la URL de referencia solo http/https (`fix/url-referencia-solo-http`).
+
 ## PREGUNTAS PARA SANTI · 30/11/2026
 
 - **PS-06 · 058 · las percepciones de una devolución (regla de negocio que falta).**
@@ -363,7 +385,12 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **04/12 · al día (sección 4 del spec de la auditoría):** la cola del 02 y 03/12 está toda en `develop` (`b168760`): #216, #219, #220, #221, #224, #225, #226, #227, #228 y #229 mergeados. Ya no queda nada de esa cola pendiente; lo que figuraba como «falta el merge» o «esperan su base» se sacó de acá (está en el historial de git y en la bitácora).
 - **04/12 · fixes de la auditoría (SPEC-FIXES-AUDITORIA-2026-12-04), noche de Lauti.** Bitácora, bloque «04/12/2026 14:30». Sin `gh` en la máquina: ramas pusheadas, PR sin abrir (cuerpos en `docs/sprint07/prs/`).
+  - **F5** `fix/factura-compra-ficha-error`: reproducido y arreglado. Suite FE 491/491 sobre `b0c24f6`. Solo frontend: sin auditor. Verificador ronda 1 NO APTO (M3), arreglado con un test; **ronda 2 APTO**. Listo para review. Deuda que encontró el verificador (no es de este PR): en `elegirArticulo()`, las guardas `linea.articulo.id === articulo.id` y `p?.alicuotaIva == null` no tienen test que las discrimine.
+  - **F4** `fix/comparador-pedido-viejo`: reproducido y arreglado (comparador y ficha de artículos). Suite FE 490/490 sobre `5dd69de`. Solo frontend: sin auditor. **Verificador APTO** (ronda 1, 8/8 mutaciones muertas). Listo para review.
+  - **F2** `fix/validacion-terceros`: reproducido (17 HTTP en 500 y spec de pantalla) y arreglado. Ronda 1 NO APTO (bordes del CUIT y lista), tests `197d962`. Suite backend 1164/1164 sobre `197d962`; FE 489/489. **Ronda 2 APTO.** Auditor NO APTO (CUIT de cliente en blanco → 500): rojo `4de528b`, arreglo `07ac52d`. Verificador sobre el arreglo NO APTO (CUIT válido sin test): test `1596ffa`. Suite 1167/1167 sobre `1596ffa` (3 hilos: el rol de tests choca con su límite de 10 conexiones con 5). **Verificador APTO, auditor APTO (ronda 2). Listo para review.** Deuda menor: el regex del CUIT usa `$` (acepta un salto de línea final que hoy cortan otras guardas); `z` lo cerraría en origen.
+  - **F1** `fix/costo-al-anular-compra-posterior`: reproducido y arreglado (rojo `011e3b1`, arreglo `236e890`). Ronda 1 del verificador NO APTO (M5, M9, M6, M11), arreglada con tests (`3fb4762`) y M10 borrada (`5517507`). Ronda 2 NO APTO (M12), test `c8fc3f0`. Suite en la Arch 1132/1132 sobre `c8fc3f0`. **Ronda 3 APTO; auditor APTO. Listo para review.**
   - **F6 · URL** `fix/url-referencia-solo-http`: reproducido y arreglado (unitarias). **Borrador** hasta la suite completa en la Arch y los verificadores.
 
 - **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
@@ -418,8 +445,8 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
   - #224 retargeteado a develop y con develop adentro (`5eaf2d1`). #225 sigue sobre el #224 (`7fee3ce`).
   - Nit del #216: el summary de CorregirDestino, acomodado.
 
-- **02/12 · develop no compila desde el merge del #223** (`b0a570b`, entró `8a4b17f` sin el arreglo `7f85f80`). El arreglo es el **#229**: mergearlo antes que cualquier otro.
-- **02/12 · Cierre en código del Sprint 7 (en curso):**
+- **02/12 · (resuelto: #229 en develop)** develop no compila desde el merge del #223 (`b0a570b`, entró `8a4b17f` sin el arreglo `7f85f80`). El arreglo es el **#229**: mergearlo antes que cualquier otro.
+- **02/12 · Cierre en código del Sprint 7 (las ramas de abajo ya entraron como #226, #227 y #228):**
   - #216 con 054b: no junta líneas con distinto código del proveedor. Suite sobre `2844044`: backend 1039/1039, FE 450/450.
   - Ramas nuevas, sin PR todavía:
     - `feature/194-alicuota-devolucion` (D-S7-33), sobre la 058b.
