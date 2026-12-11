@@ -2290,3 +2290,18 @@ Después: recorrer en el navegador la tabla de la sección 5 del README, en vist
 - **verificador-tdd APTO** (`c6234e3`, `01d6dff`, `48677e8`): rojo real de 6 unitarias por aserción; 10 mutaciones, ninguna viva (M8 la mata `48677e8`). No repitió la suite: usó la de arriba.
 - **auditor-persistencia: no aplica** (guarda de dominio con Moq; no toca repositorios ni esquema). Anota que `base_completa.sql:544` dice que ningún proveedor tiene URL cargada: la regla nueva no traba a nadie en la modificación.
 - Abierto: `Ejecutar_UrlHttpOHttps_Registra` (alta) pasó en el commit rojo, es caracterización. Falta re-review de Javi.
+
+## 11/12/2026 16:52 · CI: suites completas en cada PR (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> armate las CI o las actions para correr esas pruebas me parece bien, si tiene costo adicional el claude review no, prefiero que corramos manualmente el /code review de aca
+
+**Plan:**
+1. `scripts/armar-base-test.sh`: arma el esquema vigente en una base de pruebas vacía (parte A de `base_completa.sql` + rescaffold, sin el 03, el 05 ni `*_deshacer`). Tiene guarda: corta si la base no es `test_*` o `*_test`.
+2. `.github/workflows/pruebas.yml`: backend contra un `postgres:18` del runner y frontend en ChromeHeadless, en cada PR y push a `develop` y `main`.
+3. PR contra `develop`. El review sigue siendo manual, con `/code-review`; sin bot pago.
+
+**Estado:** terminada
+
+- Script probado en un PostgreSQL 18 local, con una base `ci_test` vacía: 33 tablas en `public`. Suite backend contra esa base: `Passed! - Failed: 0, Passed: 1175, Total: 1175`. La guarda corta con `PGDATABASE=lacentral` (exit 1).
+- 11/12 22:35 · Javi aprobó el #242. Merge de `origin/develop` en la rama (conflicto solo en esta bitácora: se conservaron los dos lados). Workflow verde en GitHub sobre `1f72ebb` (backend 1175/1175, frontend 494/494). Abierto: nada.
