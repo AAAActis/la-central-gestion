@@ -27,8 +27,10 @@ workflows de n8n, que están fuera del repo y los actualiza Santi.
 
 - **034 CA-004 (nuevo):** dado que el renglón del catálogo tiene URL del artículo, cuando se muestra el comparador,
   «Abrir sitio» abre esa página. Si no la tiene, se comporta como CA-001 y CA-002 (la URL del proveedor o nada).
-- La URL del artículo solo se acepta si es http o https. Una de otro esquema la rechaza la base (23514), igual que
-  F6 con `url_referencia`. Angular igual neutraliza un `javascript:` en el `href`.
+- La URL del artículo solo se guarda si es http o https. La sentencia b) guarda NULL cualquier otra (relativa,
+  `javascript:`, `ftp:`) y el renglón entra igual, con su precio: una URL rota no puede costar el dato de precio.
+  La base es la última barrera: un INSERT a mano con otro esquema lo rechaza (23514), igual que F6 con
+  `url_referencia`. Angular igual neutraliza un `javascript:` en el `href`.
 - Las dos filas de un mismo proveedor (054 CA4) pueden llevar a páginas distintas: la URL es por renglón, no por
   proveedor.
 
@@ -40,8 +42,9 @@ workflows de n8n, que están fuera del repo y los actualiza Santi.
 
 ## Errores
 
-- Una URL sin http/https desde n8n hace que la base rechace el upsert de ese renglón (23514
-  `proveedor_articulo_url_producto_http`). El workflow ya trata un renglón fallido como cualquier otro error de b).
+- Una URL sin http/https desde n8n no es un error: b) la guarda NULL y ese renglón cae al respaldo de CA-001.
+  Si el scrape arma URLs relativas (`/p/123`), el workflow las tiene que completar con el dominio antes de b).
+- Una URL de otro esquema escrita fuera del contrato la rechaza la base (23514 `proveedor_articulo_url_producto_http`).
 
 ## Pruebas
 
@@ -49,7 +52,8 @@ workflows de n8n, que están fuera del repo y los actualiza Santi.
    - se aplica dos veces y la segunda no cambia nada;
    - acepta http y https (también en mayúsculas) y NULL;
    - rechaza `javascript:`/`ftp:` con 23514 y el nombre de la restricción;
-   - la sentencia b) del contrato con `$20` lo guarda y un upsert sin URL lo vacía.
+   - (en `CatalogoProveedorPostgreSqlTests`) la sentencia b) del contrato con `$20` la guarda, guarda NULL una
+     relativa o `javascript:` sin perder el renglón, y un upsert sin URL la vacía.
 2. `ComparadorApiPostgreSqlTests`: `urlProducto` viene por renglón; dos códigos del mismo proveedor traen cada uno su URL.
 3. `comparador.spec.ts`: con `urlProducto`, el link va ahí; sin ella, a `urlReferencia`; sin ninguna, no hay link.
 4. Suite completa backend y frontend; `verificador-tdd` y `auditor-persistencia` (toca esquema y repositorio).

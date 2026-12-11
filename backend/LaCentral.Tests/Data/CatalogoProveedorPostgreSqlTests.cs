@@ -252,6 +252,53 @@ public class CatalogoProveedorPostgreSqlTests
         Assert.Equal(("23503", "proveedor_articulo_corrida_mismo_proveedor"), (error.SqlState, error.ConstraintName));
     }
 
+    /// <summary>
+    /// 034 v1.1 (D-S7-34): b) guarda la URL del artículo en el portal ($20). Una que no es http/https se guarda NULL
+    /// y el renglón entra igual, con su precio: una URL rota no puede costar el dato de precio. Un upsert sin URL la vacía.
+    /// </summary>
+    [PostgreSqlFact]
+    public async Task CA004_034_LaUrlDelArticulo_SeGuarda_LaInvalidaQuedaNull_YUnUpsertSinUrlLaVacia()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var proveedorId = await CrearProveedorAsync(fixture, "SCR-URL");
+        await using var n8n = await N8n.ConectarAsync(fixture);
+        var primera = await n8n.AbrirAsync(proveedorId);
+        await n8n.ProductoAsync(primera, Producto.Expoyer("A-1", 100m) with { UrlProducto = "  HTTPS://expoyer.example/p/100 " });
+        await n8n.ProductoAsync(primera, Producto.Expoyer("B-1", 101m) with { UrlProducto = "/p/relativa" });
+        await n8n.ProductoAsync(primera, Producto.Expoyer("C-1", 102m) with { UrlProducto = "javascript:alert(1)" });
+        await n8n.ProductoAsync(primera, Producto.Expoyer("D-1", 103m) with { UrlProducto = "" });
+        await n8n.CerrarAsync(primera, "SUCCESS");
+
+        Assert.Equal(new (string, string?, decimal?)[]
+            {
+                ("A-1", "HTTPS://expoyer.example/p/100", 100m), ("B-1", null, 101m), ("C-1", null, 102m), ("D-1", null, 103m),
+            }, await UrlsAsync(fixture, proveedorId));
+
+        var segunda = await n8n.AbrirAsync(proveedorId);
+        await n8n.ProductoAsync(segunda, Producto.Expoyer("A-1", 110m) with { UrlProducto = "" });
+        await n8n.ProductoAsync(segunda, Producto.Expoyer("D-1", 113m));
+        await n8n.CerrarAsync(segunda, "SUCCESS");
+
+        var despues = await UrlsAsync(fixture, proveedorId);
+        Assert.Equal(("A-1", (string?)null, (decimal?)110m), despues[0]);
+        Assert.Equal(("D-1", "https://expoyer.example/p/113", (decimal?)113m), despues[3]);
+    }
+
+    /// <summary>Relee con una conexión nueva, por SQL: la URL del artículo, por código.</summary>
+    private static async Task<(string, string?, decimal?)[]> UrlsAsync(PostgreSqlPruebas fixture, int proveedorId)
+    {
+        await using var conexion = new NpgsqlConnection(fixture.ConexionAislada);
+        await conexion.OpenAsync();
+        await using var comando = new NpgsqlCommand(
+            "SELECT codigo, url_producto, precio_neto FROM proveedor_articulo WHERE proveedor_id = $1 ORDER BY codigo", conexion);
+        comando.Parameters.Add(new NpgsqlParameter { Value = proveedorId });
+        await using var lector = await comando.ExecuteReaderAsync();
+        var filas = new List<(string, string?, decimal?)>();
+        while (await lector.ReadAsync())
+            filas.Add((lector.GetString(0), lector.IsDBNull(1) ? null : lector.GetString(1), lector.IsDBNull(2) ? null : lector.GetDecimal(2)));
+        return filas.ToArray();
+    }
+
     private static async Task<int> CrearProveedorAsync(PostgreSqlPruebas fixture, string codigo, bool activo = true)
     {
         await using var setup = fixture.CrearContexto();
@@ -281,6 +328,7 @@ public class CatalogoProveedorPostgreSqlTests
         public string UrlImagen { get; init; } = "";
         public string FechaOrigen { get; init; } = "";
         public string Activo { get; init; } = "";
+        public string UrlProducto { get; init; } = "";
 
         /// <summary>Como viene de Expoyer: sin cantidad ni alícuota, y cada campo cambia con el neto (así se nota una columna que el upsert no actualice).</summary>
         public static Producto Expoyer(string codigo, decimal neto, string? nombre = null)
@@ -292,13 +340,14 @@ public class CatalogoProveedorPostgreSqlTests
                 IdExterno = "ext-" + v, NumeroOriginal = $"N-{v} / M-{v}", Descripcion = "Desc " + v, DetalleTecnico = "EJE: " + v,
                 Marca = "Marca " + v, Rubro = "Rubro " + v, PrecioLista = N(neto * 2.5m), PrecioNeto = N(neto),
                 PrecioPagoAnticipado = N(neto * 0.95m), EstadoStock = "HAY", UrlImagen = $"https://img/{v}.jpg",
+                UrlProducto = $"https://expoyer.example/p/{v}",
                 FechaOrigen = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc).AddDays((int)neto % 28).ToString("O"),
             };
         }
 
         public object?[] Parametros(int corrida) => new object?[] { corrida, Codigo, IdExterno, CodigoBarras, NumeroOriginal,
             Nombre, Descripcion, DetalleTecnico, Marca, Rubro, PrecioLista, PrecioNeto, PrecioPagoAnticipado, EstadoStock,
-            Stock, AlicuotaIva, UrlImagen, FechaOrigen, Activo };
+            Stock, AlicuotaIva, UrlImagen, FechaOrigen, Activo, UrlProducto };
     }
 
     /// <summary>Lo que hace un workflow de n8n: las sentencias del contrato, con parámetros posicionales en texto.</summary>
