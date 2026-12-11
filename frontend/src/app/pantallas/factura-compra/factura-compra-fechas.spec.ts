@@ -76,6 +76,21 @@ describe('FacturaCompra · fechas abreviadas', () => {
       });
     }
 
+    for (const accion of ['registrar', 'confirmar'] as const) {
+      it(`al ${accion}, un rechazo que llega después de «Cargar otra factura» no marca el formulario nuevo`, () => {
+        c().proveedor.set({ id: 7, codigo: 'P7', razonSocial: 'P7', cuit: null, activo: true, tipoComprobanteHabitual: null });
+        c()[accion]();
+        const pedido = servidor.expectOne(r => r.method === 'POST');
+        c().nueva();
+        pedido.flush({ detail: mensaje }, { status: 400, statusText: 'Bad Request' });
+        fixture.detectChanges();
+
+        expect(campo('emision').getAttribute('aria-invalid')).toBeNull();
+        expect(c().errorRegistro()).toBeNull();
+        expect(c().registrando()).toBeFalse();
+      });
+    }
+
     it('otro 400 no marca la emisión', () => {
       enviar('registrar', 'La factura tiene que tener al menos una línea de detalle.');
 
