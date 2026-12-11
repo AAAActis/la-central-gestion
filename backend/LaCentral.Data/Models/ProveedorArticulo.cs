@@ -105,6 +105,11 @@ public partial class ProveedorArticulo
     /// </summary>
     public int UltimaCorridaId { get; set; }
 
+    /// <summary>
+    /// URL del artículo en el sitio del proveedor, como la trae el scrape (034 CA-004, D-S7-34, 11/12/2026). La escribe n8n con b) ($20). NULL = no informada: el comparador usa proveedor.url_referencia. Solo http/https (proveedor_articulo_url_producto_http).
+    /// </summary>
+    public string? UrlProducto { get; set; }
+
     public virtual Proveedor Proveedor { get; set; } = null!;
 
     public virtual ICollection<ProveedorArticuloHistorial> ProveedorArticuloHistorial { get; set; } = new List<ProveedorArticuloHistorial>();
