@@ -2274,3 +2274,4 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 - Rojo: una URL de más de 1000 caracteres tira el renglón entero (`22001 value too long`), 1 rojo en CA004_034.
 - Verde: b) guarda NULL una URL de más de 1000 caracteres. CatalogoProveedor 10/10.
 - Paso 3: re-scaffold contra `la_central_test` local con el 18. Del diff solo quedan `ProveedorArticulo.UrlProducto` y su mapeo en `LaCentralDbContext.cs`; el resto era ruido de mi base local (orden y espacios) y se descartó.
+- Paso 4a: `CA004_034_CadaFilaTraeLaUrlDeSuArticulo_YSinUrlVieneNull` en rojo: `KeyNotFoundException` (la fila no trae `urlProducto`).
