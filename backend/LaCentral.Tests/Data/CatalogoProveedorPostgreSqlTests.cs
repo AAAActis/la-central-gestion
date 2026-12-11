@@ -231,7 +231,15 @@ public class CatalogoProveedorPostgreSqlTests
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
         var colgadoId = await CrearProveedorAsync(fixture, "SCR-H1");
         var vivoId = await CrearProveedorAsync(fixture, "SCR-H2");
+        var otroColgadoId = await CrearProveedorAsync(fixture, "SCR-H4");
         await using var n8n = await N8n.ConectarAsync(fixture);
+        // Una corrida vieja ya cerrada del mismo proveedor: h) no la toca.
+        var cerrada = await n8n.AbrirAsync(colgadoId, "ejec-vieja");
+        await n8n.CerrarAsync(cerrada, "SUCCESS");
+        await n8n.EjecutarAsync("UPDATE scrape_corrida SET inicio = now() - interval '2 days', fin = now() - interval '2 days' WHERE id = $1", cerrada);
+        // Otro proveedor también colgado: h) de un proveedor no cierra la de otro.
+        var otraColgada = await n8n.AbrirAsync(otroColgadoId, "ejec-otro");
+        await n8n.EjecutarAsync("UPDATE scrape_corrida SET inicio = now() - interval '7 hours' WHERE id = $1", otraColgada);
         var colgada = await n8n.AbrirAsync(colgadoId, "ejec-cortada");
         await n8n.ProductoAsync(colgada, Producto.Expoyer("H-1", 10m));
         await n8n.EjecutarAsync("UPDATE scrape_corrida SET inicio = now() - interval '7 hours' WHERE id = $1", colgada);
@@ -246,11 +254,16 @@ public class CatalogoProveedorPostgreSqlTests
         Assert.Equal(("23505", "ux_scrape_corrida_en_curso"), (pg.SqlState, pg.ConstraintName));
 
         await using var lectura = fixture.CrearContexto();
-        var corridas = await lectura.ScrapeCorrida.Where(c => c.ProveedorId == colgadoId || c.ProveedorId == vivoId)
+        var corridas = await lectura.ScrapeCorrida.Where(c => c.ProveedorId == colgadoId || c.ProveedorId == vivoId || c.ProveedorId == otroColgadoId)
             .OrderBy(c => c.Id).ToListAsync();
-        Assert.Equal(new (int, string, bool, int?)[] { (colgada, "FAILED", true, 1), (viva, "RUNNING", false, null), (nueva, "RUNNING", false, null) },
-            corridas.Select(c => (c.Id, c.Estado, c.Fin != null, c.CantidadItems)).ToArray());
-        Assert.StartsWith("Quedó en RUNNING más de 6 horas", corridas[0].MensajeError);
+        Assert.Equal(new (int, string, bool, int?, string?)[]
+            {
+                (cerrada, "SUCCESS", true, 0, null), (otraColgada, "RUNNING", false, null, null),
+                (colgada, "FAILED", true, 1, "Quedó en RUNNING más de 6 horas: la ejecución de n8n ejec-cortada se cortó sin cerrarla. La cerró la siguiente."),
+                (viva, "RUNNING", false, null, null), (nueva, "RUNNING", false, null, null),
+            },
+            corridas.Select(c => (c.Id, c.Estado, c.Fin != null, c.CantidadItems, c.MensajeError)).ToArray());
+        Assert.True(corridas[0].Fin < DateTime.UtcNow.AddDays(-1), "h) no puede reescribir el cierre de una corrida ya cerrada.");
     }
 
     /// <summary>
@@ -271,6 +284,9 @@ public class CatalogoProveedorPostgreSqlTests
         Assert.Equal(0L, await n8n.EscalarAsync("h", proveedorId));
 
         await n8n.EjecutarAsync("UPDATE proveedor_articulo_historial SET fecha_lectura = now() - interval '40 minutes' WHERE corrida_id = $1", larga);
+        // Lo que registra otro proveedor ahora mismo no la mantiene viva: la ventana es de esa corrida.
+        var otroId = await CrearProveedorAsync(fixture, "SCR-H5");
+        await n8n.ProductoAsync(await n8n.AbrirAsync(otroId, "ejec-otro"), Producto.Expoyer("H-5", 10m));
         Assert.Equal(1L, await n8n.EscalarAsync("h", proveedorId));
         await using var lectura = fixture.CrearContexto();
         Assert.Equal("FAILED", (await lectura.ScrapeCorrida.SingleAsync(c => c.Id == larga)).Estado);
