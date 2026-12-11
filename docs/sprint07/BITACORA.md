@@ -2120,3 +2120,17 @@ Después: recorrer en el navegador la tabla de la sección 5 del README, en vist
 - 22:57 · Suites sobre `1596ffa`: la primera, `Con error: 1, Total: 1167` (`PostgreSqlPruebasLimpiezaTests`, 53300); filtrada 8/8. La segunda, `Con error: 2` (`Fco05_PostDesdePdf_201…` y un caso de `Proveedor_ConTelefono…`, los dos 53300: el rol `lacentral_lauti` tiene límite 10 y la suite corre con 5 hilos); filtrados 5/5. **Final, con `-- xUnit.MaxParallelThreads=3` (solo por línea de comandos, sin tocar el repo): `Correctas! - Con error:     0, Superado:  1167, Omitido:     0, Total:  1167, Duración: 41 m 20 s`.** Propuesta para el equipo: subir el límite de conexiones del rol de tests o bajar `maxParallelThreads`.
 - 23:00 · **F2: verificador-tdd APTO** sobre el arreglo del auditor (C5 y M5 muertas con `1596ffa`; C1–C5 y M1–M5, todas). Sigue el auditor, ronda 2.
 - 23:01 · **F2: auditor-persistencia APTO (ronda 2).** Los dos hallazgos cerrados. Sin probar (no bloquea): modificar un cliente con CUIT a uno en blanco para borrarlo. **#236 fuera de borrador: listo para review.**
+
+## 11/12/2026 16:52 · CI: suites completas en cada PR (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> armate las CI o las actions para correr esas pruebas me parece bien, si tiene costo adicional el claude review no, prefiero que corramos manualmente el /code review de aca
+
+**Plan:**
+1. `scripts/armar-base-test.sh`: arma el esquema vigente en una base de pruebas vacía (parte A de `base_completa.sql` + rescaffold, sin el 03, el 05 ni `*_deshacer`). Tiene guarda: corta si la base no es `test_*` o `*_test`.
+2. `.github/workflows/pruebas.yml`: backend contra un `postgres:18` del runner y frontend en ChromeHeadless, en cada PR y push a `develop` y `main`.
+3. PR contra `develop`. El review sigue siendo manual, con `/code-review`; sin bot pago.
+
+**Estado:** en curso
+
+- Script probado en un PostgreSQL 18 local, con una base `ci_test` vacía: 33 tablas en `public`. Suite backend contra esa base: `Passed! - Failed: 0, Passed: 1175, Total: 1175`. La guarda corta con `PGDATABASE=lacentral` (exit 1).

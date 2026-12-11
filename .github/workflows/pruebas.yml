@@ -1,0 +1,83 @@
+# Suites completas en cada PR contra develop o main, y en cada push a esas ramas.
+# Backend contra un PostgreSQL 18 de verdad (servicio descartable del runner, nunca la Arch ni datos reales):
+# el esquema se arma con scripts/armar-base-test.sh, igual que en una máquina propia.
+name: Pruebas
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (.NET + PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: la_central_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci -d la_central_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      PGHOST: localhost
+      PGUSER: ci
+      PGPASSWORD: ci
+      PGDATABASE: la_central_test
+      # Base exclusiva de pruebas, en el runner: PostgreSqlSeguridadTests exige *_test.
+      LACENTRAL_TEST_PG: Host=localhost;Port=5432;Database=la_central_test;Username=ci;Password=ci;Maximum Pool Size=3
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Esquema (base_completa parte A + rescaffold)
+        run: scripts/armar-base-test.sh
+      - name: Compilar
+        working-directory: backend
+        run: dotnet build LaCentral.slnx
+      - name: Suite completa
+        working-directory: backend
+        run: dotnet test LaCentral.slnx --no-build --logger "trx;LogFileName=backend.trx" --results-directory ../resultados
+      - name: Resultados
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-backend
+          path: resultados/
+
+  frontend:
+    name: Frontend (Angular)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: Compilar
+        run: npx ng build
+      - name: Suite completa (ChromeHeadless)
+        run: npx ng test --watch=false --browsers=ChromeHeadless
