@@ -2270,3 +2270,4 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 
 **Estado:** en curso
 - Paso 2a: tests en rojo. `Script18PostgreSqlTests` 5/5 rojos por `FileNotFoundException` (falta el 18). `CatalogoProveedorPostgreSqlTests` con `$20`: 1 rojo de 10, `42703 column "url_producto" does not exist`; los otros 9 pasan con 20 parámetros. Spec ajustada: una URL no http/https desde n8n queda NULL y el renglón entra igual (antes decía 23514 y se perdía el precio).
+- Paso 2b: `18_Url_Producto_Catalogo.sql` + `$20` en b) del contrato (NULL si no es http/https). Aplicado en `la_central_test` local: «18: TODO OK.». Filtrado Script18 + CatalogoProveedor: 15/15.
