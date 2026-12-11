@@ -2251,3 +2251,23 @@ Después: recorrer en el navegador la tabla de la sección 5 del README, en vist
 - 22:57 · Suites sobre `1596ffa`: la primera, `Con error: 1, Total: 1167` (`PostgreSqlPruebasLimpiezaTests`, 53300); filtrada 8/8. La segunda, `Con error: 2` (`Fco05_PostDesdePdf_201…` y un caso de `Proveedor_ConTelefono…`, los dos 53300: el rol `lacentral_lauti` tiene límite 10 y la suite corre con 5 hilos); filtrados 5/5. **Final, con `-- xUnit.MaxParallelThreads=3` (solo por línea de comandos, sin tocar el repo): `Correctas! - Con error:     0, Superado:  1167, Omitido:     0, Total:  1167, Duración: 41 m 20 s`.** Propuesta para el equipo: subir el límite de conexiones del rol de tests o bajar `maxParallelThreads`.
 - 23:00 · **F2: verificador-tdd APTO** sobre el arreglo del auditor (C5 y M5 muertas con `1596ffa`; C1–C5 y M1–M5, todas). Sigue el auditor, ronda 2.
 - 23:01 · **F2: auditor-persistencia APTO (ronda 2).** Los dos hallazgos cerrados. Sin probar (no bloquea): modificar un cliente con CUIT a uno en blanco para borrarlo. **#236 fuera de borrador: listo para review.**
+
+## 11/12/2026 16:40 · F6 (#240): evidencia, test de la modificación y verificadores (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> si primero revisate los pr de javi y lauti que estan ahi colgados, de javi revisalos y si estan bien aprobalos, si les falta algo hacele el commit y aprobalos fijate si aca podes hacer el /code review externo ese asi automatizazmos mas el proceso, verifcate esos PR y los del lauti como borrador intenta que salgan andando t ambien son fixes
+
+**Plan:**
+1. Suite completa sobre `42893d9` (ya trae el #236 de F2: el cruce del punto 4 de Javi está resuelto, 0 commits detrás de `develop`).
+2. `/code-review` del diff.
+3. Test de caracterización: la modificación acepta http/https.
+4. Suite completa sobre el último commit, `verificador-tdd` y `auditor-persistencia` acotados al PR.
+
+**Estado:** terminada
+
+- Suite completa sobre `42893d9`, en un PostgreSQL 18 descartable (no la Arch: `base_completa` parte A + scripts 01, 02, 04 y 07 a 17): `Passed! - Failed: 0, Passed: 1183, Total: 1183`.
+- `/code-review`: sin bugs bloqueantes. Falta el caso válido en la modificación (se suma ahora). Queda como pregunta: si en `lacentral` hay URLs guardadas que no son http/https, ese proveedor no se puede modificar sin vaciarlas.
+- `48677e8` · test de caracterización `Ejecutar_UrlHttpOHttps_Actualiza` (2 casos). Suite completa sobre `48677e8`: `Passed! - Failed: 0, Passed: 1185, Total: 1185`.
+- **verificador-tdd APTO** (`c6234e3`, `01d6dff`, `48677e8`): rojo real de 6 unitarias por aserción; 10 mutaciones, ninguna viva (M8 la mata `48677e8`). No repitió la suite: usó la de arriba.
+- **auditor-persistencia: no aplica** (guarda de dominio con Moq; no toca repositorios ni esquema). Anota que `base_completa.sql:544` dice que ningún proveedor tiene URL cargada: la regla nueva no traba a nadie en la modificación.
+- Abierto: `Ejecutar_UrlHttpOHttps_Registra` (alta) pasó en el commit rojo, es caracterización. Falta re-review de Javi.

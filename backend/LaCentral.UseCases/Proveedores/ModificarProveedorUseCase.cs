@@ -37,7 +37,7 @@ public class ModificarProveedorUseCase
             request.UrlReferencia?.Trim(), request.Telefonos, request.Direcciones);
         if (!validacion.IsSuccess) return validacion;
 
-        if (!string.IsNullOrWhiteSpace(request.UrlReferencia) && !Uri.TryCreate(request.UrlReferencia, UriKind.Absolute, out _))
+        if (!Proveedor.EsUrlReferenciaValida(request.UrlReferencia))
         {
             return Result.Failure(TipoError.Invalido, "La URL de referencia no tiene un formato válido. Debe incluir http:// o https://");
         }
