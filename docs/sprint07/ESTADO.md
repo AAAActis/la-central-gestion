@@ -385,6 +385,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **11/12 · corrida de scrape colgada** (`fix/scrape-corrida-colgada`). **D-S7-35 · decisión técnica (11/12/2026):** una ejecución de n8n que se corta deja su corrida en RUNNING y la siguiente choca con `ux_scrape_corrida_en_curso` (23505; pasó con Autocor). Sentencia nueva **h)** del contrato, antes de a): cierra en FAILED la RUNNING del proveedor con más de 6 horas y sin historial en los últimos 30 minutos. Las de menos se cancelan a mano (receta en el contrato). Los 4 scrapes de n8n llevan el nodo h) (archivos en la carpeta del proyecto, fuera del repo).
 - **11/12 · 034 v1.1, «Abrir sitio» a la ficha del artículo** (`feature/034-url-producto`, PR contra develop). **D-S7-34 · decisión de negocio (11/12/2026, Santi):** el link del comparador lleva a la página del artículo que trae el scrape (`proveedor_articulo.url_producto`), y si no hay, a `proveedor.url_referencia`; sin ninguna, no hay link. Spec `SPEC-034-URL-PRODUCTO.md`.
   - Script **18** (`url_producto` + CHECK http/https) y `$20` en b) del contrato de n8n (lo que no es http/https o pasa de 1000 caracteres queda NULL, el renglón entra igual).
   - **Falta, de Santi, ANTES del merge:** aplicar el 18 en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup). Con el modelo nuevo, EF lee `url_producto`: una base sin el 18 da 42703 en el comparador (500), y en `lacentral_test` el fixture no valida y caen todos los `[PostgreSqlFact]`. Cada uno también lo aplica en su base de test local.

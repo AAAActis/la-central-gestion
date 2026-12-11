@@ -235,6 +235,7 @@ public class CatalogoProveedorPostgreSqlTests
         var colgada = await n8n.AbrirAsync(colgadoId, "ejec-cortada");
         await n8n.ProductoAsync(colgada, Producto.Expoyer("H-1", 10m));
         await n8n.EjecutarAsync("UPDATE scrape_corrida SET inicio = now() - interval '7 hours' WHERE id = $1", colgada);
+        await n8n.EjecutarAsync("UPDATE proveedor_articulo_historial SET fecha_lectura = now() - interval '7 hours' WHERE corrida_id = $1", colgada);
         var viva = await n8n.AbrirAsync(vivoId, "ejec-viva");
         await n8n.EjecutarAsync("UPDATE scrape_corrida SET inicio = now() - interval '5 hours' WHERE id = $1", viva);
 
