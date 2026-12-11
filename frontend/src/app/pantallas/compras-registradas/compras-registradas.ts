@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import {
   ApiLaCentral, DestinoFacturaCompra, FacturaCompraResumen, FiltroFacturasCompra, ProveedorResumen, TotalesFacturaCompra, mensajeDeError,
   textoAlicuota,
@@ -231,6 +232,10 @@ export class ComprasRegistradas {
 
   irA(pagina: number) {
     this.error.set(null);
+    // Los totales son de una factura del listado anterior: no se arrastran a la búsqueda o página nueva.
+    this.pedidoTotales?.unsubscribe();
+    this.totales.set(null);
+    this.errorTotales.set(null);
     this.api.facturasCompra(this.buscado, pagina, TAMANO_PAGINA).subscribe({
       next: r => this.resultado.set(r),
       error: e => { this.resultado.set(null); this.error.set(mensajeDeError(e)); },
@@ -241,11 +246,13 @@ export class ComprasRegistradas {
   readonly totales = signal<(TotalesFacturaCompra & { numero: string }) | null>(null);
   readonly errorTotales = signal<string | null>(null);
   readonly textoAlicuota = textoAlicuota;
+  private pedidoTotales?: Subscription;
 
   verTotales(f: FacturaCompraResumen) {
     this.totales.set(null);
     this.errorTotales.set(null);
-    this.api.totalesFacturaCompra(f.id).subscribe({
+    this.pedidoTotales?.unsubscribe();
+    this.pedidoTotales = this.api.totalesFacturaCompra(f.id).subscribe({
       next: t => this.totales.set({ ...t, numero: f.numero }),
       error: e => this.errorTotales.set(mensajeDeError(e)),
     });
