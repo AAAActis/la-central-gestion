@@ -267,11 +267,14 @@ public class CatalogoProveedorPostgreSqlTests
         await n8n.ProductoAsync(primera, Producto.Expoyer("B-1", 101m) with { UrlProducto = "/p/relativa" });
         await n8n.ProductoAsync(primera, Producto.Expoyer("C-1", 102m) with { UrlProducto = "javascript:alert(1)" });
         await n8n.ProductoAsync(primera, Producto.Expoyer("D-1", 103m) with { UrlProducto = "" });
+        // Más larga que la columna (1000): sin el tope, el VARCHAR rechaza el renglón entero (22001) y se pierde el precio.
+        await n8n.ProductoAsync(primera, Producto.Expoyer("E-1", 104m) with { UrlProducto = "https://expoyer.example/p?q=" + new string('x', 1000) });
         await n8n.CerrarAsync(primera, "SUCCESS");
 
         Assert.Equal(new (string, string?, decimal?)[]
             {
                 ("A-1", "HTTPS://expoyer.example/p/100", 100m), ("B-1", null, 101m), ("C-1", null, 102m), ("D-1", null, 103m),
+                ("E-1", null, 104m),
             }, await UrlsAsync(fixture, proveedorId));
 
         var segunda = await n8n.AbrirAsync(proveedorId);
