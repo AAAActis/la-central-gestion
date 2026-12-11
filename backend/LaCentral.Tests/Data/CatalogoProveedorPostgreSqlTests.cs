@@ -252,6 +252,29 @@ public class CatalogoProveedorPostgreSqlTests
         Assert.StartsWith("Quedó en RUNNING más de 6 horas", corridas[0].MensajeError);
     }
 
+    /// <summary>
+    /// Un catálogo grande o un portal lento pueden tener una corrida viva más de 6 horas. Si sigue registrando
+    /// (historial de hace menos de 30 minutos), h) no la cierra: cerrarla dejaría a la ejecución viva escribiendo en el vacío.
+    /// </summary>
+    [PostgreSqlFact]
+    public async Task CorridaDeMasDeSeisHoras_QueSigueRegistrando_NoSeCierra()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var proveedorId = await CrearProveedorAsync(fixture, "SCR-H3");
+        await using var n8n = await N8n.ConectarAsync(fixture);
+        var larga = await n8n.AbrirAsync(proveedorId, "ejec-larga");
+        await n8n.ProductoAsync(larga, Producto.Expoyer("H-3", 10m));
+        await n8n.EjecutarAsync("UPDATE scrape_corrida SET inicio = now() - interval '7 hours' WHERE id = $1", larga);
+        await n8n.EjecutarAsync("UPDATE proveedor_articulo_historial SET fecha_lectura = now() - interval '10 minutes' WHERE corrida_id = $1", larga);
+
+        Assert.Equal(0L, await n8n.EscalarAsync("h", proveedorId));
+
+        await n8n.EjecutarAsync("UPDATE proveedor_articulo_historial SET fecha_lectura = now() - interval '40 minutes' WHERE corrida_id = $1", larga);
+        Assert.Equal(1L, await n8n.EscalarAsync("h", proveedorId));
+        await using var lectura = fixture.CrearContexto();
+        Assert.Equal("FAILED", (await lectura.ScrapeCorrida.SingleAsync(c => c.Id == larga)).Estado);
+    }
+
     [PostgreSqlFact]
     public async Task CA004_ProveedorDadoDeBaja_SeRechaza_SinAbrirCorrida()
     {

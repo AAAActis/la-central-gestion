@@ -2358,3 +2358,5 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 **Estado:** en curso
 - Paso 1: test en rojo. `CorridaColgada_…` → `KeyNotFoundException: h`; `Contrato_TieneLasOchoSentencias_…` → falta h. 2 de 11.
 - Paso 2: sentencia h) en `CONTRATO-N8N.md` (paso 4 del flujo, antes de a)). CatalogoProveedor 11/11.
+- Paso 3: nodo «h) Cerrar corrida colgada» entre el login y «a) Abrir corrida» en los 4 scrapes (`n8n-programados/*programado*.json`, fuera del repo).
+- (Las horas de esta bitácora en este bloque son de Córdoba; la línea «22:40» del bloque del 034 estaba en UTC: eran las 19:40.) /code-review medium sobre `origin/develop..9518c8fe`: 2 importantes (h) puede cerrar una corrida viva de más de 6 h; no hay cómo cancelar a mano una de menos de 6 h) y 4 menores. Rojo: `CorridaDeMasDeSeisHoras_QueSigueRegistrando_NoSeCierra` (esperaba 0, cerró 1).
