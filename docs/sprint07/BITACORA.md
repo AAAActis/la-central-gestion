@@ -2276,3 +2276,4 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 - Paso 3: re-scaffold contra `la_central_test` local con el 18. Del diff solo quedan `ProveedorArticulo.UrlProducto` y su mapeo en `LaCentralDbContext.cs`; el resto era ruido de mi base local (orden y espacios) y se descartó.
 - Paso 4a: `CA004_034_CadaFilaTraeLaUrlDeSuArticulo_YSinUrlVieneNull` en rojo: `KeyNotFoundException` (la fila no trae `urlProducto`).
 - Paso 4b: `urlProducto` en repositorio, `FilaCatalogoVinculada`, `FilaComparadorDto` y caso de uso. Filtrado `~Comparador`: 16/16.
+- Paso 5a: spec CA-004 (034 v1.1) en rojo: 1 FAILED de 510; espera la ficha y llega `https://sur.example/` (y `null` para Norte).
