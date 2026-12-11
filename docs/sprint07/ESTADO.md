@@ -392,6 +392,9 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
   - **F2** `fix/validacion-terceros`: reproducido (17 HTTP en 500 y spec de pantalla) y arreglado. Ronda 1 NO APTO (bordes del CUIT y lista), tests `197d962`. Suite backend 1164/1164 sobre `197d962`; FE 489/489. **Ronda 2 APTO.** Auditor NO APTO (CUIT de cliente en blanco → 500): rojo `4de528b`, arreglo `07ac52d`. Verificador sobre el arreglo NO APTO (CUIT válido sin test): test `1596ffa`. Suite 1167/1167 sobre `1596ffa` (3 hilos: el rol de tests choca con su límite de 10 conexiones con 5). **Verificador APTO, auditor APTO (ronda 2). Listo para review.** Deuda menor: el regex del CUIT usa `$` (acepta un salto de línea final que hoy cortan otras guardas); `z` lo cerraría en origen.
   - **F1** `fix/costo-al-anular-compra-posterior`: reproducido y arreglado (rojo `011e3b1`, arreglo `236e890`). Ronda 1 del verificador NO APTO (M5, M9, M6, M11), arreglada con tests (`3fb4762`) y M10 borrada (`5517507`). Ronda 2 NO APTO (M12), test `c8fc3f0`. Suite en la Arch 1132/1132 sobre `c8fc3f0`. **Ronda 3 APTO; auditor APTO. Listo para review.**
 
+- **03/12 · Observaciones del cierre, en review:** #231 (front, obs. 1 a 5, FE 492/492) → #232 (obs. 6, `Closes #230`: emisión posterior a hoy rechazada; backend 1133/1133, FE 495/495, `verificador-tdd` APTO en ronda 2) → el PR de docs. Se mergean en ese orden; si chocan `BITACORA.md` o `ESTADO.md`, se conservan los dos lados.
+  - Preguntas abiertas en #230 (para Santi): la misma regla en fecha de imputación y nota de crédito. La compra de `lacentral_demo` con emisión 2066 (id 16) se deja.
+
 - **03/12 · #228:** develop (`208eac2`, con el #227) traído con merge; CorregirDestino|Alicuota 99/99. Base `develop`, falta el merge.
 
 - **02/12 · #216 en develop (`643ee0d`).**
