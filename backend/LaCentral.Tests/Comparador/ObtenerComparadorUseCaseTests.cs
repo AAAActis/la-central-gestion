@@ -12,7 +12,7 @@ public class ObtenerComparadorUseCaseTests
 
     private static FilaCatalogoVinculada Fila(int proveedor, string codigo, decimal? neto, decimal? lista = null,
         string? estado = null, decimal? stock = null)
-        => new(proveedor, $"Proveedor {proveedor}", null, codigo, $"Fila {codigo}", null, neto, lista, estado, stock, null, Lectura);
+        => new(proveedor, $"Proveedor {proveedor}", null, null, codigo, $"Fila {codigo}", null, neto, lista, estado, stock, null, Lectura);
 
     private static async Task<ComparadorDto> CompararAsync(int? ultimoProveedor, params FilaCatalogoVinculada[] filas)
     {

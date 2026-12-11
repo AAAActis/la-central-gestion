@@ -2305,3 +2305,40 @@ Después: recorrer en el navegador la tabla de la sección 5 del README, en vist
 
 - Script probado en un PostgreSQL 18 local, con una base `ci_test` vacía: 33 tablas en `public`. Suite backend contra esa base: `Passed! - Failed: 0, Passed: 1175, Total: 1175`. La guarda corta con `PGDATABASE=lacentral` (exit 1).
 - 11/12 22:35 · Javi aprobó el #242. Merge de `origin/develop` en la rama (conflicto solo en esta bitácora: se conservaron los dos lados). Workflow verde en GitHub sobre `1f72ebb` (backend 1175/1175, frontend 494/494). Abierto: nada.
+
+## 11/12/2026 17:15 · 034 v1.1: «Abrir sitio» lleva a la página del artículo (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> anda bien el comparador, el tema que no lleva a ningun lado los links, yo habia hecho scrapes estaria bueno qeu lleve al lugar que corresponda
+
+Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artículo (URL del scrape)». Las otras eran una plantilla de búsqueda por proveedor y cargar solo `url_referencia`.
+
+**Plan:**
+1. Spec: `docs/sprint07/SPEC-034-URL-PRODUCTO.md`.
+2. `Script18PostgreSqlTests` en rojo → script 18 (`proveedor_articulo.url_producto` + CHECK http/https).
+3. Aplicar el 18 en una `lacentral_test` local y hacer el re-scaffold.
+4. Test de API en rojo → repositorio, DTO y caso de uso.
+5. Test de pantalla en rojo → «Abrir sitio» con `urlProducto` y, si no hay, `urlReferencia`.
+6. Contrato de n8n (`$20`), README del rescaffold, proforma 034 v1.1, ESTADO.
+7. Suite completa, `/code-review`, verificadores y PR contra `develop`.
+
+**Estado:** terminada
+- Paso 2a: tests en rojo. `Script18PostgreSqlTests` 5/5 rojos por `FileNotFoundException` (falta el 18). `CatalogoProveedorPostgreSqlTests` con `$20`: 1 rojo de 10, `42703 column "url_producto" does not exist`; los otros 9 pasan con 20 parámetros. Spec ajustada: una URL no http/https desde n8n queda NULL y el renglón entra igual (antes decía 23514 y se perdía el precio).
+- Paso 2b: `18_Url_Producto_Catalogo.sql` + `$20` en b) del contrato (NULL si no es http/https). Aplicado en `la_central_test` local: «18: TODO OK.». Filtrado Script18 + CatalogoProveedor: 15/15.
+- Rojo: una URL de más de 1000 caracteres tira el renglón entero (`22001 value too long`), 1 rojo en CA004_034.
+- Verde: b) guarda NULL una URL de más de 1000 caracteres. CatalogoProveedor 10/10.
+- Paso 3: re-scaffold contra `la_central_test` local con el 18. Del diff solo quedan `ProveedorArticulo.UrlProducto` y su mapeo en `LaCentralDbContext.cs`; el resto era ruido de mi base local (orden y espacios) y se descartó.
+- Paso 4a: `CA004_034_CadaFilaTraeLaUrlDeSuArticulo_YSinUrlVieneNull` en rojo: `KeyNotFoundException` (la fila no trae `urlProducto`).
+- Paso 4b: `urlProducto` en repositorio, `FilaCatalogoVinculada`, `FilaComparadorDto` y caso de uso. Filtrado `~Comparador`: 16/16.
+- Paso 5a: spec CA-004 (034 v1.1) en rojo: 1 FAILED de 510; espera la ficha y llega `https://sur.example/` (y `null` para Norte).
+- Paso 5b: «Abrir sitio» usa `urlProducto || urlReferencia`. Spec del comparador 14/14.
+- Paso 6: proforma 034 v1.1 (CA-004 y fila de control de cambios), README del rescaffold (fila del 18), ESTADO (D-S7-34 y lo que falta). El contrato `$20` ya estaba en el paso 2b.
+- /code-review (medium) sobre `c93cd489..08d1ab4f`: 2 importantes y 4 menores. Arreglo 1: `UrlProducto` obligatorio en `FilaCatalogoVinculada` (sin default, junto a `UrlReferencia`). Rojo: `Script18` sin CHECK verificado por regla (1) y b) con saltos de línea / espacio interno (1); `Script18` ahora corre los ALTER desde cero y prueba la guarda del 12.
+- Verde: el 18 verifica la regla del CHECK con `pg_get_constraintdef`; b) recorta espacios, tabs y saltos de línea con `btrim(…, E' \t\r\n')` y exige `^https?://[^[:space:]]+$`. ESTADO corregido: el 18 va ANTES del merge (si no, 42703 y fixture roto). Filtrado Script18 + CatalogoProveedor: 17/17.
+- verificador-tdd ronda 1 (`c93cd489..7954a896`): NO APTO. Vivas: M4 (`18_…sql:67`, saco el LIKE de la regla) y M15 (b) `<= 1000` → `<= 999`). Rojo: CHECK con otra regla, 2 de 4 casos pasan la verificación (`~` y `ftp`); borde de 1000 caracteres, caracterización (verde).
+- Verde: la verificación del 18 compara la regla exacta (`pg_get_constraintdef`). Script18 10/10; reaplicado en `la_central_test` local: «18: TODO OK.».
+- verificador-tdd ronda 2 (`7954a896..1c2363b3`): NO APTO. M4 muerta; viva `<= 1000` → `<= 1001`. Test E-3 (1001 caracteres → NULL, renglón entra), caracterización; con la mutante `<= 1001` da rojo (comprobado y revertido).
+- verificador-tdd ronda 3 (`1c2363b3..9a6bcbe9`): **APTO** (`<= 1001` muere por E-3). auditor-persistencia sobre `c93cd489..9a6bcbe9`: **APTO**; su observación (DROP sin calificar en `SinElScript12_SeCorta`) arreglada en `24f21a8b`, solo test, Script18 10/10.
+- Paso 7: suite completa sobre `24f21a8b`: backend `Passed!  - Failed: 0, Passed: 1196, Skipped: 0, Total: 1196`; frontend 510/510 sobre `7954a896` (después no cambió `frontend/`). `/code-review` medium: 2 importantes y 4 menores, todos arreglados. PR contra develop.
+- Queda abierto: Santi aplica el 18 en `lacentral_test`, `lacentral_demo` y `lacentral` ANTES del merge; después, `$20` en los workflows de n8n. Pregunta: de qué campo sale la URL del artículo en cada scrape.
+- 11/12 22:40 · Merge de `origin/develop` (trae el CI del #242); conflicto solo en esta bitácora, se conservan los dos lados.

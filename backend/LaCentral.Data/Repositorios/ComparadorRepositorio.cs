@@ -23,7 +23,7 @@ public class ComparadorRepositorio : IComparadorRepositorio
                 join pa in _context.ProveedorArticulo.AsNoTracking()
                     on new { c.ProveedorId, c.Codigo } equals new { pa.ProveedorId, Codigo = pa.Codigo.Trim(new[] { ' ' }).ToUpper() }
                 where c.ArticuloId == articuloId && c.FechaRetiro == null && pa.Proveedor.Activo && !pa.Vencido
-                select new FilaCatalogoVinculada(pa.ProveedorId, pa.Proveedor.RazonSocial, pa.Proveedor.UrlReferencia,
+                select new FilaCatalogoVinculada(pa.ProveedorId, pa.Proveedor.RazonSocial, pa.Proveedor.UrlReferencia, pa.UrlProducto,
                     pa.Codigo, pa.Nombre, pa.Marca, pa.PrecioNeto, pa.PrecioLista, pa.EstadoStock, pa.Stock, pa.UrlImagen, pa.UltimaLectura,
                     // 050 CA-003: la última corrida TERMINADA del proveedor; una en curso todavía no dice nada.
                     _context.ScrapeCorrida.Where(sc => sc.ProveedorId == pa.ProveedorId && sc.Estado != "RUNNING")

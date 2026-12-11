@@ -13,7 +13,8 @@ describe('Comparador · HU-UI-12 (050)', () => {
   const fila = (proveedorId: number, cambios: Partial<FilaComparador> = {}): FilaComparador => ({
     proveedorId, proveedor: `Proveedor ${proveedorId}`, urlReferencia: null, codigo: `C-${proveedorId}`, nombre: 'Bomba',
     marca: 'SKF', precioNeto: 100, precioLista: 200, diferenciaConMasBarato: 0, estadoStock: 'HAY', stock: null,
-    urlImagen: null, ultimaLectura: '2026-11-20T10:00:00Z', ultimoComprado: false, ultimaConsultaFallida: false, ...cambios,
+    urlImagen: null, ultimaLectura: '2026-11-20T10:00:00Z', ultimoComprado: false, ultimaConsultaFallida: false, urlProducto: null,
+    ...cambios,
   });
 
   const ficha = (precioLista: number | null): FichaArticulo => ({
@@ -130,6 +131,27 @@ describe('Comparador · HU-UI-12 (050)', () => {
     expect(enlace.target).toBe('_blank');
     expect(enlace.rel).toContain('noopener');
     expect(filas[1].querySelector('a.sitio')).toBeNull();
+  });
+
+  it('CA-004 (034 v1.1): «Abrir sitio» va a la ficha del artículo; sin ella, al sitio del proveedor; sin ninguna, no hay link', () => {
+    elegir({
+      articuloId: 5, mensaje: null, existenciaPorProveedor: [],
+      filas: [
+        fila(1, { codigo: 'BS-1', urlReferencia: 'https://sur.example/', urlProducto: 'https://sur.example/p/bs-1' }),
+        fila(1, { codigo: 'BS-2', urlReferencia: 'https://sur.example/', urlProducto: 'https://sur.example/p/bs-2' }),
+        fila(1, { codigo: 'BS-3', urlReferencia: 'https://sur.example/' }),
+        fila(2, { urlProducto: 'https://norte.example/p/9' }),
+        fila(3),
+      ],
+    });
+
+    const href = (i: number) => raiz().querySelectorAll('tr.proveedor')[i].querySelector<HTMLAnchorElement>('a.sitio')?.getAttribute('href') ?? null;
+    expect([0, 1, 2, 3, 4].map(href)).toEqual([
+      'https://sur.example/p/bs-1', 'https://sur.example/p/bs-2', 'https://sur.example/', 'https://norte.example/p/9', null,
+    ]);
+    const enlace = raiz().querySelectorAll('tr.proveedor')[0].querySelector<HTMLAnchorElement>('a.sitio')!;
+    expect(enlace.target).toBe('_blank');
+    expect(enlace.rel).toContain('noopener');
   });
 
   it('CA4 (054): el stock por proveedor es el que manda la API (el máximo)', () => {

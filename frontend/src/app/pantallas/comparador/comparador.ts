@@ -100,8 +100,8 @@ const TEXTO_STOCK: Record<string, string> = { HAY: 'Hay', NO_HAY: 'No hay', A_CO
                       }
                     </td>
                     <td>
-                      @if (f.urlReferencia) {
-                        <a class="sitio" [href]="f.urlReferencia" target="_blank" rel="noopener noreferrer">Abrir sitio</a>
+                      @if (f.urlProducto || f.urlReferencia; as sitio) {
+                        <a class="sitio" [href]="sitio" target="_blank" rel="noopener noreferrer">Abrir sitio</a>
                       }
                     </td>
                   </tr>

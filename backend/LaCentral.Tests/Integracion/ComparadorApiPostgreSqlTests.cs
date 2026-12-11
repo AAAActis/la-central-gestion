@@ -118,6 +118,39 @@ public class ComparadorApiPostgreSqlTests : IClassFixture<WebApplicationFactory<
         Assert.Equal(JsonValueKind.Null, urls[s.Norte].ValueKind);
     }
 
+    /// <summary>
+    /// 034 CA-004 (v1.1, D-S7-34): cada fila trae la URL del artículo que guardó el scrape. Es por renglón, no por
+    /// proveedor: dos códigos de Sur traen cada uno la suya, y la fila sin URL viene en null.
+    /// </summary>
+    [PostgreSqlFact]
+    public async Task CA004_034_CadaFilaTraeLaUrlDeSuArticulo_YSinUrlVieneNull()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        await using (var contexto = fixture.CrearContexto())
+        {
+            var bs1 = await contexto.ProveedorArticulo.SingleAsync(p => p.ProveedorId == s.Sur && p.Codigo == "BS-1");
+            bs1.UrlProducto = "https://sur.example/p/bs-1";
+            contexto.Add(new ProveedorArticulo
+            {
+                ProveedorId = s.Sur, Codigo = "BS-2", Nombre = "Bomba BS-2", Marca = "SKF", PrecioNeto = 130m, PrecioLista = 270m,
+                EstadoStock = "HAY", UltimaLectura = DateTime.UtcNow, Activo = true, UltimaCorridaId = bs1.UltimaCorridaId,
+                UrlProducto = "https://sur.example/p/bs-2",
+            });
+            contexto.Add(new ArticuloCodigoAlternativo { ArticuloId = s.Articulo, ProveedorId = s.Sur, Codigo = "BS-2" });
+            await contexto.SaveChangesAsync();
+        }
+        using var http = Cliente(fixture);
+
+        var cuerpo = await OkAsync(await http.GetAsync($"/api/articulos/{s.Articulo}/comparador"));
+
+        var urls = cuerpo.GetProperty("filas").EnumerateArray()
+            .ToDictionary(f => f.GetProperty("codigo").GetString()!, f => f.GetProperty("urlProducto"));
+        Assert.Equal("https://sur.example/p/bs-1", urls["BS-1"].GetString());
+        Assert.Equal("https://sur.example/p/bs-2", urls["BS-2"].GetString());
+        Assert.Equal(JsonValueKind.Null, urls[" bn-1 "].ValueKind);
+    }
+
     [PostgreSqlFact]
     public async Task CA004_030_SinFilasVinculadas_InformaElMensaje_YArticuloInexistenteEs404()
     {

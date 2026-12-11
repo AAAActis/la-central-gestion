@@ -229,6 +229,8 @@ export interface FilaComparador {
   ultimaLectura: string; ultimoComprado: boolean;
   /** 050 CA-003: falló la última corrida terminada del scrape de este proveedor; el precio es el último conocido. */
   ultimaConsultaFallida: boolean;
+  /** 034 CA-004 (v1.1): la ficha del artículo en el sitio del proveedor, si el scrape la trajo. «Abrir sitio» va ahí primero. */
+  urlProducto: string | null;
 }
 
 /** 030 · El comparador de un artículo; `existenciaPorProveedor` es el máximo entre sus filas (054 CA4). */

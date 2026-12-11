@@ -1046,6 +1046,10 @@ public partial class LaCentralDbContext : DbContext
                 .HasMaxLength(1000)
                 .HasComment("URL de la imagen en el sitio del proveedor. Las imágenes no se descargan.")
                 .HasColumnName("url_imagen");
+            entity.Property(e => e.UrlProducto)
+                .HasMaxLength(1000)
+                .HasComment("URL del artículo en el sitio del proveedor, como la trae el scrape (034 CA-004, D-S7-34, 11/12/2026). La escribe n8n con b) ($20). NULL = no informada: el comparador usa proveedor.url_referencia. Solo http/https (proveedor_articulo_url_producto_http).")
+                .HasColumnName("url_producto");
             entity.Property(e => e.Vencido)
                 .HasComment("TRUE = no vino en la última corrida SUCCESS completa del proveedor. No se borra: conserva su vinculación y su historial, y vuelve a FALSE si reaparece (055 CA-003).")
                 .HasColumnName("vencido");

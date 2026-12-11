@@ -385,6 +385,11 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 
 ## PRÓXIMA SESIÓN
 
+- **11/12 · 034 v1.1, «Abrir sitio» a la ficha del artículo** (`feature/034-url-producto`, PR contra develop). **D-S7-34 · decisión de negocio (11/12/2026, Santi):** el link del comparador lleva a la página del artículo que trae el scrape (`proveedor_articulo.url_producto`), y si no hay, a `proveedor.url_referencia`; sin ninguna, no hay link. Spec `SPEC-034-URL-PRODUCTO.md`.
+  - Script **18** (`url_producto` + CHECK http/https) y `$20` en b) del contrato de n8n (lo que no es http/https o pasa de 1000 caracteres queda NULL, el renglón entra igual).
+  - **Falta, de Santi, ANTES del merge:** aplicar el 18 en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup). Con el modelo nuevo, EF lee `url_producto`: una base sin el 18 da 42703 en el comparador (500), y en `lacentral_test` el fixture no valida y caen todos los `[PostgreSqlFact]`. Cada uno también lo aplica en su base de test local.
+  - **Después, en n8n:** sumar `$20` en los workflows (Expoyer y los que tengan la URL). Mientras no lo manden, la columna queda NULL y el link va al sitio del proveedor, como antes.
+  - Pregunta abierta: de qué campo sale la URL del artículo en cada scrape.
 - **04/12 · al día (sección 4 del spec de la auditoría):** la cola del 02 y 03/12 está toda en `develop` (`b168760`): #216, #219, #220, #221, #224, #225, #226, #227, #228 y #229 mergeados. Ya no queda nada de esa cola pendiente; lo que figuraba como «falta el merge» o «esperan su base» se sacó de acá (está en el historial de git y en la bitácora).
 - **04/12 · fixes de la auditoría (SPEC-FIXES-AUDITORIA-2026-12-04), noche de Lauti.** Bitácora, bloque «04/12/2026 14:30». Sin `gh` en la máquina: ramas pusheadas, PR sin abrir (cuerpos en `docs/sprint07/prs/`).
   - **F5** `fix/factura-compra-ficha-error`: reproducido y arreglado. Suite FE 491/491 sobre `b0c24f6`. Solo frontend: sin auditor. Verificador ronda 1 NO APTO (M3), arreglado con un test; **ronda 2 APTO**. Listo para review. Deuda que encontró el verificador (no es de este PR): en `elegirArticulo()`, las guardas `linea.articulo.id === articulo.id` y `p?.alicuotaIva == null` no tienen test que las discrimine.
