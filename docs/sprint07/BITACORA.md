@@ -2124,3 +2124,23 @@ Después: recorrer en el navegador la tabla de la sección 5 del README, en vist
 - **BLOQUEADO EN:** suite completa de F3: la Arch da timeouts de lectura cada vez más seguido (3 y después 8 por corrida). No es el código (todo lo que falla pasa filtrado), pero sin una corrida completa en verde no hay número para el PR. Dejo un único reintento en 30 min con `-- xUnit.MaxParallelThreads=2`; si vuelve a fallar por timeouts, F3, F6·URL y T1 quedan en borrador y lo decide el equipo (¿bajar `maxParallelThreads` o subir el límite del rol?).
 - 05/12 02:03 · Reintento de la suite de F3 (00:58–02:02, `-- xUnit.MaxParallelThreads=2`): `Con error: 10, Superado: 1116, Total: 1126, Duración: 1 h 4 m`; 9 `Timeout during reading attempt` y 1 transitorio, todos en clases ajenas a F3. Con menos hilos empeoró: la Arch está degradada.
 - **BLOQUEADO EN:** suites completas contra `lacentral_test`: la Arch no sostiene una corrida completa (3, 8 y 10 timeouts seguidos). Quedan en **borrador**: F3 #237 (filtradas 48/48 en la Arch; falta suite y verificadores), F6·URL #240 (unitarias 144/144; falta suite y verificadores) y T1 #234 (sin código: falta aplicarlo en la demo, «PARA SANTI · T1»). Depende de que la Arch se estabilice (Santi) o de que el equipo baje `maxParallelThreads` / suba el límite de conexiones del rol `lacentral_lauti` (hoy 10).
+
+## 11/12/2026 17:10 · F3 (#237): suite, verificadores y fuera de borrador (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> si primero revisate los pr de javi y lauti que estan ahi colgados, de javi revisalos y si estan bien aprobalos, si les falta algo hacele el commit y aprobalos fijate si aca podes hacer el /code review externo ese asi automatizazmos mas el proceso, verifcate esos PR y los del lauti como borrador intenta que salgan andando t ambien son fixes
+
+**Plan:**
+1. Suite completa sobre `bb710fe` (0 commits detrás de `develop`).
+2. `/code-review`, `verificador-tdd` y `auditor-persistencia` acotados a `79f7580`, `d0a2b07` y lo que sume.
+3. Cuerpo del PR y pasarlo a Ready.
+
+**Estado:** terminada
+
+- Suite completa sobre `bb710fe`, en un PostgreSQL 18 descartable (no la Arch: `base_completa` parte A + scripts 01, 02, 04 y 07 a 17): `Passed! - Failed: 0, Passed: 1177, Total: 1177`.
+- `/code-review`: sin bugs. Observaciones menores: la rama CUIT se toma con 11 dígitos aunque el texto tenga letras, y `char.IsDigit` acepta dígitos no ASCII.
+- **verificador-tdd, ronda 1: NO APTO.** Rojo real (2 por aserción). C1–C4 y P1–P4 muertas; sobrevivían C5 y P5 (comparar ignorando el dígito verificador).
+- `9e2adde` · el test suma un vecino `27-31415926-3`: con C5 o P5, `«27-31415926-5»: 2 resultado(s) (CUIT-1, CUIT-3)`. Suite completa sobre `9e2adde`: `Passed! - Failed: 0, Passed: 1177, Total: 1177`.
+- **verificador-tdd, ronda 2 (solo `9e2adde`): APTO.** C5 y P5 mueren.
+- **auditor-persistencia: APTO.** Relectura con contexto nuevo, sin Ids a mano, CHECK de formato y UNIQUE verificados en la base.
+- Abierto: re-review de Javi.
