@@ -121,7 +121,7 @@ Firefox ni en Safari.
 Todo en español: clases, métodos, variables, mensajes, commits.
 
 ## Estado del sprint
-`docs/sprint03/ESTADO.md` es la memoria entre fases. Leelo al empezar, actualizalo al
+`docs/sprint07/ESTADO.md` (el del sprint en curso) es la memoria entre fases. Leelo al empezar, actualizalo al
 terminar cada fase. Si el contexto se pierde, ese archivo es la única fuente de verdad
 sobre qué está hecho.
 
