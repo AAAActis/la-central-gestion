@@ -2268,7 +2268,7 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 6. Contrato de n8n (`$20`), README del rescaffold, proforma 034 v1.1, ESTADO.
 7. Suite completa, `/code-review`, verificadores y PR contra `develop`.
 
-**Estado:** en curso
+**Estado:** terminada
 - Paso 2a: tests en rojo. `Script18PostgreSqlTests` 5/5 rojos por `FileNotFoundException` (falta el 18). `CatalogoProveedorPostgreSqlTests` con `$20`: 1 rojo de 10, `42703 column "url_producto" does not exist`; los otros 9 pasan con 20 parámetros. Spec ajustada: una URL no http/https desde n8n queda NULL y el renglón entra igual (antes decía 23514 y se perdía el precio).
 - Paso 2b: `18_Url_Producto_Catalogo.sql` + `$20` en b) del contrato (NULL si no es http/https). Aplicado en `la_central_test` local: «18: TODO OK.». Filtrado Script18 + CatalogoProveedor: 15/15.
 - Rojo: una URL de más de 1000 caracteres tira el renglón entero (`22001 value too long`), 1 rojo en CA004_034.
@@ -2284,3 +2284,6 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 - verificador-tdd ronda 1 (`c93cd489..7954a896`): NO APTO. Vivas: M4 (`18_…sql:67`, saco el LIKE de la regla) y M15 (b) `<= 1000` → `<= 999`). Rojo: CHECK con otra regla, 2 de 4 casos pasan la verificación (`~` y `ftp`); borde de 1000 caracteres, caracterización (verde).
 - Verde: la verificación del 18 compara la regla exacta (`pg_get_constraintdef`). Script18 10/10; reaplicado en `la_central_test` local: «18: TODO OK.».
 - verificador-tdd ronda 2 (`7954a896..1c2363b3`): NO APTO. M4 muerta; viva `<= 1000` → `<= 1001`. Test E-3 (1001 caracteres → NULL, renglón entra), caracterización; con la mutante `<= 1001` da rojo (comprobado y revertido).
+- verificador-tdd ronda 3 (`1c2363b3..9a6bcbe9`): **APTO** (`<= 1001` muere por E-3). auditor-persistencia sobre `c93cd489..9a6bcbe9`: **APTO**; su observación (DROP sin calificar en `SinElScript12_SeCorta`) arreglada en `24f21a8b`, solo test, Script18 10/10.
+- Paso 7: suite completa sobre `24f21a8b`: backend `Passed!  - Failed: 0, Passed: 1196, Skipped: 0, Total: 1196`; frontend 510/510 sobre `7954a896` (después no cambió `frontend/`). `/code-review` medium: 2 importantes y 4 menores, todos arreglados. PR contra develop.
+- Queda abierto: Santi aplica el 18 en `lacentral_test`, `lacentral_demo` y `lacentral` ANTES del merge; después, `$20` en los workflows de n8n. Pregunta: de qué campo sale la URL del artículo en cada scrape.
