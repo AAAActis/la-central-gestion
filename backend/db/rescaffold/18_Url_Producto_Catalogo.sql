@@ -64,7 +64,8 @@ BEGIN
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE connamespace = v_esquema
                    AND conname = 'proveedor_articulo_url_producto_http' AND contype = 'c'
-                   AND pg_get_constraintdef(oid) LIKE '%url_producto%' AND pg_get_constraintdef(oid) LIKE '%^https?://%') THEN
+                   -- La regla exacta, como la imprime PostgreSQL: otro CHECK con el mismo nombre no pasa.
+                   AND pg_get_constraintdef(oid) = 'CHECK (((url_producto IS NULL) OR ((url_producto)::text ~* ''^https?://''::text)))') THEN
         RAISE EXCEPTION '18: falta el CHECK proveedor_articulo_url_producto_http.';
     END IF;
     RAISE NOTICE '18: TODO OK.';
