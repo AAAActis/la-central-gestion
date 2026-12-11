@@ -2342,3 +2342,18 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 - Paso 7: suite completa sobre `24f21a8b`: backend `Passed!  - Failed: 0, Passed: 1196, Skipped: 0, Total: 1196`; frontend 510/510 sobre `7954a896` (después no cambió `frontend/`). `/code-review` medium: 2 importantes y 4 menores, todos arreglados. PR contra develop.
 - Queda abierto: Santi aplica el 18 en `lacentral_test`, `lacentral_demo` y `lacentral` ANTES del merge; después, `$20` en los workflows de n8n. Pregunta: de qué campo sale la URL del artículo en cada scrape.
 - 11/12 22:40 · Merge de `origin/develop` (trae el CI del #242); conflicto solo en esta bitácora, se conservan los dos lados.
+
+## 11/12/2026 19:55 · Corrida de scrape colgada en RUNNING (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> duplicate key value violates unique constraint "ux_scrape_corrida_en_curso"
+> Key (proveedor_id, estado)=(10, RUNNING) already exists. en autocor, como la cancelo y inciio la otra, si hay cosas que arreglar arreglalas, ya corri el 18 yo
+
+**Plan:**
+1. Test en rojo en `CatalogoProveedorPostgreSqlTests`: una corrida RUNNING de más de 6 horas se cierra FAILED con una sentencia nueva h) y deja abrir otra; una reciente no se toca.
+2. Sentencia h) en `CONTRATO-N8N.md` (antes de a), en el flujo).
+3. Los 4 scrapes de n8n con el nodo h) antes de «a) Abrir corrida» (archivos en la carpeta del proyecto, fuera del repo).
+4. Suite completa, `/code-review`, verificadores, PR contra `develop`.
+
+**Estado:** en curso
+- Paso 1: test en rojo. `CorridaColgada_…` → `KeyNotFoundException: h`; `Contrato_TieneLasOchoSentencias_…` → falta h. 2 de 11.
