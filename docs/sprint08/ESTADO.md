@@ -1,0 +1,101 @@
+# ESTADO · Sprint 8
+
+**Entregable (12/12/2026):** al cerrar este sprint, una persona puede entrar al sistema y registrar, consultar,
+corregir y anular una factura de venta con su descuento de stock, transferir stock entre Fragueiro y San Vicente, y
+cargar artículos con su código original y su marca, sobre `lacentral_demo`.
+
+Abierto el 12/12/2026 (borrador: el orden de las HU y las compuertas esperan el OK del equipo). Fechas
+**estimadas**: 28/12/2026 → 15/01/2027 (`docs/PLAN-SPRINTS-6-7-8.md`). El Sprint 7 **todavía no está cerrado**:
+falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo roto, va antes que todo lo de acá.
+
+---
+
+## Tablero · milestone «Sprint 8»
+
+| Issue | HU | SP | Espera | Estado |
+|---|---|---|---|---|
+| #28 | 021 · HU-FVE-01 · registro de factura de venta (pide `medio_cobro`, D-S5-01) | 8 | P8-01, P8-03 | Pendiente |
+| #26 | 019 · HU-STK-03 · descuento de stock por factura de venta | 5 | 021 | Pendiente |
+| #29 | 022 · HU-FVE-02 · consulta de facturas de venta | 3 | 021 | Pendiente |
+| #31 | 024 · HU-FVE-04 · anulación | 5 | 021, P8-04 | Pendiente |
+| #30 | 023 · HU-FVE-03 · modificación acotada | 2 | 021, P8-02 | Pendiente |
+| #50 | 048 · HU-UI-10 · pantallas de facturas (venta; CA-005 también compra) | 5 | 021, 024 | Pendiente |
+| #27 | 020 · HU-STK-04 · transferencia entre ubicaciones | 8 | P8-05 | Pendiente |
+| #49 | 047 · HU-UI-09 · pantalla de stock y transferencias | 3 | 020 | Pendiente |
+| #47 | 046 · HU-UI-08 · pantalla de artículos (existe) | 5 | **C4** | Pendiente |
+| #41 | 040 · HU-UI-02 · inicio de sesión (existe; CA sin verificar) | 2 | — | Pendiente |
+| #53 | 051 · HU-UI-13 · manejo global de errores y avisos | 2 | — | Pendiente |
+| #54 | 052 · HU-UI-14 · documentación del frontend | 5 | Todo lo demás | Pendiente (va al final) |
+| #15 | 012 · HU-ART-02 · CA2, CA4 y CA5 sin test desde el Sprint 3 | — | — | Pendiente |
+
+**53 SP** + ítems sin SP. Contra unos 34 por sprint: **el sprint se estira, no se recorta** (D-PL-01).
+
+## Lo que ya existe en el esquema (verificado en `backend/db/`, 12/12/2026)
+
+- `stock` (artículo × sucursal, `cantidad` NUMERIC(12,3), **admite negativos**, comentario «HU-STK-03»), con
+  `ubicacion_deposito` (07/08) y `minimo` (07).
+- `transferencia` + `transferencia_detalle`: CHECK origen ≠ destino (020 CA-003) y cantidad > 0. Sin columnas
+  de anulación: cuadra con la 020 CA-005 (no se edita ni se borra; se corrige con una inversa).
+- `factura_venta`: `numero` VARCHAR(30), `fecha`, `sucursal_id` (ubicación de salida, una por factura), `estado`
+  ACTIVA/ANULADA con `fv_anulacion_coherente`, índice único parcial `ux_factura_venta_numero_activa` (021 CA-003 y
+  024 CA-003), `medio_cobro` NOT NULL con dominio (script 07, B.3).
+- `factura_venta_detalle`: PK (`factura_venta_id`, `articulo_id`) → **un artículo una sola vez por factura**;
+  cantidad > 0, precio ≥ 0. Sin total guardado (021 CA-005: se calcula).
+- Sin código de venta todavía: no hay caso de uso, repositorio ni pantalla de ventas ni de stock.
+
+**Cambio de esquema del sprint (uno solo):** el script **19**. Hoy solo lo necesita C4 (código original y marca).
+Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de la línea), van en el mismo 19.
+
+## Compuertas · cada una bloquea solo las HU de su fila
+
+| Compuerta | Bloquea | Estado |
+|---|---|---|
+| **C4** · código original y marca | 046; reabre la 011 y la 013 | **Abierta, decisión del equipo.** Sergio ya respondió (19/10/2026 y D-S6-06, 11/11): original = clave normalizada, lo corrige cualquier empleado, la marca distingue dos artículos con el mismo original y sale del proveedor; el original «se obtiene del código de barras». Falta que el equipo decida si lo adopta: contradice el código generado (`LC-000123`) y el «solo ADMINISTRADOR cambia el código». Ver «Propuesta C4» |
+| P8-01 · precio de venta | 021, 048 | Abierta (Sergio) |
+| P8-02 · cambiar la ubicación de salida mueve stock | 023 | Abierta (propuesta abajo) |
+| P8-03 · número de factura de venta | 021 | Abierta (propuesta abajo) |
+| P8-04 · quién anula una venta | 024 | Abierta (propuesta abajo) |
+| P8-05 · transferencia sin negativo en origen | 020 | Abierta (la proforma dice «a validar con el equipo») |
+
+## Orden propuesto (para el OK del equipo)
+
+1. **Decidir C4 y responder P8-01 a P8-05** (en paralelo con el recorrido del 7). Sin esto, no se escribe el 19.
+2. **021 → 019** (venta). La 021 registra la factura y descuenta stock (su CA-001 = 019 CA-001); la 019 suma las
+   reglas del stock: negativo permitido, aviso de la otra sucursal, sin ubicación bloquea. Una HU por PR.
+3. **020** (transferencia), en paralelo con el paso 2: no comparte código con la venta, solo la tabla `stock`.
+4. **024** (anulación: devuelve stock, atómica, CA-005) → **022** (consulta) → **023** (modificación).
+5. **048** (pantallas de facturas de venta; su CA-005 también para la anulación de compra) y **047** (stock y
+   transferencias).
+6. **Script 19 + 046** cuando C4 esté decidida.
+7. **040, 051 y #15 (012)** cuando haya un hueco: chicas e independientes.
+8. **052** (documentación del frontend) al final, con todas las pantallas hechas.
+
+## Preguntas · 12/12/2026
+
+- **P8-01 · para Sergio · precio de venta.** Al cargar una línea, ¿el precio sale de la modalidad (Lista, Efectivo =
+  Lista − 10 %, L2) según cómo paga el cliente, y se puede cambiar a mano en la factura? ¿Hay descuentos por línea en
+  la venta? Hoy `factura_venta_detalle` guarda solo `precio_unitario`.
+- **P8-02 · para el equipo · 023 CA-001.** Si se cambia la ubicación de salida de una factura ya registrada, ¿se
+  mueve el stock (vuelve a la vieja y se descuenta de la nueva)? **Propuesta:** sí, en la misma transacción; si no,
+  el stock queda mal en las dos sucursales.
+- **P8-03 · para Sergio · número.** ¿El número de factura de venta lo copia el vendedor del comprobante fiscal
+  (emitido en otro sistema, la 021 no emite ante ARCA) o lo genera La Central? **Propuesta:** se carga a mano, que
+  es lo que suponen la 021 CA-003 y la 024 CA-003.
+- **P8-04 · para el equipo · 024.** ¿Quién anula una venta? **Propuesta:** como la compra (D-S7-04), un
+  ADMINISTRADOR con motivo obligatorio, y queda quién anuló (`usuario_anulacion_id` ya existe).
+- **P8-05 · para el equipo · 020.** Confirmar que la transferencia **no** admite negativo en el origen (020, nota),
+  a diferencia de la venta.
+
+## Propuesta C4 (para el equipo)
+
+- **Opción A (recomendada):** sumar `codigo_original` y `marca` al artículo (script 19), buscables, editables por
+  ADMINISTRADOR y OPERADOR, **sin** cambiar el código interno generado ni su regla. Lo que pide Sergio (buscar y
+  distinguir por original y marca) queda cubierto sin rehacer la 011 y la 013. La carga de los 2644 originales
+  desde el código de barras es otro trabajo (riesgo R2).
+- **Opción B:** adoptar todo: el original pasa a ser la clave del artículo, lo corrige cualquiera. Reabre la 011 y
+  la 013 y cambia la regla de permisos de `CLAUDE.md`; no entra en 5 SP.
+
+## PRÓXIMA SESIÓN
+
+- 12/12 · ESTADO abierto en borrador (rama `docs/sprint08-apertura`, sin push). Espera: OK del orden, C4 y P8-01 a
+  P8-05. Con eso: script 19 y la 021.
