@@ -193,7 +193,8 @@ public class RegistrarTransferenciaPostgreSqlTests
 
         await using var relectura = fixture.CrearContexto();
         var orden = await relectura.Database.SqlQueryRaw<string>(
-            "SELECT articulo_id::text || '-' || sucursal_id::text AS \"Value\" FROM orden_stock ORDER BY n").ToListAsync();
+            // Un upsert dispara BEFORE INSERT y BEFORE UPDATE sobre la misma fila: cuenta la primera vez que se toca.
+            "SELECT articulo_id::text || '-' || sucursal_id::text AS \"Value\" FROM orden_stock GROUP BY articulo_id, sucursal_id ORDER BY min(n)").ToListAsync();
         Assert.Equal(new[] { $"{e.A1}-{bajo}", $"{e.A1}-{alto}" }, orden);
     }
 
