@@ -64,7 +64,13 @@
 3. Tests en rojo (Moq, PostgreSQL, HTTP), después producción.
 4. Suite completa, `/code-review`, verificadores, ESTADO y PR apilado sobre el #245.
 
-**Estado:** en curso
+**Estado:** terminada
 - Paso 1: de la 019, la 021 (#245) ya cubre CA-001 (resta en la salida), CA-002 y CA-004 (negativo permitido, la venta no se bloquea) y CA-005 (sin ubicación de salida → 400). Falta el CA-003: el aviso al cargar la línea.
 - Paso 2 (decisión técnica, D-S7-13): `GET /api/stock/disponibilidad?articuloId&sucursalId&cantidad`, solo lectura, reusa la ficha del artículo (`IConsultaArticulosRepositorio`). Faltante = cantidad − max(existencia, 0). «La otra sucursal» = las que tienen el faltante ENTERO, nunca Reclamos. Espacio de nombres `Existencias` (`Stock` choca con el modelo `Stock`).
 - Paso 3a: tests en rojo con el esqueleto. Filtrado `Disponibilidad`: `Failed: 16, Passed: 1, Total: 17` (14 por `NotImplementedException`, 2 HTTP por aserción; pasa el 401, caracterización).
+- `f212adc` producción. Filtrado 17/17. Suite completa sobre `f212adc`: 1281/1281.
+- `/code-review` medium sobre `92fe4b8...f212adc`: 4 menores. Arreglados con rojo (`d471930`, que además pasa la firma a nullable delegando en la lógica vieja) y arreglo (`0e48898`): cantidad que la venta no aceptaría, aviso con existencia negativa, parámetros faltantes → 400. El 4.º (la salida válida se decide distinto que en la venta) queda como está: las dos excluyen solo Reclamos.
+- Suite completa sobre `0e48898`: 1285/1285. verificador-tdd ronda 1 (`92fe4b8..0e48898`): **NO APTO**, vivas L63 (`e.SucursalId != salidaId` → `true`) y L75 (`< 0m` → `<= 0m`). Rojo de `d34a343`: por esqueleto, no por aserción.
+- `96d8eac`: 4 tests de caracterización (la salida no se ofrece a sí misma, aviso con 0, con decimales y sin artículo). Suite completa sobre `96d8eac`: `Passed!  - Failed:     0, Passed:  1289, Skipped:     0, Total:  1289`. verificador-tdd ronda 2 (`0e48898..96d8eac`): **APTO**. auditor-persistencia (`92fe4b8..96d8eac`): **APTO** (solo lectura).
+- Paso 4: ESTADO al día, PR apilado sobre el #245.
+- Abierto: nada de la 019; el CA-003 en pantalla va en la 048.
