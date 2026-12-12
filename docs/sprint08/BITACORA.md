@@ -23,3 +23,21 @@
 - 12/12 19:47 · Santi aprueba el orden (D-S8-02) y toma las propuestas de P8-02 a P8-05 y un supuesto para P8-01 como provisorias, revisables al final del sprint (D-S8-03). Paso 4 hecho.
 
 - Abierto: P8-01 con Sergio (provisoria).
+
+## 12/12/2026 19:50 · 021 · registro de factura de venta (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> toma tus propuestas y las dejamos anotadas, para que al ultimo del sprint 8 de ultima las cambiamos
+
+(Con eso el orden queda aprobado y se arranca con la 021, que es lo primero del orden.)
+
+**Plan:**
+1. Spec de la 021 en `docs/sprint08/SPEC-021-REGISTRO-VENTA.md` (solo backend: la pantalla es la 048).
+2. Tests en rojo: caso de uso (Moq), repositorio contra PostgreSQL (relee con contexto nuevo, atomicidad) y HTTP.
+3. Entidad, puerto, caso de uso, repositorio, controlador y registro en `Program.cs`.
+4. Suite completa, `/code-review`, verificador-tdd y auditor-persistencia.
+5. ESTADO y PR contra `develop` cuando Santi lo pida.
+
+**Estado:** en curso
+- Paso 1: `SPEC-021-REGISTRO-VENTA.md` (R1 a R12, CA → pruebas).
+- Paso 2: tests en rojo con el esqueleto (entidad, DTO, puerto, caso de uso y repositorio que tiran `NotImplementedException`, controlador y `Program.cs`). Filtrado `FacturasVenta|FacturaVenta`: `Failed: 52, Passed: 1, Total: 53`. El que pasa es `Post_SinSesion_401YNoEscribe` (lo frena la autenticación antes del caso de uso: caracterización). PostgreSQL 18 descartable en el contenedor, base armada con `scripts/armar-base-test.sh` (33 tablas).

@@ -1,0 +1,29 @@
+using LaCentral.UseCases.Comun;
+using LaCentral.UseCases.Entidades;
+using LaCentral.UseCases.FacturasVenta.Dtos;
+
+namespace LaCentral.UseCases.Puertos;
+
+/// <summary>HU-FVE-01 · Registro de la factura de venta y de su descuento de stock.</summary>
+public interface IFacturaVentaRepositorio
+{
+    /// <summary>
+    /// La factura de venta ACTIVA con ese número, o null (CA-003). Es la validación previa: ante
+    /// concurrencia decide <c>ux_factura_venta_numero_activa</c>.
+    /// </summary>
+    Task<FacturaVentaExistente?> ObtenerNumeroActivoAsync(string numero, CancellationToken ct = default);
+
+    /// <summary>Id → activo de los artículos pedidos. Los que no existen no aparecen.</summary>
+    Task<IReadOnlyDictionary<int, bool>> ObtenerEstadoArticulosAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default);
+
+    /// <summary>Las sucursales que pueden ser ubicación de salida: todas menos el depósito Reclamos.</summary>
+    Task<IReadOnlyCollection<short>> ObtenerSucursalesDeSalidaAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Escribe la cabecera ACTIVA y el detalle y resta del stock de la sucursal de salida la cantidad
+    /// de cada línea; puede quedar negativo (HU-STK-03 CA-002) y, si no había fila, se crea en negativo.
+    /// Se llama dentro de IUnidadDeTrabajo. Devuelve el Id que generó la base, o Invalido si el stock
+    /// no entra en su columna: la unidad de trabajo descarta lo escrito.
+    /// </summary>
+    Task<Result<int>> RegistrarConEfectosAsync(FacturaVenta factura, CancellationToken ct = default);
+}
