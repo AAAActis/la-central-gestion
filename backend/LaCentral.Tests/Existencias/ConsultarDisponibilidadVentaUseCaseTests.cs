@@ -199,4 +199,45 @@ public class ConsultarDisponibilidadVentaUseCaseTests
         Assert.Contains("artículo", sinArticulo.Error);
         Assert.Contains("cantidad", sinCantidad.Error);
     }
+    /// <summary>La salida tiene algo (5) y le faltan 3: aunque 5 ≥ 3, la salida nunca es «la otra».</summary>
+    [Fact]
+    public async Task LaSalidaConExistenciaMayorQueElFaltante_NoSeOfreceASiMisma()
+    {
+        Articulo(7, true, fragueiro: 5m, sanVicente: 0m);
+
+        var r = await Caso().EjecutarAsync(7, Fragueiro, 8m);
+
+        Assert.Equal(3m, r.Value.Faltante);
+        Assert.Empty(r.Value.OtrasQueCubren);
+        Assert.DoesNotContain("Fragueiro tiene", r.Value.Aviso);
+    }
+
+    [Fact]
+    public async Task ExistenciaCeroEnLaSalida_ElAvisoDiceHay0()
+    {
+        Articulo(7, true, fragueiro: 0m, sanVicente: 0m);
+
+        var r = await Caso().EjecutarAsync(7, Fragueiro, 2m);
+
+        Assert.StartsWith("En Fragueiro hay 0: faltan 2.", r.Value.Aviso);
+    }
+
+    [Fact]
+    public async Task ConDecimales_ElAvisoUsaComaDecimal()
+    {
+        Articulo(7, true, fragueiro: 1.5m, sanVicente: 0m);
+
+        var r = await Caso().EjecutarAsync(7, Fragueiro, 2.25m);
+
+        Assert.StartsWith("En Fragueiro hay 1,5: faltan 0,75.", r.Value.Aviso);
+    }
+
+    [Fact]
+    public async Task SinArticulo_InvalidoConCantidadValida()
+    {
+        var r = await Caso().EjecutarAsync(null, Fragueiro, 1m);
+
+        Assert.Equal(TipoError.Invalido, r.Tipo);
+        Assert.Equal("Falta el artículo.", r.Error);
+    }
 }
