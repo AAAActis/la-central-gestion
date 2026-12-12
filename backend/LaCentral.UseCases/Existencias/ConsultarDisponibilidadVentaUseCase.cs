@@ -29,12 +29,19 @@ public class ConsultarDisponibilidadVentaUseCase
     private static readonly System.Globalization.CultureInfo EsAr = new("es-AR");
 
     public Task<Result<DisponibilidadVenta>> EjecutarAsync(int? articuloId, short? sucursalId, decimal? cantidad, CancellationToken ct = default)
-        => Viejo(articuloId ?? 0, sucursalId, cantidad ?? 0m, ct);
-
-    private async Task<Result<DisponibilidadVenta>> Viejo(int articuloId, short? sucursalId, decimal cantidad, CancellationToken ct = default)
     {
-        if (cantidad <= 0)
-            return Fallo(TipoError.Invalido, "La cantidad tiene que ser mayor que cero.");
+        if (articuloId is null)
+            return Task.FromResult(Fallo(TipoError.Invalido, "Falta el artículo."));
+        if (cantidad is not { } valor || valor <= 0)
+            return Task.FromResult(Fallo(TipoError.Invalido, "La cantidad tiene que ser mayor que cero."));
+        // Lo mismo que acepta la venta: stock y detalle son NUMERIC(12,3).
+        if (valor != Math.Round(valor, 3) || valor >= 1_000_000_000m)
+            return Task.FromResult(Fallo(TipoError.Invalido, "La cantidad admite hasta 3 decimales y 9 dígitos enteros."));
+        return ConsultarAsync(articuloId.Value, sucursalId, valor, ct);
+    }
+
+    private async Task<Result<DisponibilidadVenta>> ConsultarAsync(int articuloId, short? sucursalId, decimal cantidad, CancellationToken ct)
+    {
         if (sucursalId is not { } salidaId)
             return Fallo(TipoError.Invalido, "Elegí la ubicación de salida: es la sucursal de donde baja el stock.");
 
@@ -65,7 +72,9 @@ public class ConsultarDisponibilidadVentaUseCase
     {
         if (faltante == 0m)
             return null;
-        var hay = $"En {salida} hay {Numero(existencia)}: faltan {Numero(faltante)}.";
+        var hay = existencia < 0m
+            ? $"En {salida} la existencia está en negativo ({Numero(existencia)}): faltan {Numero(faltante)}."
+            : $"En {salida} hay {Numero(existencia)}: faltan {Numero(faltante)}.";
         // CA-003: la otra sucursal dispone del faltante, para pedirlo desde allí. La venta sigue.
         if (otras.Count > 0)
             return $"{hay} {string.Join(" y ", otras.Select(o => $"{o.Sucursal} tiene {Numero(o.Existencia)}"))}: pedilo desde ahí. Podés seguir con la venta.";
