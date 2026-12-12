@@ -14,7 +14,7 @@ falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo rot
 
 | Issue | HU | SP | Espera | Estado |
 |---|---|---|---|---|
-| #28 | 021 · HU-FVE-01 · registro de factura de venta (pide `medio_cobro`, D-S5-01) | 8 | P8-01, P8-03 | Pendiente |
+| #28 | 021 · HU-FVE-01 · registro de factura de venta (pide `medio_cobro`, D-S5-01) | 8 | P8-01, P8-03 (provisorias) | **API lista** en `feature/021-registro-factura-venta` (`POST /api/facturas-venta`): suite 1264/1264 sobre `a4829b0`, verificador-tdd APTO, auditor-persistencia APTO. PR sin abrir. La pantalla va en la 048 |
 | #26 | 019 · HU-STK-03 · descuento de stock por factura de venta | 5 | 021 | Pendiente |
 | #29 | 022 · HU-FVE-02 · consulta de facturas de venta | 3 | 021 | Pendiente |
 | #31 | 024 · HU-FVE-04 · anulación | 5 | 021, P8-04 | Pendiente |
@@ -109,4 +109,6 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
 ## PRÓXIMA SESIÓN
 
 - 12/12 · ESTADO abierto en borrador (rama `docs/sprint08-apertura`, sin push). C4 cerrada (D-S8-01, opción A). Orden aprobado (D-S8-02); P8-01 a P8-05
-  provisorias (D-S8-03), se revisan al final del sprint. En curso: la 021.
+  provisorias (D-S8-03), se revisan al final del sprint.
+- 12/12 · 021 (API) lista en `feature/021-registro-factura-venta`, sobre esta misma rama de docs: falta abrir el PR contra
+  `develop` (lo pide Santi). Sigue la 019 (aviso de la otra sucursal, CA-003) y, en paralelo, la 020.

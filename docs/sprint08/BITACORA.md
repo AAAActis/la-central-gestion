@@ -45,3 +45,10 @@
 - Paso 4a: suite completa sobre `34ffa9a` (PostgreSQL 18 descartable, parte A + rescaffold): `Passed!  - Failed:     0, Passed:  1261, Skipped:     0, Total:  1261`.
 - `/code-review` medium sobre `origin/develop...34ffa9a`: 3 importantes y 1 menor. (1) `ConComprobanteFiscal = false` se guardaría `true` por `HasDefaultValue(true)`: **no se reprodujo**; el test contra PostgreSQL lo guarda `false` (queda como caracterización). (2) Deadlock con líneas en distinto orden: rojo por el orden real que anota un trigger, arreglado recorriendo por `ArticuloId`. (3) Línea `null` → 500: rojo, arreglado como 400. (4) `Location` sin GET: igual que en compras (no hay GET por id); queda para la 022.
 - `81d1c0e`/`0fbcd0b`: rojo y arreglo. Suite completa sobre `0fbcd0b`: `Passed!  - Failed:     0, Passed:  1264, Skipped:     0, Total:  1264`.
+- Corrección de la línea anterior: el commit rojo de los arreglos es `a25d83a` (no `81d1c0e`).
+- verificador-tdd sobre `f7c1cee..0fbcd0b`: **APTO**, 22 mutaciones, ninguna viva. Aclara que 47 de los 52 rojos de `28a750b` son por el esqueleto (`NotImplementedException`), no por aserción, y que `UnaLineaNull_Invalido` fue rojo por la `NullReferenceException` del bug.
+- auditor-persistencia sobre el mismo alcance: **APTO**. Observación: el test del piso de stock no probaba que se revierta una resta anterior (el orden por artículo hacía fallar primero la línea mala). `a4829b0`: el test ahora pone el piso en el artículo de Id mayor; con la unidad de trabajo mutada (sin transacción) da rojo (comprobado y revertido).
+- Suite completa sobre `a4829b0`: `Passed!  - Failed:     0, Passed:  1264, Skipped:     0, Total:  1264`.
+- Paso 5: ESTADO actualizado. PR sin abrir: espera el pedido de Santi.
+
+**BLOQUEADO EN:** Santi pide abrir el PR contra `develop` (y 1 approve de Javi o Lauti).
