@@ -41,3 +41,5 @@
 **Estado:** en curso
 - Paso 1: `SPEC-021-REGISTRO-VENTA.md` (R1 a R12, CA → pruebas).
 - Paso 2: tests en rojo con el esqueleto (entidad, DTO, puerto, caso de uso y repositorio que tiran `NotImplementedException`, controlador y `Program.cs`). Filtrado `FacturasVenta|FacturaVenta`: `Failed: 52, Passed: 1, Total: 53`. El que pasa es `Post_SinSesion_401YNoEscribe` (lo frena la autenticación antes del caso de uso: caracterización). PostgreSQL 18 descartable en el contenedor, base armada con `scripts/armar-base-test.sh` (33 tablas).
+- Paso 3: `34ffa9a` caso de uso, repositorio (upsert de stock con resta y piso de la columna) y controlador. Filtrado: `Passed: 53, Total: 53`.
+- Paso 4a: suite completa sobre `34ffa9a` (PostgreSQL 18 descartable, parte A + rescaffold): `Passed!  - Failed:     0, Passed:  1261, Skipped:     0, Total:  1261`.

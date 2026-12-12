@@ -169,6 +169,49 @@ public class RegistrarFacturaVentaPostgreSqlTests
         Assert.Equal(-999_999_999.999m, (await StockAsync(relectura))[(e.Vendido1, e.Fragueiro)]);
     }
 
+    [PostgreSqlFact]
+    public async Task CA001_VentaSinComprobanteFiscal_SeGuardaFalse()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+
+        Result<RegistrarFacturaVentaResponse> resultado;
+        await using (var contexto = fixture.CrearContexto())
+            resultado = await Caso(contexto, e).EjecutarAsync(Venta(e) with { ConComprobanteFiscal = false });
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        await using var relectura = fixture.CrearContexto();
+        Assert.False(await relectura.FacturaVenta.Where(f => f.Id == resultado.Value.Id).Select(f => f.ConComprobanteFiscal).SingleAsync());
+    }
+
+    /// <summary>
+    /// Dos ventas simultáneas con los mismos artículos en distinto orden no se trancan (40P01): el stock se
+    /// toca siempre en orden de artículo, como la anulación de compra. Un trigger anota el orden real.
+    /// </summary>
+    [PostgreSqlFact]
+    public async Task Stock_SeTocaEnOrdenDeArticulo_AunqueLasLineasVenganAlReves()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+        await using (var preparar = fixture.CrearContexto())
+            await preparar.Database.ExecuteSqlRawAsync("""
+                CREATE TABLE orden_stock (n SERIAL, articulo_id INTEGER);
+                CREATE FUNCTION anotar_stock() RETURNS trigger LANGUAGE plpgsql AS $cuerpo$
+                BEGIN INSERT INTO orden_stock (articulo_id) VALUES (NEW.articulo_id); RETURN NEW; END $cuerpo$;
+                CREATE TRIGGER anotar_stock BEFORE INSERT ON stock FOR EACH ROW EXECUTE FUNCTION anotar_stock();
+                """);
+        var (mayor, menor) = e.Vendido2 > e.Vendido1 ? (e.Vendido2, e.Vendido1) : (e.Vendido1, e.Vendido2);
+
+        Result<RegistrarFacturaVentaResponse> resultado;
+        await using (var contexto = fixture.CrearContexto())
+            resultado = await Caso(contexto, e).EjecutarAsync(Venta(e) with { Lineas = [new(mayor, 1m, 10m), new(menor, 1m, 10m)] });
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        await using var relectura = fixture.CrearContexto();
+        var orden = await relectura.Database.SqlQueryRaw<int>("SELECT articulo_id AS \"Value\" FROM orden_stock ORDER BY n").ToListAsync();
+        Assert.Equal(new[] { menor, mayor }, orden);
+    }
+
     // ---- Atomicidad: si falla la segunda línea, no queda nada ----
 
     [PostgreSqlFact]

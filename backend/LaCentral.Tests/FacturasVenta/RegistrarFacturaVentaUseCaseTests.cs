@@ -391,6 +391,16 @@ public class RegistrarFacturaVentaUseCaseTests
     }
 
     [Fact]
+    public async Task UnaLineaNull_Invalido()
+    {
+        var resultado = await Caso().EjecutarAsync(Venta() with { Lineas = [new(100, 1m, 10m), null!] });
+
+        Assert.Equal(TipoError.Invalido, resultado.Tipo);
+        Assert.Contains("línea vacía", resultado.Error);
+        NoSeEscribio();
+    }
+
+    [Fact]
     public async Task ElMismoArticuloEnDosLineas_InvalidoQueLoNombra()
     {
         var resultado = await Caso().EjecutarAsync(Venta(new(100, 1m, 10m), new(200, 1m, 10m), new(100, 2m, 10m)));
