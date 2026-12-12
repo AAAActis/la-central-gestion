@@ -125,30 +125,41 @@ public class RegistrarFacturaVentaPostgreSqlTests
         Assert.Equal(-2.5m, (await StockAsync(relectura))[(e.Vendido1, e.Fragueiro)]);
     }
 
+    /// <summary>
+    /// La primera línea (el artículo de Id menor, que se toca primero) ya restó stock cuando la segunda no
+    /// entra en la columna: el Invalido hace que la unidad de trabajo revierta también esa resta.
+    /// </summary>
     [PostgreSqlFact]
     public async Task Repositorio_StockQueNoEntraEnLaColumna_InvalidoYLaUnidadDescartaTodo()
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
         var e = await SembrarAsync(fixture);
+        var (primero, segundo) = e.Vendido1 < e.Vendido2 ? (e.Vendido1, e.Vendido2) : (e.Vendido2, e.Vendido1);
         // stock.cantidad es NUMERIC(12,3): -999.999.999,999 es el mínimo. Restar 1 lo desbordaría.
         await using (var preparar = fixture.CrearContexto())
-            await preparar.Stock.Where(s => s.ArticuloId == e.Vendido1 && s.SucursalId == e.Fragueiro)
-                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Cantidad, -999_999_999m));
+        {
+            await preparar.Stock.Where(s => s.SucursalId == e.Fragueiro && (s.ArticuloId == e.Vendido1 || s.ArticuloId == e.Vendido2))
+                .ExecuteDeleteAsync();
+            preparar.Stock.AddRange(
+                new Stock { ArticuloId = primero, SucursalId = e.Fragueiro, Cantidad = 5m },
+                new Stock { ArticuloId = segundo, SucursalId = e.Fragueiro, Cantidad = -999_999_999m });
+            await preparar.SaveChangesAsync();
+        }
 
         Result<RegistrarFacturaVentaResponse> resultado;
         await using (var contexto = fixture.CrearContexto())
             resultado = await Caso(contexto, e).EjecutarAsync(Venta(e) with
             {
-                Lineas = [new(e.Vendido2, 1m, 10m), new(e.Vendido1, 1m, 10m)]
+                Lineas = [new(segundo, 1m, 10m), new(primero, 1m, 10m)]
             });
 
         Assert.Equal(TipoError.Invalido, resultado.Tipo);
-        Assert.Contains($"{e.Vendido1}", resultado.Error);
+        Assert.Contains($"{segundo}", resultado.Error);
         await using var relectura = fixture.CrearContexto();
         Assert.Equal((0, 0), (await relectura.FacturaVenta.CountAsync(), await relectura.FacturaVentaDetalle.CountAsync()));
         var stock = await StockAsync(relectura);
-        Assert.False(stock.ContainsKey((e.Vendido2, e.Fragueiro)));
-        Assert.Equal(-999_999_999m, stock[(e.Vendido1, e.Fragueiro)]);
+        Assert.Equal(5m, stock[(primero, e.Fragueiro)]);
+        Assert.Equal(-999_999_999m, stock[(segundo, e.Fragueiro)]);
     }
 
     [PostgreSqlFact]
