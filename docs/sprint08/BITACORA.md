@@ -38,7 +38,7 @@
 4. Suite completa, `/code-review`, verificador-tdd y auditor-persistencia.
 5. ESTADO y PR contra `develop` cuando Santi lo pida.
 
-**Estado:** en curso
+**Estado:** terminada
 - Paso 1: `SPEC-021-REGISTRO-VENTA.md` (R1 a R12, CA → pruebas).
 - Paso 2: tests en rojo con el esqueleto (entidad, DTO, puerto, caso de uso y repositorio que tiran `NotImplementedException`, controlador y `Program.cs`). Filtrado `FacturasVenta|FacturaVenta`: `Failed: 52, Passed: 1, Total: 53`. El que pasa es `Post_SinSesion_401YNoEscribe` (lo frena la autenticación antes del caso de uso: caracterización). PostgreSQL 18 descartable en el contenedor, base armada con `scripts/armar-base-test.sh` (33 tablas).
 - Paso 3: `34ffa9a` caso de uso, repositorio (upsert de stock con resta y piso de la columna) y controlador. Filtrado: `Passed: 53, Total: 53`.
@@ -74,3 +74,20 @@
 - `96d8eac`: 4 tests de caracterización (la salida no se ofrece a sí misma, aviso con 0, con decimales y sin artículo). Suite completa sobre `96d8eac`: `Passed!  - Failed:     0, Passed:  1289, Skipped:     0, Total:  1289`. verificador-tdd ronda 2 (`0e48898..96d8eac`): **APTO**. auditor-persistencia (`92fe4b8..96d8eac`): **APTO** (solo lectura).
 - Paso 4: ESTADO al día, PR apilado sobre el #245.
 - Abierto: nada de la 019; el CA-003 en pantalla va en la 048.
+
+- (021) Santi pidió el PR: #245 contra `develop`, con Javi y Lauti de reviewers. CI verde (backend y frontend). Abierto: el approve.
+
+## 12/12/2026 20:55 · 020 · transferencia entre sucursales (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> hace asi un pr por cada hu no frenes
+
+**Plan:**
+1. Spec corta: `POST /api/stock/transferencias`, reglas de la 020 y P8-05 (sin negativo en el origen, provisoria D-S8-03).
+2. Tests en rojo (Moq, PostgreSQL con relectura, atomicidad y carrera del origen, HTTP con 405 para editar/borrar).
+3. Entidad, puerto, caso de uso, repositorio, endpoint.
+4. Suite completa, `/code-review`, verificadores, ESTADO y PR apilado sobre el #246.
+
+**Estado:** en curso
+- Paso 1 (decisiones técnicas, D-S7-13): `POST /api/stock/transferencias`. Reclamos vale como origen y destino (HU-FCO-07 CA-008: a Reclamos se llega por transferencia). Sin negativo en el origen (P8-05, provisoria): validación previa que informa la diferencia y, al escribir, `UPDATE … WHERE cantidad >= x` (si otra operación bajó el origen entretanto, Invalido y no queda nada). Las filas de stock se toman en orden (artículo, sucursal) para que dos transferencias opuestas no se traben. Sin edición ni borrado (CA-005).
+- Paso 2: tests en rojo con el esqueleto. Filtrado `Transferencia`: `Failed: 28, Passed: 2, Total: 30` (25 por `NotImplementedException`; pasan el 401 y `EditarOBorrar_NoExiste`, caracterización: no hay rutas).

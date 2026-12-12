@@ -24,4 +24,18 @@ public class StockController : ControllerBase
         [FromQuery] int? articuloId, [FromQuery] short? sucursalId, [FromQuery] decimal? cantidad,
         [FromServices] ConsultarDisponibilidadVentaUseCase useCase, CancellationToken ct)
         => this.AResultadoHttp(await useCase.EjecutarAsync(articuloId, sucursalId, cantidad, ct));
+
+    /// <summary>
+    /// HU-STK-04. Resta en el origen y suma en el destino, en una sola operación. 201 con el Id; 400 si origen y
+    /// destino son iguales, si el origen no tiene la cantidad (informa la diferencia) o si los datos no sirven.
+    /// No hay edición ni borrado (CA-005): un error se corrige con la transferencia inversa.
+    /// </summary>
+    [HttpPost("transferencias")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> Transferir([FromBody] RegistrarTransferenciaRequest request,
+        [FromServices] RegistrarTransferenciaUseCase useCase, CancellationToken ct)
+        => this.ACreadoHttp(await useCase.EjecutarAsync(request, ct), t => $"/api/stock/transferencias/{t.Id}");
 }
