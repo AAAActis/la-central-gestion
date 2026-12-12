@@ -52,3 +52,19 @@
 - Paso 5: ESTADO actualizado. PR sin abrir: espera el pedido de Santi.
 
 **BLOQUEADO EN:** Santi pide abrir el PR contra `develop` (y 1 approve de Javi o Lauti).
+
+## 12/12/2026 20:35 · 019 · descuento de stock por venta: aviso de la otra sucursal (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> hace asi un pr por cada hu no frenes
+
+**Plan:**
+1. Repaso de los CA de la 019 contra lo que ya hace la 021 (#245): CA-001, CA-002, CA-004 y CA-005 ya están cubiertos por la 021; falta el CA-003.
+2. Spec corta del CA-003: consulta de disponibilidad al cargar la línea (`GET /api/stock/disponibilidad`).
+3. Tests en rojo (Moq, PostgreSQL, HTTP), después producción.
+4. Suite completa, `/code-review`, verificadores, ESTADO y PR apilado sobre el #245.
+
+**Estado:** en curso
+- Paso 1: de la 019, la 021 (#245) ya cubre CA-001 (resta en la salida), CA-002 y CA-004 (negativo permitido, la venta no se bloquea) y CA-005 (sin ubicación de salida → 400). Falta el CA-003: el aviso al cargar la línea.
+- Paso 2 (decisión técnica, D-S7-13): `GET /api/stock/disponibilidad?articuloId&sucursalId&cantidad`, solo lectura, reusa la ficha del artículo (`IConsultaArticulosRepositorio`). Faltante = cantidad − max(existencia, 0). «La otra sucursal» = las que tienen el faltante ENTERO, nunca Reclamos. Espacio de nombres `Existencias` (`Stock` choca con el modelo `Stock`).
+- Paso 3a: tests en rojo con el esqueleto. Filtrado `Disponibilidad`: `Failed: 16, Passed: 1, Total: 17` (14 por `NotImplementedException`, 2 HTTP por aserción; pasa el 401, caracterización).
