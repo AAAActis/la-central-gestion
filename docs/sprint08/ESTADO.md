@@ -50,7 +50,7 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
 
 | Compuerta | Bloquea | Estado |
 |---|---|---|
-| **C4** · código original y marca | 046; reabre la 011 y la 013 | **Abierta, decisión del equipo.** Sergio ya respondió (19/10/2026 y D-S6-06, 11/11): original = clave normalizada, lo corrige cualquier empleado, la marca distingue dos artículos con el mismo original y sale del proveedor; el original «se obtiene del código de barras». Falta que el equipo decida si lo adopta: contradice el código generado (`LC-000123`) y el «solo ADMINISTRADOR cambia el código». Ver «Propuesta C4» |
+| **C4** · código original y marca | 046; reabre la 011 y la 013 | **Cerrada el 12/12/2026 por la D-S8-01 (opción A).** Antes: Sergio ya respondió (19/10/2026 y D-S6-06, 11/11): original = clave normalizada, lo corrige cualquier empleado, la marca distingue dos artículos con el mismo original y sale del proveedor; el original «se obtiene del código de barras». Falta que el equipo decida si lo adopta: contradice el código generado (`LC-000123`) y el «solo ADMINISTRADOR cambia el código». Ver «Propuesta C4» |
 | P8-01 · precio de venta | 021, 048 | Abierta (Sergio) |
 | P8-02 · cambiar la ubicación de salida mueve stock | 023 | Abierta (propuesta abajo) |
 | P8-03 · número de factura de venta | 021 | Abierta (propuesta abajo) |
@@ -69,6 +69,12 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
 6. **Script 19 + 046** cuando C4 esté decidida.
 7. **040, 051 y #15 (012)** cuando haya un hueco: chicas e independientes.
 8. **052** (documentación del frontend) al final, con todas las pantallas hechas.
+
+## Decisiones
+
+| # | Decisión | Quién | Impacto |
+|---|---|---|---|
+| D-S8-01 | **C4, opción A:** el artículo suma `codigo_original` y `marca` (script 19), buscables y editables por ADMINISTRADOR y OPERADOR. El código interno generado (`LC-000123`) y su regla («solo ADMINISTRADOR lo cambia») no cambian. La 011 y la 013 no se reabren. La carga de los 2644 originales desde el código de barras queda fuera (riesgo R2). | Santi, 12/12/2026 | 046, script 19 |
 
 ## Preguntas · 12/12/2026
 
@@ -97,5 +103,5 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
 
 ## PRÓXIMA SESIÓN
 
-- 12/12 · ESTADO abierto en borrador (rama `docs/sprint08-apertura`, sin push). Espera: OK del orden, C4 y P8-01 a
+- 12/12 · ESTADO abierto en borrador (rama `docs/sprint08-apertura`, sin push). C4 cerrada (D-S8-01, opción A). Espera: OK del orden y P8-01 a
   P8-05. Con eso: script 19 y la 021.

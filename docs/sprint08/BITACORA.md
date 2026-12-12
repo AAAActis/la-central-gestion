@@ -19,3 +19,4 @@
 - Paso 3: `docs/sprint08/ESTADO.md` en borrador, rama local `docs/sprint08-apertura`, sin push.
 
 **BLOQUEADO EN:** OK del orden propuesto, decisión de C4 (equipo) y P8-01 a P8-05 (Sergio y equipo).
+- 12/12 19:44 · C4 decidida por Santi (tarjeta de decisión): opción A, sumar `codigo_original` y `marca` sin tocar el código interno. Registrada como D-S8-01 en el ESTADO.
