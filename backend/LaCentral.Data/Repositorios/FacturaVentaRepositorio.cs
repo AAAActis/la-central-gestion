@@ -60,7 +60,9 @@ public class FacturaVentaRepositorio : IFacturaVentaRepositorio
         _context.FacturaVenta.Add(fila);
         await _context.SaveChangesAsync(ct);
 
-        foreach (var linea in factura.Lineas)
+        // En orden de artículo, como la anulación de compra: dos ventas simultáneas con los mismos artículos
+        // en distinto orden toman los bloqueos de stock en el mismo orden y no se trancan (40P01).
+        foreach (var linea in factura.Lineas.OrderBy(l => l.ArticuloId))
         {
             // HU-STK-03: resta en la salida, y puede quedar negativo (CA-002). La resta la hace el motor,
             // así dos ventas simultáneas del mismo artículo no se pisan; si no había fila, se crea en

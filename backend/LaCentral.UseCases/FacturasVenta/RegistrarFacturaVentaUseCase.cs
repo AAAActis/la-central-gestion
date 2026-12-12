@@ -129,6 +129,9 @@ public class RegistrarFacturaVentaUseCase
         // CA-002: sin líneas no hay venta.
         if (request.Lineas is null || request.Lineas.Count == 0)
             return Result.Failure(TipoError.Invalido, "La factura tiene que tener al menos un artículo.");
+        // Un `null` en la lista del JSON llega como línea null: es un dato inválido, no un 500.
+        if (request.Lineas.Any(l => l is null))
+            return Result.Failure(TipoError.Invalido, "La factura tiene una línea vacía: sacala o completala.");
         foreach (var linea in request.Lineas)
         {
             if (linea.Cantidad <= 0)
