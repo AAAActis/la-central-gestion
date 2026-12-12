@@ -21,7 +21,7 @@ public class StockController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Disponibilidad(
-        [FromQuery] int articuloId, [FromQuery] short? sucursalId, [FromQuery] decimal cantidad,
+        [FromQuery] int? articuloId, [FromQuery] short? sucursalId, [FromQuery] decimal? cantidad,
         [FromServices] ConsultarDisponibilidadVentaUseCase useCase, CancellationToken ct)
         => this.AResultadoHttp(await useCase.EjecutarAsync(articuloId, sucursalId, cantidad, ct));
 }

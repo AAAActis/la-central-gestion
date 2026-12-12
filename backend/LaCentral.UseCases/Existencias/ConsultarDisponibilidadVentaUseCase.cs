@@ -28,7 +28,10 @@ public class ConsultarDisponibilidadVentaUseCase
 
     private static readonly System.Globalization.CultureInfo EsAr = new("es-AR");
 
-    public async Task<Result<DisponibilidadVenta>> EjecutarAsync(int articuloId, short? sucursalId, decimal cantidad, CancellationToken ct = default)
+    public Task<Result<DisponibilidadVenta>> EjecutarAsync(int? articuloId, short? sucursalId, decimal? cantidad, CancellationToken ct = default)
+        => Viejo(articuloId ?? 0, sucursalId, cantidad ?? 0m, ct);
+
+    private async Task<Result<DisponibilidadVenta>> Viejo(int articuloId, short? sucursalId, decimal cantidad, CancellationToken ct = default)
     {
         if (cantidad <= 0)
             return Fallo(TipoError.Invalido, "La cantidad tiene que ser mayor que cero.");

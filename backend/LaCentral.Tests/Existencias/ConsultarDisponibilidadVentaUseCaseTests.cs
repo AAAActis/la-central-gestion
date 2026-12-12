@@ -166,4 +166,37 @@ public class ConsultarDisponibilidadVentaUseCaseTests
         Assert.Equal(TipoError.Invalido, r.Tipo);
         Assert.Contains($"{sucursal}", r.Error);
     }
+    [Theory]
+    [InlineData("1.0004")]
+    [InlineData("1000000000")]
+    public async Task CantidadQueLaVentaNoAceptaria_Invalido(string cantidad)
+    {
+        Articulo(7, true, 1m, 0m);
+
+        var r = await Caso().EjecutarAsync(7, Fragueiro, decimal.Parse(cantidad, System.Globalization.CultureInfo.InvariantCulture));
+
+        Assert.Equal(TipoError.Invalido, r.Tipo);
+        Assert.Contains("3 decimales", r.Error);
+    }
+
+    [Fact]
+    public async Task ExistenciaNegativaEnLaSalida_ElAvisoDiceQueEstaEnNegativo()
+    {
+        Articulo(7, true, fragueiro: -2m, sanVicente: 0m);
+
+        var r = await Caso().EjecutarAsync(7, Fragueiro, 1m);
+
+        Assert.Contains("En Fragueiro la existencia está en negativo (-2): faltan 1.", r.Value.Aviso);
+    }
+
+    [Fact]
+    public async Task SinArticuloNiCantidad_Invalido()
+    {
+        var sinArticulo = await Caso().EjecutarAsync(null, Fragueiro, 1m);
+        var sinCantidad = await Caso().EjecutarAsync(7, Fragueiro, null);
+
+        Assert.Equal((TipoError.Invalido, TipoError.Invalido), (sinArticulo.Tipo, sinCantidad.Tipo));
+        Assert.Contains("artículo", sinArticulo.Error);
+        Assert.Contains("cantidad", sinCantidad.Error);
+    }
 }
