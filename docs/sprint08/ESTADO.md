@@ -51,11 +51,11 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
 | Compuerta | Bloquea | Estado |
 |---|---|---|
 | **C4** · código original y marca | 046; reabre la 011 y la 013 | **Cerrada el 12/12/2026 por la D-S8-01 (opción A).** Antes: Sergio ya respondió (19/10/2026 y D-S6-06, 11/11): original = clave normalizada, lo corrige cualquier empleado, la marca distingue dos artículos con el mismo original y sale del proveedor; el original «se obtiene del código de barras». Falta que el equipo decida si lo adopta: contradice el código generado (`LC-000123`) y el «solo ADMINISTRADOR cambia el código». Ver «Propuesta C4» |
-| P8-01 · precio de venta | 021, 048 | Abierta (Sergio) |
-| P8-02 · cambiar la ubicación de salida mueve stock | 023 | Abierta (propuesta abajo) |
-| P8-03 · número de factura de venta | 021 | Abierta (propuesta abajo) |
-| P8-04 · quién anula una venta | 024 | Abierta (propuesta abajo) |
-| P8-05 · transferencia sin negativo en origen | 020 | Abierta (la proforma dice «a validar con el equipo») |
+| P8-01 · precio de venta | 021, 048 | **Provisoria (D-S8-03):** supuesto abajo; falta Sergio |
+| P8-02 · cambiar la ubicación de salida mueve stock | 023 | **Provisoria (D-S8-03):** sí |
+| P8-03 · número de factura de venta | 021 | **Provisoria (D-S8-03):** a mano |
+| P8-04 · quién anula una venta | 024 | **Provisoria (D-S8-03):** un ADMINISTRADOR con motivo |
+| P8-05 · transferencia sin negativo en origen | 020 | **Provisoria (D-S8-03):** sin negativo |
 
 ## Orden propuesto (para el OK del equipo)
 
@@ -75,12 +75,17 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
 | # | Decisión | Quién | Impacto |
 |---|---|---|---|
 | D-S8-01 | **C4, opción A:** el artículo suma `codigo_original` y `marca` (script 19), buscables y editables por ADMINISTRADOR y OPERADOR. El código interno generado (`LC-000123`) y su regla («solo ADMINISTRADOR lo cambia») no cambian. La 011 y la 013 no se reabren. La carga de los 2644 originales desde el código de barras queda fuera (riesgo R2). | Santi, 12/12/2026 | 046, script 19 |
+| D-S8-02 | **Orden de las HU aprobado** tal como está en «Orden propuesto». | Santi, 12/12/2026 | Todo el sprint |
+| D-S8-03 | **Provisorias (P8-01 a P8-05), revisables al final del Sprint 8:** se toman las propuestas de abajo y, para la P8-01, el supuesto. Si al final cambian, se ajusta el código en ese momento. | Santi, 12/12/2026 | 020, 021, 023, 024, 048 |
 
 ## Preguntas · 12/12/2026
 
 - **P8-01 · para Sergio · precio de venta.** Al cargar una línea, ¿el precio sale de la modalidad (Lista, Efectivo =
   Lista − 10 %, L2) según cómo paga el cliente, y se puede cambiar a mano en la factura? ¿Hay descuentos por línea en
-  la venta? Hoy `factura_venta_detalle` guarda solo `precio_unitario`.
+  la venta? Hoy `factura_venta_detalle` guarda solo `precio_unitario`. **Supuesto provisorio (D-S8-03):** la pantalla propone el
+  precio de la modalidad que corresponde al medio de cobro (EFECTIVO y TRANSFERENCIA → EfectivoTransferencia; el resto →
+  Lista), el vendedor lo puede cambiar en la línea, y la API guarda el `precio_unitario` que llega (≥ 0). Sin descuentos
+  por línea: no hay columna y no se agrega.
 - **P8-02 · para el equipo · 023 CA-001.** Si se cambia la ubicación de salida de una factura ya registrada, ¿se
   mueve el stock (vuelve a la vieja y se descuenta de la nueva)? **Propuesta:** sí, en la misma transacción; si no,
   el stock queda mal en las dos sucursales.
@@ -103,5 +108,5 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
 
 ## PRÓXIMA SESIÓN
 
-- 12/12 · ESTADO abierto en borrador (rama `docs/sprint08-apertura`, sin push). C4 cerrada (D-S8-01, opción A). Espera: OK del orden y P8-01 a
-  P8-05. Con eso: script 19 y la 021.
+- 12/12 · ESTADO abierto en borrador (rama `docs/sprint08-apertura`, sin push). C4 cerrada (D-S8-01, opción A). Orden aprobado (D-S8-02); P8-01 a P8-05
+  provisorias (D-S8-03), se revisan al final del sprint. En curso: la 021.
