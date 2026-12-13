@@ -52,6 +52,10 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
         <h2>Nuevo artículo</h2>
         <form (ngSubmit)="crear()">
           <label>Nombre <input name="nombre" [(ngModel)]="nuevo.nombre" maxlength="200" required /></label>
+          <div class="fila de-campos">
+            <label>Código original <input name="codigoOriginal" [(ngModel)]="nuevo.codigoOriginal" maxlength="60" /></label>
+            <label>Marca <input name="marca" [(ngModel)]="nuevo.marca" maxlength="60" /></label>
+          </div>
           <fieldset>
             <legend>Códigos de proveedor</legend>
             @for (c of nuevo.codigosProveedor; track $index; let i = $index) {
@@ -196,6 +200,10 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
               <input name="mCodigoInterno" [(ngModel)]="edicion.codigoInterno" maxlength="40" [disabled]="!esAdministrador()" />
               @if (!esAdministrador()) { <span class="tenue">solo un administrador lo cambia</span> }
             </label>
+            <div class="fila de-campos">
+              <label>Código original <input name="mCodigoOriginal" [(ngModel)]="edicion.codigoOriginal" maxlength="60" /></label>
+              <label>Marca <input name="mMarca" [(ngModel)]="edicion.marca" maxlength="60" /></label>
+            </div>
             <fieldset>
               <legend>Agregar códigos de proveedor (los existentes se conservan)</legend>
               @for (c of edicion.codigosProveedor; track $index; let i = $index) {
@@ -325,7 +333,7 @@ export class Articulos {
   }
 
   private static altaVacia(): AltaArticulo {
-    return { nombre: '', codigosProveedor: [] };
+    return { nombre: '', codigosProveedor: [], codigoOriginal: '', marca: '' };
   }
 
   // ---- HU-ART-03 ----
@@ -346,7 +354,10 @@ export class Articulos {
   readonly errorEstado = signal<string | null>(null);
 
   private static edicionDe(f: FichaArticulo): ModificacionArticulo {
-    return { nombre: f.nombre, codigoInterno: f.codigoInterno, codigosProveedor: [] };
+    return {
+      nombre: f.nombre, codigoInterno: f.codigoInterno, codigosProveedor: [],
+      codigoOriginal: f.codigoOriginal ?? '', marca: f.marca ?? '',
+    };
   }
 
   /** 058 CA-002: la alícuota por defecto del artículo; las que se ofrecen salen de la configuración. */
