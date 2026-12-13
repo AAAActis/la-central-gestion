@@ -503,4 +503,31 @@ describe('FacturaVenta · HU-UI-10 (048)', () => {
 
     expect(c.articulos()).toEqual([]);
   }));
+
+  // ---- verificador-tdd ronda 1 ----
+
+  it('una fecha mal tipeada no viaja vacía: se pide corregirla', () => {
+    completarCabecera();
+    agregar(10, 'A10');
+    c.textoFecha = '31/02';
+    c.fijarFecha();
+
+    c.registrar();
+    fixture.detectChanges();
+
+    servidor.expectNone(r => r.url === '/api/facturas-venta');
+    expect(raiz().querySelector('p.error[role="alert"]')?.textContent).toContain('fecha');
+  });
+
+  it('el total que se informa al registrar es el que devolvió la API, no el de la pantalla', () => {
+    completarCabecera();
+    agregar(10, 'A10');
+
+    c.registrar();
+    servidor.expectOne(r => r.url === '/api/facturas-venta').flush({ id: 77, total: 1234.5 });
+    fixture.detectChanges();
+
+    expect(c.registrada()?.total).toBe(1234.5);
+    expect(raiz().textContent).toContain('1.234,50');
+  });
 });
