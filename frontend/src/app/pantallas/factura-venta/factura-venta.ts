@@ -31,8 +31,13 @@ interface Sucursal { id: number; nombre: string; }
 const salidas = (f: FichaArticulo): Sucursal[] =>
   f.existencias.filter(e => !e.esReclamos).map(e => ({ id: e.sucursalId, nombre: e.sucursal }));
 
-/** El de la API (FacturaVentaDetalle.Subtotal): dos decimales, alejándose del cero. Cantidad y precio son ≥ 0. */
-const aCentavos = (x: number) => Math.round((x + Number.EPSILON) * 100) / 100;
+/**
+ * El subtotal en centavos con la regla de la API (FacturaVentaDetalle.Subtotal): cantidad × precio redondeado a dos
+ * decimales, alejándose del cero. Se calcula en enteros (milésimas × centavos): en binario, 0,015 × 1035 da
+ * 15,52499…, y redondear ese float daría un centavo menos. Cantidad y precio son ≥ 0.
+ */
+const subtotalEnCentavos = (cantidad: number, precio: number): bigint =>
+  (BigInt(Math.round(cantidad * 1000)) * BigInt(Math.round(precio * 100)) + 500n) / 1000n;
 
 /** P8-01 (supuesto provisorio D-S8-03): efectivo y transferencia van con EfectivoTransferencia; el resto, con Lista. */
 const conPrecioEfectivo = (medio: string) => medio === 'EFECTIVO' || medio === 'TRANSFERENCIA';
@@ -53,7 +58,7 @@ const conPrecioEfectivo = (medio: string) => medio === 'EFECTIVO' || medio === '
         <button type="button" class="primario" (click)="nueva()">Cargar otra factura</button>
       </section>
     } @else {
-      <form (ngSubmit)="registrar()">
+      <form (ngSubmit)="registrar()" (keydown.enter)="sinEnvioConEnter($event)">
         <section class="tarjeta">
           <h2>Cliente</h2>
           @if (cliente(); as cl) {
@@ -246,6 +251,8 @@ export class FacturaVenta {
 
   escribirArticulo(texto: string) {
     this.textoArticulo = texto;
+    // Con menos de tres letras no se sugiere: las sugerencias de un texto más largo ya no corresponden.
+    if (texto.trim().length < 3) this.articulos.set([]);
     this.escrito.next(texto.trim());
   }
 
@@ -288,16 +295,30 @@ export class FacturaVenta {
     this.lineas.push(linea);
     this.api.ficha(articulo.id).subscribe({
       next: f => {
-        if (this.sucursales().length === 0) this.sucursales.set(salidas(f));
+        if (this.sucursales().length === 0) this.fijarSucursales(salidas(f));
         const precio = (modalidad: string) => f.precios.find(p => p.modalidad === modalidad)?.precio ?? null;
         linea.precioLista = precio('Lista');
         linea.precioEfectivo = precio('EfectivoTransferencia');
         this.proponerPrecio(linea);
         this.consultarDisponibilidad(linea);
       },
-      // Sin la ficha no se propone precio; la línea queda para cargarlo a mano.
-      error: e => this.errorArticulo.set(mensajeDeError(e)),
+      // Sin la ficha no se propone precio (la línea queda para cargarlo a mano), pero la existencia se consulta igual.
+      error: e => {
+        this.errorArticulo.set(mensajeDeError(e));
+        this.consultarDisponibilidad(linea);
+      },
     });
+  }
+
+  /** Si la salida de la sesión no está entre las posibles (Reclamos, o sin fila), arranca en la primera. */
+  private fijarSucursales(sucursales: Sucursal[]) {
+    this.sucursales.set(sucursales);
+    if (!sucursales.some(s => s.id === this.salida)) this.salida = sucursales[0]?.id ?? null;
+  }
+
+  /** Enter en un campo de texto no envía el formulario: solo «Registrar la venta» registra. */
+  sinEnvioConEnter(evento: Event) {
+    if (evento.target instanceof HTMLInputElement) evento.preventDefault();
   }
 
   /** P8-01: el precio de la modalidad del medio de cobro; sin precio, nada (nunca cero, D1). */
@@ -347,11 +368,12 @@ export class FacturaVenta {
   /** CA-001: con la regla de la API. Una línea sin precio o sin cantidad no suma. */
   subtotal(l: LineaVentaEnCarga): number {
     if (l.precioUnitario === null || l.cantidad === null) return 0;
-    return aCentavos(Number(l.cantidad) * Number(l.precioUnitario));
+    return Number(subtotalEnCentavos(Number(l.cantidad), Number(l.precioUnitario))) / 100;
   }
 
   total(): number {
-    return aCentavos(this.lineas.reduce((suma, l) => suma + this.subtotal(l), 0));
+    return Number(this.lineas.reduce((suma, l) => l.precioUnitario === null || l.cantidad === null
+      ? suma : suma + subtotalEnCentavos(Number(l.cantidad), Number(l.precioUnitario)), 0n)) / 100;
   }
 
   haySinPrecio(): boolean {
@@ -369,6 +391,25 @@ export class FacturaVenta {
       this.errorRegistro.set('Agregá al menos un artículo a la factura.');
       return null;
     }
+    // Un campo vacío no viaja como cero: una línea sin precio sería una venta gratis.
+    const sinPrecio = this.lineas.find(l => l.precioUnitario === null || String(l.precioUnitario).trim() === '');
+    if (sinPrecio) {
+      this.errorRegistro.set(`Falta el precio de ${sinPrecio.articulo.codigoInterno}.`);
+      return null;
+    }
+    const sinCantidad = this.lineas.find(l => l.cantidad === null || String(l.cantidad).trim() === '');
+    if (sinCantidad) {
+      this.errorRegistro.set(`Falta la cantidad de ${sinCantidad.articulo.codigoInterno}.`);
+      return null;
+    }
+    if (!this.medioCobro) {
+      this.errorRegistro.set('Elegí el medio de cobro.');
+      return null;
+    }
+    if (this.salida === null) {
+      this.errorRegistro.set('Elegí la sucursal de salida.');
+      return null;
+    }
     if (this.errorFecha()) {
       this.errorRegistro.set('Corregí la fecha.');
       return null;
@@ -378,7 +419,7 @@ export class FacturaVenta {
       clienteId: cliente.id,
       numero: this.numero.trim(),
       fecha: this.fecha,
-      sucursalId: Number(this.salida),
+      sucursalId: this.salida,
       medioCobro: this.medioCobro,
       lineas: this.lineas.map(l => ({ articuloId: l.articulo.id, cantidad: Number(l.cantidad), precioUnitario: Number(l.precioUnitario) })),
       ordenCompra: opcional(this.ordenCompra),
@@ -415,6 +456,14 @@ export class FacturaVenta {
     this.ordenCompra = '';
     this.movil = '';
     this.conComprobanteFiscal = true;
+    this.medioCobro = '';
+    this.salida = this.sesion.sesion()?.sucursalId ?? null;
+    this.sucursales.set([]);
+    this.clientes.set([]);
+    this.errorCliente.set(null);
+    this.textoArticulo = '';
+    this.articulos.set([]);
+    this.errorArticulo.set(null);
     this.lineas = [];
     this.errorRegistro.set(null);
   }

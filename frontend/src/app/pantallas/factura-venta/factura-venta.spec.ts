@@ -422,10 +422,12 @@ describe('FacturaVenta · HU-UI-10 (048)', () => {
 
   it('Enter en la cantidad o en el precio no registra la factura', () => {
     agregar(10, 'A10');
-    for (const nombre of ['cantidad0', 'precio0', 'numero', 'ordenCompra', 'movil']) {
+    // Las de la línea se ubican por su aria-label: con [name] de NgModel, el atributo no llega al DOM.
+    for (const selector of ['input[aria-label="Cantidad"]', 'input[aria-label="Precio unitario"]',
+      'input[name="numero"]', 'input[name="ordenCompra"]', 'input[name="movil"]']) {
       const evento = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
-      raiz().querySelector(`input[name="${nombre}"]`)!.dispatchEvent(evento);
-      expect(evento.defaultPrevented).withContext(nombre).toBeTrue();
+      raiz().querySelector(selector)!.dispatchEvent(evento);
+      expect(evento.defaultPrevented).withContext(selector).toBeTrue();
     }
   });
 
