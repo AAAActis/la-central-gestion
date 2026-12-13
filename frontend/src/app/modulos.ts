@@ -4,6 +4,7 @@ import { Comparador } from './pantallas/comparador/comparador';
 import { ComprasRegistradas } from './pantallas/compras-registradas/compras-registradas';
 import { FacturaCompra } from './pantallas/factura-compra/factura-compra';
 import { FacturaVenta } from './pantallas/factura-venta/factura-venta';
+import { VentasRegistradas } from './pantallas/ventas-registradas/ventas-registradas';
 import { NotaCreditoCompra } from './pantallas/nota-credito-compra/nota-credito-compra';
 import { NotasCreditoRegistradas } from './pantallas/notas-credito-registradas/notas-credito-registradas';
 import { Clientes, Proveedores } from './pantallas/terceros/terceros';
@@ -39,6 +40,10 @@ export const MODULOS_DEL_SISTEMA: readonly Modulo[] = [
   },
   // HU-UI-10 (048): [Authorize(Roles = "ADMINISTRADOR,OPERADOR")] en FacturasVentaController. Sin referencia de bajada.
   { ruta: 'factura-venta', icono: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', titulo: 'Factura de venta', roles: ['ADMINISTRADOR', 'OPERADOR'], componente: FacturaVenta },
+  {
+    ruta: 'ventas-registradas', icono: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6', titulo: 'Ventas registradas', bajada: 'Consultá las facturas de venta, corregí la salida, la OC o el móvil, o anulá una.',
+    roles: ['ADMINISTRADOR', 'OPERADOR'], componente: VentasRegistradas,
+  },
   {
     ruta: 'vinculacion', icono: 'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7L11.5 7.5M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.8-1.7', titulo: 'Vincular catálogo', bajada: 'Buscá un repuesto en los catálogos de los proveedores y vinculalo con un artículo propio.',
     roles: ['ADMINISTRADOR', 'OPERADOR'], componente: Vinculacion,

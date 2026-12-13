@@ -370,6 +370,28 @@ export class ApiLaCentral {
     return this.http.get<DisponibilidadVenta>('/api/stock/disponibilidad', { params });
   }
 
+  /** HU-FVE-02 (022): solo viajan los criterios que tienen valor. */
+  facturasVenta(filtro: FiltroFacturasVenta, pagina: number, tamanoPagina: number): Observable<Pagina<FacturaVentaResumen>> {
+    let params = new HttpParams().set('pagina', pagina).set('tamanoPagina', tamanoPagina);
+    for (const [clave, valor] of Object.entries(filtro))
+      if (valor !== null && valor !== undefined && String(valor).trim() !== '') params = params.set(clave, String(valor).trim());
+    return this.http.get<Pagina<FacturaVentaResumen>>('/api/facturas-venta', { params });
+  }
+
+  facturaVenta(id: number): Observable<FacturaVentaDetalle> {
+    return this.http.get<FacturaVentaDetalle>(`/api/facturas-venta/${id}`);
+  }
+
+  /** HU-FVE-03 (023): salida, OC y móvil. */
+  modificarFacturaVenta(id: number, cambios: ModificacionFacturaVenta): Observable<void> {
+    return this.http.put<void>(`/api/facturas-venta/${id}`, cambios);
+  }
+
+  /** HU-FVE-04 (024): solo ADMINISTRADOR (P8-04); devuelve el stock a la salida. */
+  anularFacturaVenta(id: number, anulacion: { motivo: string }): Observable<void> {
+    return this.http.post<void>(`/api/facturas-venta/${id}/anulacion`, anulacion);
+  }
+
   /** HU-FCO-02: solo viajan los criterios que tienen valor. */
   facturasCompra(filtro: FiltroFacturasCompra, pagina: number, tamanoPagina: number): Observable<Pagina<FacturaCompraResumen>> {
     let params = new HttpParams().set('pagina', pagina).set('tamanoPagina', tamanoPagina);

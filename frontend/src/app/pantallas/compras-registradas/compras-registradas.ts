@@ -300,7 +300,12 @@ export class ComprasRegistradas {
 
   abrirAnulacion(f: FacturaCompraResumen) {
     this.aAnular.set(f);
-
+    // CA-005 (048): las líneas antes de anular, para mostrar qué salió del stock. `/destino` es solo para
+    // ADMINISTRADOR, igual que anular: a un OPERADOR no se le pide (la anulación le da 403 de todos modos).
+    this.lineasAAnular = null;
+    this.pedidoLineas?.unsubscribe();
+    if (this.esAdministrador())
+      this.pedidoLineas = this.api.destinoFacturaCompra(f.id).subscribe({ next: d => this.lineasAAnular = d, error: () => {} });
     this.valoresAnulacion.set({});
     this.errorAnulacion.set(null);
     this.anulacionAbierta.set(true);
@@ -329,9 +334,29 @@ export class ComprasRegistradas {
   private pedidoLineas?: Subscription;
 
   /** Lo que salió del stock y, de cada artículo, el costo y la Lista que quedaron (la ficha, ya recalculada). */
-  private mostrarReversion(f: FacturaCompraResumen) { /* esqueleto */ }
+  private mostrarReversion(f: FacturaCompraResumen) {
+    const d = this.lineasAAnular?.id === f.id ? this.lineasAAnular : null;
+    if (!d) { this.reversion.set(null); return; }
+    const nombreSucursal = (id: number) => d.sucursales.find(s => s.id === id)?.nombre ?? `sucursal ${id}`;
+    const articulos = [...new Map(d.lineas.map(l => [l.articuloId, l])).values()];
+    this.reversion.set({
+      numero: f.numero,
+      lineas: d.lineas.map(l => ({ articuloId: l.articuloId, codigoInterno: l.codigoInterno, nombre: l.nombre, cantidad: l.cantidad, sucursal: nombreSucursal(l.sucursalId) })),
+      precios: articulos.map(l => ({ articuloId: l.articuloId, codigoInterno: l.codigoInterno, nombre: l.nombre, cargando: true, costo: null, lista: null, error: null })),
+    });
+    for (const a of articulos)
+      this.api.ficha(a.articuloId).subscribe({
+        next: ficha => this.fijarPrecio(f.numero, a.articuloId, {
+          cargando: false, costo: ficha.costoVigente, lista: ficha.precios.find(p => p.modalidad === 'Lista')?.precio ?? null,
+        }),
+        error: e => this.fijarPrecio(f.numero, a.articuloId, { cargando: false, error: mensajeDeError(e) }),
+      });
+  }
 
-  private fijarPrecio(numero: string, articuloId: number, cambios: Partial<PrecioRevertido>) { /* esqueleto */ }
+  private fijarPrecio(numero: string, articuloId: number, cambios: Partial<PrecioRevertido>) {
+    this.reversion.update(r => r?.numero !== numero ? r
+      : { ...r, precios: r.precios.map(p => p.articuloId === articuloId ? { ...p, ...cambios } : p) });
+  }
 
   // ---- 027 · corregir el destino ----
   private readonly sesion = inject(SesionActual);

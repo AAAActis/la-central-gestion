@@ -190,25 +190,69 @@ export class VentasRegistradas {
   private buscado: FiltroFacturasVenta = {};
 
   // ---- consulta (022) ----
-  buscarCliente(alTerminar?: (c: TerceroResumen[]) => boolean) { /* esqueleto */ }
+  buscarCliente(alTerminar?: (c: TerceroResumen[]) => boolean) {
+    const texto = this.textoCliente.trim();
+    if (texto === '') return;
+    // Una venta vieja puede ser de un cliente dado de baja: se buscan también los inactivos.
+    this.api.terceros('clientes', texto, true, 1, 10).subscribe({
+      next: p => { if (!alTerminar?.(p.items)) this.clientes.set(p.items); },
+      error: e => this.error.set(mensajeDeError(e)),
+    });
+  }
 
   /** Enter sobre un código exacto lo elige sin listar, como en la carga. */
-  enterCliente() { /* esqueleto */ }
+  enterCliente() {
+    const texto = this.textoCliente;
+    this.buscarCliente(c => {
+      const exacto = exactoProveedor(c, texto);
+      if (exacto) this.elegirCliente(exacto);
+      return !!exacto;
+    });
+  }
 
-  elegirCliente(c: TerceroResumen) { /* esqueleto */ }
+  elegirCliente(c: TerceroResumen) {
+    this.cliente.set(c);
+    this.clientes.set([]);
+    this.textoCliente = '';
+  }
 
-  buscar() { /* esqueleto */ }
+  buscar() {
+    this.aviso.set(null);
+    this.reversion.set(null);
+    this.buscado = { clienteId: this.cliente()?.id ?? null, numero: this.numero, desde: this.desde, hasta: this.hasta };
+    this.irA(1);
+  }
 
-  irA(pagina: number) { /* esqueleto */ }
+  irA(pagina: number) {
+    this.error.set(null);
+    // El detalle es de una factura del listado anterior: no se arrastra a la búsqueda o página nueva.
+    this.pedidoDetalle?.unsubscribe();
+    this.detalle.set(null);
+    this.errorDetalle.set(null);
+    this.api.facturasVenta(this.buscado, pagina, TAMANO_PAGINA).subscribe({
+      next: r => this.resultado.set(r),
+      error: e => { this.resultado.set(null); this.error.set(mensajeDeError(e)); },
+    });
+  }
 
-  private recargar() { /* esqueleto */ }
+  private recargar() {
+    this.irA(this.resultado()?.pagina ?? 1);
+  }
 
   // ---- detalle ----
   readonly detalle = signal<FacturaVentaDetalle | null>(null);
   readonly errorDetalle = signal<string | null>(null);
   private pedidoDetalle?: Subscription;
 
-  verDetalle(f: FacturaVentaResumen) { /* esqueleto */ }
+  verDetalle(f: FacturaVentaResumen) {
+    this.detalle.set(null);
+    this.errorDetalle.set(null);
+    this.pedidoDetalle?.unsubscribe();
+    this.pedidoDetalle = this.api.facturaVenta(f.id).subscribe({
+      next: d => this.detalle.set(d),
+      error: e => this.errorDetalle.set(mensajeDeError(e)),
+    });
+  }
 
   // ---- modificación (023) ----
   readonly aModificar = signal<FacturaVentaDetalle | null>(null);
@@ -220,9 +264,51 @@ export class VentasRegistradas {
   movil = '';
 
   /** Las salidas posibles salen de la ficha de un artículo de la factura (sin Reclamos), como en la carga. */
-  abrirModificacion(f: FacturaVentaResumen) { /* esqueleto */ }
+  abrirModificacion(f: FacturaVentaResumen) {
+    this.error.set(null);
+    this.api.facturaVenta(f.id).subscribe({
+      next: d => this.api.ficha(d.lineas[0].articuloId).subscribe({
+        next: ficha => {
+          const posibles = ficha.existencias.filter(e => !e.esReclamos).map(e => ({ id: e.sucursalId, nombre: e.sucursal }));
+          // La salida de hoy se ofrece siempre, aunque la ficha no la traiga.
+          if (!posibles.some(s => s.id === d.sucursalId)) posibles.unshift({ id: d.sucursalId, nombre: d.sucursal });
+          this.sucursales.set(posibles);
+          this.salida = d.sucursalId;
+          this.ordenCompra = d.ordenCompra ?? '';
+          this.movil = d.movil ?? '';
+          this.errorModificacion.set(null);
+          this.aModificar.set(d);
+          this.modificacionAbierta.set(true);
+        },
+        error: e => this.error.set(mensajeDeError(e)),
+      }),
+      error: e => this.error.set(mensajeDeError(e)),
+    });
+  }
 
-  modificar() { /* esqueleto */ }
+  modificar() {
+    const d = this.aModificar()!;
+    const ordenCompra = this.ordenCompra.trim();
+    const movil = this.movil.trim();
+    if (this.salida === d.sucursalId && ordenCompra === (d.ordenCompra ?? '') && movil === (d.movil ?? '')) {
+      this.errorModificacion.set('No cambiaste nada.');
+      return;
+    }
+    const nueva = this.sucursales().find(s => s.id === this.salida)!;
+    this.enviando.set(true);
+    this.api.modificarFacturaVenta(d.id, { sucursalId: nueva.id, ordenCompra, movil }).subscribe({
+      next: () => {
+        this.enviando.set(false);
+        this.modificacionAbierta.set(false);
+        this.reversion.set(null);
+        this.aviso.set(nueva.id === d.sucursalId
+          ? `Factura ${d.numero} modificada.`
+          : `Factura ${d.numero} modificada. El stock volvió a ${d.sucursal} y se descontó de ${nueva.nombre}.`);
+        this.recargar();
+      },
+      error: e => { this.enviando.set(false); this.errorModificacion.set(mensajeDeError(e)); },
+    });
+  }
 
   // ---- anulación (024) y CA-005 ----
   protected readonly camposAnulacion = CAMPOS_ANULACION;
@@ -233,7 +319,34 @@ export class VentasRegistradas {
   readonly errorAnulacion = signal<string | null>(null);
 
   /** Se trae el detalle antes: es lo que la anulación devuelve al stock (CA-005). */
-  abrirAnulacion(f: FacturaVentaResumen) { /* esqueleto */ }
+  abrirAnulacion(f: FacturaVentaResumen) {
+    this.error.set(null);
+    this.api.facturaVenta(f.id).subscribe({
+      next: d => {
+        this.aAnular.set(d);
+        this.valoresAnulacion.set({});
+        this.errorAnulacion.set(null);
+        this.anulacionAbierta.set(true);
+      },
+      error: e => this.error.set(mensajeDeError(e)),
+    });
+  }
 
-  anular(v: ValoresFormulario) { /* esqueleto */ }
+  anular(v: ValoresFormulario) {
+    const d = this.aAnular()!;
+    this.enviando.set(true);
+    this.api.anularFacturaVenta(d.id, { motivo: v['motivo'] as string }).subscribe({
+      next: () => {
+        this.enviando.set(false);
+        this.anulacionAbierta.set(false);
+        this.aviso.set(`Factura ${d.numero} anulada.`);
+        this.reversion.set({
+          numero: d.numero, sucursal: d.sucursal,
+          lineas: d.lineas.map(l => ({ codigo: l.codigo, articulo: l.articulo, cantidad: l.cantidad })),
+        });
+        this.recargar();
+      },
+      error: e => { this.enviando.set(false); this.errorAnulacion.set(mensajeDeError(e)); },
+    });
+  }
 }
