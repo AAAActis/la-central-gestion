@@ -105,7 +105,7 @@ describe('Articulos · código original y marca', () => {
   }));
 
   it('el alta sin ninguno, o en blanco, no los manda', fakeAsync(() => {
-    const cuerpo = alta(() => escribir('codigoOriginal', '   '));
+    const cuerpo = alta(() => { escribir('codigoOriginal', '   '); escribir('marca', '   '); });
     expect('codigoOriginal' in cuerpo).toBeFalse();
     expect('marca' in cuerpo).toBeFalse();
   }));
