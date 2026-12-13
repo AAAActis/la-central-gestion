@@ -43,7 +43,7 @@ falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo rot
   cantidad > 0, precio ≥ 0. Sin total guardado (021 CA-005: se calcula).
 - Sin código de venta todavía: no hay caso de uso, repositorio ni pantalla de ventas ni de stock.
 
-**Cambio de esquema del sprint (uno solo):** el script **19**. Hoy solo lo necesita C4 (código original y marca).
+**Cambio de esquema del sprint (uno solo):** el script **19**, ya aplicado en test, demo y producción (13/12/2026). Hoy solo lo necesita C4 (código original y marca).
 Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de la línea), van en el mismo 19.
 
 ## Compuertas · cada una bloquea solo las HU de su fila
@@ -137,9 +137,9 @@ Cada PR dice en su cuerpo los CA uno por uno, la corrida de pruebas y qué qued�
 ### 2 · Lo que falta para cerrar el Sprint 8
 
 1. **Cerrar el Sprint 7 primero:** el recorrido DoD 10 con Sergio. Si encuentra algo roto, va antes que todo esto.
-2. **Aplicar el script 19** (`backend/db/rescaffold/19_Codigo_Original_Marca.sql`) en `lacentral_test`, en
-   `lacentral_demo` y en `lacentral` (esta última con backup antes). Es idempotente y termina con `19: TODO OK.`.
-   Sin el 19, el backend de la 046a no arranca contra esa base (el modelo tiene las columnas). En CI ya corre solo
+2. ~~Aplicar el script 19~~ **HECHO el 13/12/2026:** Santi aplicó `backend/db/rescaffold/19_Codigo_Original_Marca.sql`
+   en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup antes), las tres con `19: TODO OK.` (lo informó
+   Santi; Claude no tiene acceso a esas bases). No hay que hacer nada más con la base para seguir. En CI corre solo
    (`scripts/armar-base-test.sh` toma todos los `rescaffold/*.sql`).
 3. **046b · pantalla de Artículos** (`frontend/`): en la ficha, mostrar original y marca; en el alta y la edición,
    dos campos opcionales (ADMINISTRADOR y OPERADOR; en la edición mandar `null` = no cambia, `""` = borrar); en la
@@ -206,3 +206,4 @@ en `docs/sprint08/BITACORA.md`. Este ESTADO se actualiza antes de cada push.
 - 13/12 · 047 (transferencia de stock) lista; PR apilado sobre el #253. Sigue el script 19 + 046 (C4 opción A: código original y marca en el artículo).
 - 13/12 · 046a (script 19 + API de código original y marca) lista; PR apilado sobre el #254. **Santi frenó acá:** sigue
   Javi con la 046b y el resto (ver «PARA JAVI»).
+- 13/12 · Script 19 aplicado por Santi en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup): `19: TODO OK.` en las tres.

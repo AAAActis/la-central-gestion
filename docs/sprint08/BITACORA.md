@@ -272,3 +272,4 @@
 - **Para Javi, al retomar:** leé «PARA JAVI» en el ESTADO. Próximo trabajo: 046b (pantalla de Artículos con original y marca), después 040, 051, #15 (012) y 052; y el recorrido DoD 10 del 8 sobre `lacentral_demo`. Antes de probar la 046a en una base, aplicá el script 19.
 - **BLOQUEADO EN:** nada técnico. El sprint sigue cuando Javi lo retome; las provisorias P8-01 y P8-03 dependen de Sergio, y P8-02, P8-04, P8-05 y los supuestos de la 023 y la 046a, del equipo.
 - PR #255 abierto (base `feature/047-pantalla-stock`), reviewers Javi y Lauti.
+- 13/12 23:56 · Santi aplicó el script 19 en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup antes), con `curl … | ssh atiz@arch docker exec -i lacentral_db psql …`; las tres terminaron en `19: TODO OK.` (informado por Santi). ESTADO actualizado: Javi no tiene que aplicar nada.
