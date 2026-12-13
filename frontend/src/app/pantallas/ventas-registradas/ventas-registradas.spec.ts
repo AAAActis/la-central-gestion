@@ -118,6 +118,20 @@ describe('VentasRegistradas · HU-UI-10', () => {
       expect(filas().length).toBe(0);
     });
 
+    // Verificador ronda 1 (m07): después de un error, la búsqueda nueva en vuelo no vuelve a mostrar la tabla vieja.
+    it('después de un error, mientras la búsqueda nueva no responde, no reaparece la tabla anterior', () => {
+      mostrar([factura(1, 'A-1')]);
+      buscar();
+      servidor.expectOne(r => r.url === '/api/facturas-venta').flush({ detail: 'Falla.' }, { status: 500, statusText: 'Error' });
+      fixture.detectChanges();
+      buscar();
+      fixture.detectChanges();
+      expect(filas().length).withContext('la tabla de antes del error no vuelve').toBe(0);
+      servidor.expectOne(r => r.url === '/api/facturas-venta').flush(pagina([factura(2, 'A-2')]));
+      fixture.detectChanges();
+      expect(filas().length).toBe(1);
+    });
+
     it('«Siguiente» pide la página 2 con los criterios de la búsqueda, no con lo que se escribió después', () => {
       c.numero = 'A-1';
       buscar();
@@ -424,6 +438,31 @@ describe('VentasRegistradas · HU-UI-10', () => {
       await fixture.whenStable();
       expect(campo('Orden de compra')?.value).toBe('');
       expect(campo('Móvil')?.value).toBe('');
+    });
+
+    // Verificador ronda 1 (m18): la reversión de una anulación anterior no queda junto al aviso de una modificación.
+    it('modificar otra factura saca la reversión de una anulación anterior', async () => {
+      TestBed.inject(SesionActual).sesion.set({ token: 't', nombreUsuario: 'u', rol: 'ADMINISTRADOR', sucursalId: 1 });
+      mostrar([factura(1, 'A-1'), factura(2, 'A-2')]);
+      botonEn(filas()[0], 'Anular')!.click();
+      servidor.expectOne('/api/facturas-venta/1').flush(detalle(1, 'A-1'));
+      fixture.detectChanges();
+      escribir(campo('Motivo'), 'Error de carga');
+      botonEn(dialogo()!, 'Anular')!.click();
+      servidor.expectOne('/api/facturas-venta/1/anulacion').flush(null);
+      servidor.expectOne(r => r.url === '/api/facturas-venta').flush(pagina([factura(1, 'A-1', true), factura(2, 'A-2')]));
+      fixture.detectChanges();
+      expect(raiz().querySelector('[data-reversion]')).not.toBeNull();
+
+      abrirModificacion(1, detalle(2, 'A-2'));
+      await fixture.whenStable();
+      escribir(campo('Móvil'), 'M-9');
+      guardar();
+      servidor.expectOne('/api/facturas-venta/2').flush(null);
+      servidor.expectOne(r => r.url === '/api/facturas-venta').flush(pagina([factura(1, 'A-1', true), factura(2, 'A-2')]));
+      fixture.detectChanges();
+      expect(raiz().querySelector('[role="status"]')?.textContent).toContain('Factura A-2 modificada.');
+      expect(raiz().querySelector('[data-reversion]')).toBeNull();
     });
 
     it('si la API la rechaza, muestra su mensaje en el diálogo y no recarga', async () => {

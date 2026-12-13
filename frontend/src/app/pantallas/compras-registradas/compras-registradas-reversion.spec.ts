@@ -170,6 +170,26 @@ describe('ComprasRegistradas · HU-UI-10 CA-005 reversión', () => {
     expect(precios()).toEqual(['LC-000100 Arandela $ 80,00 $ 120,00']);
   });
 
+  // Verificador ronda 1 (m13): con la anulación de A en vuelo se cierra el diálogo y se abre la de B. Cuando A termina,
+  // su reversión es la de sus propias líneas, no las de B.
+  it('si se abre otra anulación mientras la anterior sigue en vuelo, cada reversión muestra sus propias líneas', () => {
+    iniciar('ADMINISTRADOR');
+    abrir(0, { id: 5, respuesta: lineas });
+    confirmar();
+    const anulacionA = servidor.expectOne('/api/facturas-compra/5/anulacion');
+    botonEn(dialogo()!, 'Cancelar')!.click();
+    fixture.detectChanges();
+    abrir(1, { id: 6, respuesta: { id: 6, numero: 'A-6', lineas: [{ articuloId: 300, codigoInterno: 'LC-000300', nombre: 'Tuerca', sucursalId: 1, cantidad: 9 }], sucursales: lineas.sucursales } });
+
+    anulacionA.flush(null);
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(ok);
+    servidor.match(r => r.url.startsWith('/api/articulos/')).forEach(r => r.flush(ficha(Number(r.request.url.split('/').pop()), 1, 2)));
+    fixture.detectChanges();
+
+    expect(reversion()?.textContent).toContain('A-5');
+    expect(textos('li')).toEqual(['LC-000100 Arandela: −4 en Fragueiro', 'LC-000100 Arandela: −1 en San Vicente', 'LC-000200 Bulón: −2,5 en San Vicente']);
+  });
+
   it('una búsqueda nueva saca la reversión', () => {
     iniciar('ADMINISTRADOR');
     abrir(0, { id: 5, respuesta: lineas });
