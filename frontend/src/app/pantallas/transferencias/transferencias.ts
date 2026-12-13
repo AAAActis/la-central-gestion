@@ -217,8 +217,8 @@ export class Transferencias {
       && this.lineas.every(l => l.existencias !== null && !!l.cantidad && l.cantidad > 0 && !this.cantidadInvalida(l) && this.faltante(l) === null);
   }
 
+  /** Solo la llama «Transferir», que está deshabilitado con la misma condición: no repite la guarda. */
   transferir() {
-    if (!this.sePuedeTransferir()) return;
     this.errorRegistro.set(null);
     this.registrando.set(true);
     this.api.registrarTransferencia({
