@@ -201,3 +201,13 @@
 - Verificador-tdd ronda 1 sobre `6fafff2..19f13e2`: **NO APTO**, 3 mutantes vivos de 20. m18 (`ventas-registradas.ts`, `reversion.set(null)` en `modificar()`): la reversión de una anulación quedaba junto al aviso de una modificación. m07 (`resultado.set(null)` en el error de `irA`): tras un error, la búsqueda nueva en vuelo volvía a mostrar la tabla vieja. m13 (`compras-registradas.ts`, guarda `lineasAAnular?.id === f.id`): alcanzable si con la anulación de A en vuelo se cancela el diálogo y se abre la de B. `5144410`: tests de m18 y m07 (caracterización: cada uno se vio en rojo aplicando su mutante y en verde al restaurar) y de m13 en rojo por aserción (`Expected undefined to contain 'A-5'`: con la guarda, A se quedaba sin reversión). `9c1d24c`: la anulación toma las líneas y el error de lectura al confirmar, así la reversión de A muestra las de A; la guarda ya no hace falta. Suite de frontend sobre `9c1d24c`: `Executed 583 of 583 SUCCESS`.
 - Verificador-tdd ronda 2 sobre `19f13e2..9c1d24c`: **NO APTO**. m18, m07 y m13 muertos; sobrevivió c5: el aviso podía leer `this.errorLineas` (el de la anulación abierta después) en vez del capturado al confirmar. `7ea5970`: test de caracterización (fallan las líneas de A, con A en vuelo se abre B, el aviso de A sigue diciendo que no se pudieron leer); con c5 aplicado `Executed 43 of 43 (1 FAILED)`, restaurado 43/43. Suite de frontend sobre `7ea5970`: `Executed 584 of 584 SUCCESS`.
 - Verificador-tdd ronda 3 sobre `adbcb9a..7ea5970`: **APTO** (c5 muerto por aserción en `compras-registradas-reversion.spec.ts:206`). ESTADO actualizado; push y PR apilado sobre el de la 048a. Queda abierto: el recorrido manual de las dos pantallas en `lacentral_demo` (Javi con Sergio) y P8-01/P8-04 provisorias.
+
+## 13/12/2026 · 048b · test que fallaba según el orden de la suite (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> hace asi un pr por cada hu no frenes
+
+**Plan:** 1. Arreglar el spec. 2. Correr la suite varias veces. 3. Push al #253.
+
+**Estado:** terminada
+- Al correr la suite de la 047, 1 de cada 4 corridas daba 5 FAILED en `compras-registradas.spec.ts` (los de anulación: «diálogo de anulación: Expected null not to be null»). Causa: ese spec no fijaba la sesión y tomaba la que otro spec dejó en `sessionStorage` (`SesionActual` la lee al crearse). Con un ADMINISTRADOR, desde la 048b el diálogo espera las líneas de `/destino`. Solo test: `d8cd64b` fija la sesión (ADMINISTRADOR, D-S7-04) y el helper entrega las líneas. Suite de frontend sobre `d8cd64b`, 4 corridas seguidas: `Executed 584 of 584 SUCCESS` las cuatro.
