@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FacturaCompraResumen } from '../../nucleo/api';
+import { SesionActual } from '../../nucleo/sesion';
 import { ComprasRegistradas } from './compras-registradas';
 
 /** HU-FCO-02 (026): consulta de facturas de compra, por el camino real hasta la API. */
@@ -20,6 +21,9 @@ describe('ComprasRegistradas · HU-FCO-02', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [ComprasRegistradas], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    // La sesión explícita: si no, la que otro spec dejó en sessionStorage decide el rol según el orden de la suite.
+    // Anula un ADMINISTRADOR (D-S7-04).
+    TestBed.inject(SesionActual).sesion.set({ token: 't', nombreUsuario: 'u', rol: 'ADMINISTRADOR', sucursalId: 1 });
     servidor = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ComprasRegistradas);
     c = fixture.componentInstance;
@@ -190,6 +194,8 @@ describe('ComprasRegistradas · HU-FCO-02', () => {
     const anular = botonEn(raiz().querySelectorAll('tbody tr')[fila], 'Anular');
     expect(anular).withContext('botón «Anular» de la fila').toBeDefined();
     anular?.click();
+    // 048 CA-005: al ADMINISTRADOR el diálogo se abre cuando llegaron las líneas de la factura.
+    servidor.match(r => r.url.endsWith('/destino')).forEach(r => r.flush({ id: 0, numero: '', lineas: [], sucursales: [] }));
     fixture.detectChanges();
     expect(dialogo()).withContext('diálogo de anulación').not.toBeNull();
   }
