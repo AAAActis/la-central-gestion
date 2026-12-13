@@ -88,7 +88,7 @@
 3. Entidad, puerto, caso de uso, repositorio, endpoint.
 4. Suite completa, `/code-review`, verificadores, ESTADO y PR apilado sobre el #246.
 
-**Estado:** en curso
+**Estado:** terminada
 - Paso 1 (decisiones técnicas, D-S7-13): `POST /api/stock/transferencias`. Reclamos vale como origen y destino (HU-FCO-07 CA-008: a Reclamos se llega por transferencia). Sin negativo en el origen (P8-05, provisoria): validación previa que informa la diferencia y, al escribir, `UPDATE … WHERE cantidad >= x` (si otra operación bajó el origen entretanto, Invalido y no queda nada). Las filas de stock se toman en orden (artículo, sucursal) para que dos transferencias opuestas no se traben. Sin edición ni borrado (CA-005).
 - Paso 2: tests en rojo con el esqueleto. Filtrado `Transferencia`: `Failed: 28, Passed: 2, Total: 30` (25 por `NotImplementedException`; pasan el 401 y `EditarOBorrar_NoExiste`, caracterización: no hay rutas).
 - Paso 3: `3688f44` caso de uso, repositorio y endpoint. En el mismo commit se ajustó la consulta del test de orden de bloqueo: un upsert dispara BEFORE INSERT y BEFORE UPDATE sobre la misma fila y la anotaba dos veces. Filtrado `Transferencia`: 30/30. Suite completa sobre `3688f44`: `Passed!  - Failed:     0, Passed:  1319, Skipped:     0, Total:  1319`.
@@ -96,3 +96,6 @@
 - `/code-review` medium sobre `06941a5...3688f44`: 6 menores. Arreglado: el test de orden ahora cubre dos artículos pedidos al revés y en los dos sentidos (sin el `OrderBy` da rojo: comprobado y revertido), en commit aparte; y estas líneas de bitácora. Se dejan como en compras y ventas (convención del repo): validar datos antes que la sesión, `Location` sin GET, y la FK de un usuario borrado con token vigente (500).
 - verificador-tdd ronda 1 (`06941a5..b090d09`): **NO APTO**, viva `TransferenciaRepositorio.cs:87` (sin el `WHERE` del tope del destino sigue verde; el desborde 22003 llegaría como 500). Los 28 rojos de `cbe7693` son por el esqueleto (3 se ven como aserción, pero vienen de la `NotImplementedException`).
 - verificador-tdd ronda 2 (`b090d09..667174c`): **APTO**; anota que el borde `<` → `<=` del tope no tenía test. Ajustado: el destino queda en 999.999.999 y la suma da justo 10^9 (con `<=` da rojo: comprobado y revertido).
+- Suite completa sobre `cf74f81`: `Passed!  - Failed:     0, Passed:  1320, Skipped:     0, Total:  1320`. auditor-persistencia (`06941a5..cf74f81`): **APTO** (observación: no se probó un 40P01 con dos transacciones reales, solo el orden de las filas).
+- Paso 4: ESTADO al día y PR apilado sobre el #246.
+- Abierto: nada de la 020; la pantalla es la 047.
