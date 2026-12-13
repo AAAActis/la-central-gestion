@@ -78,8 +78,12 @@ BEGIN
         AND data_type = 'character varying' AND character_maximum_length = 60 AND is_nullable = 'YES') <> 2 THEN
         RAISE EXCEPTION '19: faltan articulo.codigo_original y articulo.marca VARCHAR(60) NULL.';
     END IF;
+    -- Por la regla, no solo por el nombre: un CHECK con el mismo nombre y otra regla no pasa.
     IF (SELECT count(*) FROM pg_constraint WHERE connamespace = v_esquema AND contype = 'c'
-        AND conname IN ('articulo_codigo_original_no_vacio', 'articulo_marca_no_vacia')) <> 2 THEN
+        AND ((conname = 'articulo_codigo_original_no_vacio' AND pg_get_constraintdef(oid) =
+                'CHECK (((codigo_original IS NULL) OR (btrim((codigo_original)::text) <> ''''::text)))')
+          OR (conname = 'articulo_marca_no_vacia' AND pg_get_constraintdef(oid) =
+                'CHECK (((marca IS NULL) OR (btrim((marca)::text) <> ''''::text)))'))) <> 2 THEN
         RAISE EXCEPTION '19: faltan los CHECK de texto no vacío.';
     END IF;
     RAISE NOTICE '19: TODO OK.';

@@ -248,3 +248,4 @@
 - Faltaba la capa HTTP (la API tiene sus propios DTO de alta y modificación). Rojo (commit siguiente): `CodigoOriginalMarcaApiPostgreSqlTests`, 2 tests por WebApplicationFactory; los 2 fallan por `Assert.Equal` (`Actual: (null, null)`: el controlador no pasa los campos).
 - API: `847e7d2` pasa `CodigoOriginal` y `Marca` de los DTO HTTP al caso de uso (sin `MaxLength`: el largo se valida sobre el valor normalizado). Filtrada `CodigoOriginalMarca`: `Passed: 19, Total: 19`.
 - La verificación del script 19 solo miraba el nombre de los CHECK (el 18 mira la regla). Rojo (commit siguiente): `Script19PostgreSqlTests`, idempotencia (verde) y 3 casos de un CHECK con el mismo nombre y otra regla: `Failed: 3` por `Assert.Throws() Failure: No exception was thrown`.
+- Script 19: la verificación compara `pg_get_constraintdef` de cada CHECK con su regla (commit siguiente). Filtrada `Script19`: `Passed: 4, Total: 4`. Reaplicado a `la_central_test` public: `19: TODO OK.`
