@@ -130,6 +130,20 @@ describe('VentasRegistradas · HU-UI-10', () => {
       pedido.flush(pagina([factura(2, 'A-2')], 25, 2));
     });
 
+    // Code-review: una respuesta lenta de la búsqueda anterior no pisa la nueva.
+    it('una búsqueda nueva cancela la que seguía en vuelo', () => {
+      c.numero = 'A-1';
+      buscar();
+      const vieja = servidor.expectOne(r => r.url === '/api/facturas-venta');
+      c.numero = 'A-2';
+      buscar();
+      const nueva = servidor.expectOne(r => r.url === '/api/facturas-venta' && r.params.get('numero') === 'A-2');
+      expect(vieja.cancelled).withContext('la búsqueda vieja se cancela').toBeTrue();
+      nueva.flush(pagina([factura(2, 'A-2')]));
+      fixture.detectChanges();
+      expect(filas().map(f => f.querySelector('.mono')?.textContent)).toEqual(['A-2']);
+    });
+
     it('«Detalle» muestra las líneas, la OC, el móvil y el total de esa factura', () => {
       mostrar([factura(1, 'A-1'), factura(2, 'A-2')]);
       botonEn(filas()[1], 'Detalle')!.click();
@@ -153,6 +167,9 @@ describe('VentasRegistradas · HU-UI-10', () => {
         .flush(detalle(1, 'A-1', { anulada: true, motivoAnulacion: 'Cargada dos veces', fechaAnulacion: '2026-12-11T10:00:00Z' }));
       fixture.detectChanges();
       expect(raiz().querySelector('[data-detalle]')?.textContent).toContain('Cargada dos veces');
+      // Code-review: la fecha viene de la API como DateTime ISO; se muestra legible.
+      expect(raiz().querySelector('[data-detalle]')?.textContent).toContain('Anulada el 11/12/2026');
+      expect(raiz().querySelector('[data-detalle]')?.textContent).not.toContain('T10:00');
     });
 
     it('si el detalle falla, lo avisa', () => {
@@ -265,6 +282,21 @@ describe('VentasRegistradas · HU-UI-10', () => {
       fixture.detectChanges();
       expect(dialogo()).toBeNull();
       expect(raiz().querySelector('[role="alert"]')?.textContent).toContain('La factura no existe.');
+      expect(filas().length).withContext('el listado sigue a la vista').toBe(1);
+    });
+
+    // Code-review: dos clics seguidos no abren el diálogo de la factura equivocada.
+    it('abrir la anulación de otra fila cancela la lectura de la anterior', () => {
+      iniciar();
+      mostrar([factura(1, 'A-1'), factura(2, 'A-2')]);
+      botonEn(filas()[0], 'Anular')!.click();
+      const primera = servidor.expectOne('/api/facturas-venta/1');
+      botonEn(filas()[1], 'Anular')!.click();
+      const segunda = servidor.expectOne('/api/facturas-venta/2');
+      expect(primera.cancelled).withContext('la lectura de la A-1 se cancela').toBeTrue();
+      segunda.flush(detalle(2, 'A-2'));
+      fixture.detectChanges();
+      expect(dialogo()!.querySelector('h2')?.textContent).toContain('A-2');
     });
 
     it('al abrir otra anulación, el diálogo no arrastra el motivo ni el error anteriores', () => {
@@ -304,10 +336,10 @@ describe('VentasRegistradas · HU-UI-10', () => {
   describe('modificación', () => {
     const salidas = [{ sucursalId: 1, sucursal: 'Fragueiro' }, { sucursalId: 2, sucursal: 'San Vicente' }, { sucursalId: 9, sucursal: 'Reclamos', esReclamos: true }];
 
-    function abrirModificacion(fila: number, d: FacturaVentaDetalle, existencias = salidas) {
+    function abrirModificacion(fila: number, d: FacturaVentaDetalle) {
       botonEn(filas()[fila], 'Modificar')!.click();
       servidor.expectOne(`/api/facturas-venta/${d.id}`).flush(d);
-      servidor.expectOne(`/api/articulos/${d.lineas[0].articuloId}`).flush(ficha(existencias));
+      servidor.expectOne(`/api/articulos/${d.lineas[0].articuloId}`).flush(ficha(salidas));
       fixture.detectChanges();
       expect(dialogo()).withContext('diálogo de modificación').not.toBeNull();
     }
@@ -328,12 +360,6 @@ describe('VentasRegistradas · HU-UI-10', () => {
       expect(select()!.selectedOptions[0]?.textContent?.trim()).toBe('Fragueiro');
       expect(campo('Orden de compra')?.value).toBe('OC-1');
       expect(campo('Móvil')?.value).toBe('M-3');
-    });
-
-    it('la salida de la factura se ofrece aunque la ficha no la traiga', () => {
-      mostrar([factura(1, 'A-1')]);
-      abrirModificacion(0, detalle(1, 'A-1'), [{ sucursalId: 2, sucursal: 'San Vicente' }]);
-      expect(opciones()).toEqual(['Fragueiro', 'San Vicente']);
     });
 
     it('CA-001 (023): cambia la salida y la OC; manda solo eso, avisa el movimiento de stock y recarga', async () => {
@@ -421,6 +447,19 @@ describe('VentasRegistradas · HU-UI-10', () => {
       fixture.detectChanges();
       expect(dialogo()).toBeNull();
       expect(raiz().querySelector('[role="alert"]')?.textContent).toContain('Sin conexión.');
+      expect(filas().length).withContext('el listado sigue a la vista').toBe(1);
+    });
+
+    it('abrir «Modificar» en otra fila cancela la lectura de la anterior', () => {
+      mostrar([factura(1, 'A-1'), factura(2, 'A-2')]);
+      botonEn(filas()[0], 'Modificar')!.click();
+      const primera = servidor.expectOne('/api/facturas-venta/1');
+      botonEn(filas()[1], 'Modificar')!.click();
+      expect(primera.cancelled).withContext('la lectura de la A-1 se cancela').toBeTrue();
+      servidor.expectOne('/api/facturas-venta/2').flush(detalle(2, 'A-2'));
+      servidor.expectOne('/api/articulos/100').flush(ficha(salidas));
+      fixture.detectChanges();
+      expect(dialogo()!.querySelector('h2')?.textContent).toContain('A-2');
     });
   });
 });

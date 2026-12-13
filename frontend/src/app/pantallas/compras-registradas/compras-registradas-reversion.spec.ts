@@ -54,10 +54,23 @@ describe('ComprasRegistradas · HU-UI-10 CA-005 reversión', () => {
   const precios = () => Array.from(reversion()?.querySelectorAll('[data-precios] tbody tr') ?? [])
     .map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.textContent!.replace(/\s+/g, ' ').trim()).join(' '));
 
-  function abrirYAnular(fila: number, motivo = 'Cargada dos veces') {
-    botonEn(raiz().querySelectorAll('tbody tr')[fila], 'Anular')!.click();
+  const ok = { items: [], total: 0, pagina: 1, tamanoPagina: 20 };
+
+  /** «Anular» de la fila. Con `lineasDe`, el ADMINISTRADOR recibe primero las líneas (o el error) de `/destino`. */
+  function abrir(fila: number, lineasDe?: { id: number; respuesta: object; error?: boolean }) {
+    botonEn(raiz().querySelectorAll('table.registros tbody tr')[fila], 'Anular')!.click();
     fixture.detectChanges();
-    const control = Array.from(dialogo()!.querySelectorAll('label')).find(l => l.textContent?.trim() === 'Motivo')!.control as HTMLInputElement;
+    if (lineasDe) {
+      const pedido = servidor.expectOne(`/api/facturas-compra/${lineasDe.id}/destino`);
+      if (lineasDe.error) pedido.flush(lineasDe.respuesta, { status: 409, statusText: 'Conflict' });
+      else pedido.flush(lineasDe.respuesta);
+      fixture.detectChanges();
+    }
+  }
+  function confirmar(motivo = 'Cargada dos veces') {
+    const control = Array.from(dialogo()?.querySelectorAll('label') ?? []).find(l => l.textContent?.trim() === 'Motivo')?.control as HTMLInputElement | undefined;
+    expect(control).withContext('el diálogo está abierto').toBeDefined();
+    if (!control) return;
     control.value = motivo;
     control.dispatchEvent(new Event('input'));
     fixture.detectChanges();
@@ -67,9 +80,9 @@ describe('ComprasRegistradas · HU-UI-10 CA-005 reversión', () => {
 
   it('el ADMINISTRADOR ve qué salió del stock, por línea y sucursal, y el costo y la Lista que quedaron de cada artículo', () => {
     iniciar('ADMINISTRADOR');
-    abrirYAnular(0);
-    // Las líneas se leen al abrir el diálogo, antes de anular.
-    servidor.expectOne('/api/facturas-compra/5/destino').flush(lineas);
+    // Las líneas se leen al abrir, antes de anular.
+    abrir(0, { id: 5, respuesta: lineas });
+    confirmar();
     servidor.expectOne('/api/facturas-compra/5/anulacion').flush(null);
     servidor.expectOne(r => r.url === '/api/facturas-compra').flush({ items: [factura(5, 'A-5', true)], total: 1, pagina: 1, tamanoPagina: 20 });
     // Una ficha por artículo, no por línea: ya con los precios recalculados.
@@ -82,12 +95,22 @@ describe('ComprasRegistradas · HU-UI-10 CA-005 reversión', () => {
     expect(precios()).toEqual(['LC-000100 Arandela $ 80,00 $ 120,00', 'LC-000200 Bulón sin costo sin precio']);
   });
 
+  // Code-review: si se confirmaba antes de que llegaran las líneas, la reversión no aparecía y nadie decía por qué.
+  it('al ADMINISTRADOR el diálogo se abre cuando llegaron las líneas: no se puede anular sin ellas', () => {
+    iniciar('ADMINISTRADOR');
+    abrir(0);
+    expect(dialogo()).withContext('todavía no llegaron las líneas').toBeNull();
+    servidor.expectOne('/api/facturas-compra/5/destino').flush(lineas);
+    fixture.detectChanges();
+    expect(dialogo()).not.toBeNull();
+  });
+
   it('mientras la ficha no llega dice «Consultando…»; si falla, lo dice en esa fila', () => {
     iniciar('ADMINISTRADOR');
-    abrirYAnular(0);
-    servidor.expectOne('/api/facturas-compra/5/destino').flush(lineas);
+    abrir(0, { id: 5, respuesta: lineas });
+    confirmar();
     servidor.expectOne('/api/facturas-compra/5/anulacion').flush(null);
-    servidor.expectOne(r => r.url === '/api/facturas-compra').flush({ items: [], total: 0, pagina: 1, tamanoPagina: 20 });
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(ok);
     fixture.detectChanges();
     expect(precios()).toEqual(['LC-000100 Arandela Consultando…', 'LC-000200 Bulón Consultando…']);
 
@@ -99,51 +122,60 @@ describe('ComprasRegistradas · HU-UI-10 CA-005 reversión', () => {
 
   it('a un OPERADOR no se le piden las líneas (`/destino` es de ADMINISTRADOR) y no se muestra reversión', () => {
     iniciar('OPERADOR');
-    abrirYAnular(0);
+    abrir(0);
     servidor.expectNone('/api/facturas-compra/5/destino');
+    confirmar();
     servidor.expectOne('/api/facturas-compra/5/anulacion')
       .flush({ detail: 'Solo un ADMINISTRADOR puede anular.' }, { status: 403, statusText: 'Forbidden' });
     fixture.detectChanges();
     expect(reversion()).toBeNull();
   });
 
-  it('si las líneas no se pudieron leer, la anulación sigue y solo se informa que se anuló', () => {
+  it('si las líneas no se pudieron leer, se puede anular igual y el aviso dice que no hay detalle de la reversión', () => {
     iniciar('ADMINISTRADOR');
-    abrirYAnular(0);
-    servidor.expectOne('/api/facturas-compra/5/destino').flush({ detail: 'x' }, { status: 409, statusText: 'Conflict' });
+    abrir(0, { id: 5, respuesta: { detail: 'La factura cambió.' }, error: true });
+    confirmar();
     servidor.expectOne('/api/facturas-compra/5/anulacion').flush(null);
-    servidor.expectOne(r => r.url === '/api/facturas-compra').flush({ items: [], total: 0, pagina: 1, tamanoPagina: 20 });
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(ok);
     fixture.detectChanges();
-    expect(raiz().querySelector('[role="status"]')?.textContent).toContain('Factura A-5 anulada.');
+    const aviso = raiz().querySelector('[role="status"]')?.textContent ?? '';
+    expect(aviso).toContain('Factura A-5 anulada.');
+    expect(aviso).toContain('No se pudo leer qué salió del stock: La factura cambió.');
     expect(reversion()).toBeNull();
   });
 
-  it('las líneas leídas para otra factura no se muestran como reversión de esta', () => {
+  // Code-review: el número de compra se repite entre proveedores; la reversión se identifica por la factura.
+  it('una ficha tardía de una anulación anterior no pisa los precios de otra factura con el mismo número', () => {
     iniciar('ADMINISTRADOR');
-    // Abre la A-5, lee sus líneas y cancela.
-    botonEn(raiz().querySelectorAll('tbody tr')[0], 'Anular')!.click();
+    abrir(0, { id: 5, respuesta: lineas });
+    confirmar();
+    servidor.expectOne('/api/facturas-compra/5/anulacion').flush(null);
+    servidor.expectOne(r => r.url === '/api/facturas-compra')
+      .flush({ items: [factura(5, 'A-5', true), factura(6, 'A-5')], total: 2, pagina: 1, tamanoPagina: 20 });
     fixture.detectChanges();
-    servidor.expectOne('/api/facturas-compra/5/destino').flush(lineas);
-    botonEn(dialogo()!, 'Cancelar')!.click();
-    fixture.detectChanges();
-    // Anula la A-6 antes de que lleguen sus líneas.
-    abrirYAnular(1);
-    const pedidoLineas = servidor.expectOne('/api/facturas-compra/6/destino');
+    const tardia = servidor.expectOne('/api/articulos/100');
+    servidor.expectOne('/api/articulos/200').flush(ficha(200, 1, 2));
+
+    // Otra factura A-5, de otro proveedor, con el mismo artículo.
+    abrir(1, { id: 6, respuesta: { ...lineas, id: 6, lineas: [lineas.lineas[0]] } });
+    confirmar();
     servidor.expectOne('/api/facturas-compra/6/anulacion').flush(null);
-    servidor.expectOne(r => r.url === '/api/facturas-compra').flush({ items: [], total: 0, pagina: 1, tamanoPagina: 20 });
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(ok);
+    const actual = servidor.match('/api/articulos/100').find(r => !r.cancelled)!;
+    if (!tardia.cancelled) tardia.flush(ficha(100, 999, 999));
     fixture.detectChanges();
-    expect(reversion()).withContext('no muestra las líneas de la A-5').toBeNull();
-    pedidoLineas.flush({ ...lineas, id: 6, numero: 'A-6' });
+    expect(precios()).withContext('la respuesta de la anulación anterior no entra').toEqual(['LC-000100 Arandela Consultando…']);
+    actual.flush(ficha(100, 80, 120));
     fixture.detectChanges();
-    expect(reversion()).withContext('una respuesta tardía no la muestra después').toBeNull();
+    expect(precios()).toEqual(['LC-000100 Arandela $ 80,00 $ 120,00']);
   });
 
   it('una búsqueda nueva saca la reversión', () => {
     iniciar('ADMINISTRADOR');
-    abrirYAnular(0);
-    servidor.expectOne('/api/facturas-compra/5/destino').flush(lineas);
+    abrir(0, { id: 5, respuesta: lineas });
+    confirmar();
     servidor.expectOne('/api/facturas-compra/5/anulacion').flush(null);
-    servidor.expectOne(r => r.url === '/api/facturas-compra').flush({ items: [], total: 0, pagina: 1, tamanoPagina: 20 });
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(ok);
     servidor.expectOne('/api/articulos/100').flush(ficha(100, 80, 120));
     servidor.expectOne('/api/articulos/200').flush(ficha(200, 1, 2));
     fixture.detectChanges();
@@ -152,6 +184,6 @@ describe('ComprasRegistradas · HU-UI-10 CA-005 reversión', () => {
     fixture.componentInstance.buscar();
     fixture.detectChanges();
     expect(reversion()).toBeNull();
-    servidor.expectOne(r => r.url === '/api/facturas-compra').flush({ items: [], total: 0, pagina: 1, tamanoPagina: 20 });
+    servidor.expectOne(r => r.url === '/api/facturas-compra').flush(ok);
   });
 });
