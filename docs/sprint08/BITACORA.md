@@ -214,3 +214,13 @@
 
 **Estado:** en curso
 - Paso 3 (rojo): `transferencias.spec.ts` (16) contra el esqueleto (plantilla completa, métodos vacíos; `faltante` devuelve null y `sePuedeTransferir` false; tipo `TransferenciaNueva` en `api.ts`) y los tres specs del menú con «Transferencia de stock». `Executed 59 of 59 (19 FAILED)`: los 16 nuevos por un pedido HTTP que no llega, los 3 del menú por aserción (`Expected $.length = 11 to equal 12`).
+
+## 13/12/2026 · 048b · test que fallaba según el orden de la suite (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> hace asi un pr por cada hu no frenes
+
+**Plan:** 1. Arreglar el spec. 2. Correr la suite varias veces. 3. Push al #253.
+
+**Estado:** terminada
+- Al correr la suite de la 047, 1 de cada 4 corridas daba 5 FAILED en `compras-registradas.spec.ts` (los de anulación: «diálogo de anulación: Expected null not to be null»). Causa: ese spec no fijaba la sesión y tomaba la que otro spec dejó en `sessionStorage` (`SesionActual` la lee al crearse). Con un ADMINISTRADOR, desde la 048b el diálogo espera las líneas de `/destino`. Solo test: `d8cd64b` fija la sesión (ADMINISTRADOR, D-S7-04) y el helper entrega las líneas. Suite de frontend sobre `d8cd64b`, 4 corridas seguidas: `Executed 584 of 584 SUCCESS` las cuatro.
