@@ -190,6 +190,7 @@ describe('Transferencias · HU-UI-09', () => {
     transferir().click();
     servidor.expectOne('/api/stock/transferencias')
       .flush({ detail: 'En San Vicente hay 0 de LC-10: faltan 1.' }, { status: 400, statusText: 'Bad Request' });
+    servidor.expectOne('/api/articulos/10').flush(ficha(10, 5, 5));
     fixture.detectChanges();
     expect(raiz().querySelector('[role="alert"]')?.textContent).toContain('faltan 1.');
     expect(transferir().disabled).toBeFalse();

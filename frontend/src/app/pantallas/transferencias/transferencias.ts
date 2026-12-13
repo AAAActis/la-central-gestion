@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { ApiLaCentral, ArticuloResultado, FichaArticulo, mensajeDeError } from '../../nucleo/api';
 import { SesionActual } from '../../nucleo/sesion';
 import { exactoArticulo } from '../../compartido/codigo-exacto';
@@ -49,12 +50,15 @@ interface LineaTransferencia {
                       <td [class.error]="(l.existencias?.[u.id] ?? 0) < 0" [attr.data-existencia]="u.id">{{ l.existencias ? (l.existencias[u.id] ?? 0 | number: '1.0-3') : '…' }}</td>
                     }
                     <td [class.error]="(l.total ?? 0) < 0" data-total>{{ l.total === null ? '…' : (l.total | number: '1.0-3') }}</td>
-                    <td><input type="number" min="0" step="0.001" [name]="'cantidad' + i" [(ngModel)]="l.cantidad"
+                    <td><input type="number" min="0" step="0.001" [name]="'cantidad' + i" [(ngModel)]="l.cantidad" [disabled]="registrando()"
                       [attr.aria-label]="'Cantidad de ' + l.articulo.codigoInterno" /></td>
-                    <td><button type="button" class="secundario chico" (click)="sacar(i)">Sacar</button></td>
+                    <td><button type="button" class="secundario chico" [disabled]="registrando()" (click)="sacar(i)">Sacar</button></td>
                   </tr>
                   @if (l.errorFicha) {
                     <tr><td [attr.colspan]="ubicaciones().length + 4"><p class="error" role="alert">{{ l.errorFicha }}</p></td></tr>
+                  } @else if (cantidadInvalida(l)) {
+                    <tr><td [attr.colspan]="ubicaciones().length + 4"><p class="aviso alerta" data-cantidad-invalida>
+                      La cantidad va con hasta 3 decimales y menos de 1.000.000.000.</p></td></tr>
                   } @else if (faltante(l); as falta) {
                     <tr><td [attr.colspan]="ubicaciones().length + 4"><p class="aviso alerta" data-faltante>
                       En {{ nombre(origen) }} hay {{ existenciaEnOrigen(l) | number: '1.0-3' }}: faltan {{ falta | number: '1.0-3' }}.</p></td></tr>
@@ -65,9 +69,9 @@ interface LineaTransferencia {
           </div>
         }
         <div class="fila agregar">
-          <input name="textoArticulo" [(ngModel)]="textoArticulo" placeholder="Código o nombre del artículo"
+          <input name="textoArticulo" [(ngModel)]="textoArticulo" [disabled]="registrando()" placeholder="Código o nombre del artículo"
             aria-label="Código o nombre del artículo" (keydown.enter)="$event.preventDefault(); enterArticulo()" />
-          <button type="button" class="secundario" (click)="buscarArticulo()">Buscar artículo</button>
+          <button type="button" class="secundario" [disabled]="registrando()" (click)="buscarArticulo()">Buscar artículo</button>
         </div>
         @if (errorArticulo()) { <p class="error">{{ errorArticulo() }}</p> }
         @for (a of articulos(); track a.id) {
@@ -80,16 +84,16 @@ interface LineaTransferencia {
           <h2>Origen y destino</h2>
           <div class="campos">
             <label>Origen
-              <select name="origen" [(ngModel)]="origen">
+              <select name="origen" [(ngModel)]="origen" [disabled]="registrando()">
                 @for (u of ubicaciones(); track u.id) { <option [ngValue]="u.id">{{ u.nombre }}</option> }
               </select>
             </label>
             <label>Destino
-              <select name="destino" [(ngModel)]="destino">
+              <select name="destino" [(ngModel)]="destino" [disabled]="registrando()">
                 @for (u of ubicaciones(); track u.id) { <option [ngValue]="u.id">{{ u.nombre }}</option> }
               </select>
             </label>
-            <label>Observaciones <input name="observaciones" [(ngModel)]="observaciones" maxlength="200" /></label>
+            <label>Observaciones <input name="observaciones" [(ngModel)]="observaciones" [disabled]="registrando()" maxlength="200" /></label>
           </div>
           @if (origen === destino) { <p class="error" role="alert" data-mismo>El origen y el destino tienen que ser distintos.</p> }
         </section>
@@ -116,12 +120,15 @@ export class Transferencias {
   readonly errorRegistro = signal<string | null>(null);
   readonly registrando = signal(false);
   readonly registrada = signal<number | null>(null);
+  private pedidoBusqueda?: Subscription;
 
   buscarArticulo(alTerminar?: (a: ArticuloResultado[]) => boolean) {
     this.errorArticulo.set(null);
     const texto = this.textoArticulo.trim();
     if (texto === '') return;
-    this.api.buscar(texto, false, 1, 10, !!alTerminar).subscribe({
+    // Una búsqueda vieja que responde tarde no trae de vuelta su lista ni elige por un texto que ya no está.
+    this.pedidoBusqueda?.unsubscribe();
+    this.pedidoBusqueda = this.api.buscar(texto, false, 1, 10, !!alTerminar).subscribe({
       next: p => {
         if (alTerminar?.(p.articulos)) return;
         this.articulos.set(p.articulos);
@@ -142,6 +149,7 @@ export class Transferencias {
   }
 
   elegirArticulo(articulo: ArticuloResultado) {
+    this.pedidoBusqueda?.unsubscribe();
     this.articulos.set([]);
     // La API no acepta el mismo artículo dos veces: se corrige su línea.
     if (this.lineas.some(l => l.articulo.id === articulo.id)) {
@@ -152,13 +160,22 @@ export class Transferencias {
     this.textoArticulo = '';
     const linea: LineaTransferencia = { articulo, cantidad: null, existencias: null, total: null };
     this.lineas.push(linea);
-    this.api.ficha(articulo.id).subscribe({
+    this.leerStock(linea);
+  }
+
+  /** La ficha de la línea. Si la línea ya se sacó cuando llega, no toca nada (ni las ubicaciones). */
+  private leerStock(linea: LineaTransferencia) {
+    this.api.ficha(linea.articulo.id).subscribe({
       next: f => {
+        if (!this.lineas.includes(linea)) return;
         if (this.ubicaciones().length === 0) this.fijarUbicaciones(f);
         linea.existencias = Object.fromEntries(f.existencias.map(e => [e.sucursalId, e.cantidad]));
         linea.total = f.totalExistencias;
+        linea.errorFicha = undefined;
       },
-      error: e => linea.errorFicha = `No se pudo leer el stock de ${articulo.codigoInterno}: ${mensajeDeError(e)}`,
+      error: e => {
+        if (this.lineas.includes(linea)) linea.errorFicha = `No se pudo leer el stock de ${linea.articulo.codigoInterno}: ${mensajeDeError(e)}`;
+      },
     });
   }
 
@@ -183,16 +200,21 @@ export class Transferencias {
     return l.existencias?.[this.origen!] ?? 0;
   }
 
-  /** CA-004: cuánto falta en el origen para esa cantidad; null si alcanza o todavía no se sabe. */
+  /** CA-004: cuánto falta en el origen para esa cantidad, con la cuenta de la API (cantidad − existencia); null si alcanza. */
   faltante(l: LineaTransferencia): number | null {
     if (!l.existencias || !l.cantidad || l.cantidad <= 0) return null;
-    const falta = l.cantidad - Math.max(this.existenciaEnOrigen(l), 0);
+    const falta = l.cantidad - this.existenciaEnOrigen(l);
     return falta > 0 ? Math.round(falta * 1000) / 1000 : null;
+  }
+
+  /** NUMERIC(12,3) en la base: hasta 3 decimales y menos de mil millones, como valida la API. */
+  cantidadInvalida(l: LineaTransferencia) {
+    return !!l.cantidad && (l.cantidad !== Math.round(l.cantidad * 1000) / 1000 || l.cantidad >= 1_000_000_000);
   }
 
   sePuedeTransferir() {
     return this.lineas.length > 0 && this.origen !== null && this.destino !== null && this.origen !== this.destino
-      && this.lineas.every(l => l.existencias !== null && !!l.cantidad && l.cantidad > 0 && this.faltante(l) === null);
+      && this.lineas.every(l => l.existencias !== null && !!l.cantidad && l.cantidad > 0 && !this.cantidadInvalida(l) && this.faltante(l) === null);
   }
 
   transferir() {
@@ -205,7 +227,12 @@ export class Transferencias {
       observaciones: this.observaciones.trim() || null,
     }).subscribe({
       next: r => { this.registrando.set(false); this.registrada.set(r.id); },
-      error: e => { this.registrando.set(false); this.errorRegistro.set(mensajeDeError(e)); },
+      error: e => {
+        this.registrando.set(false);
+        this.errorRegistro.set(mensajeDeError(e));
+        // El stock pudo cambiar desde que se agregó cada línea (por ejemplo, una venta): se vuelve a leer.
+        this.lineas.forEach(l => this.leerStock(l));
+      },
     });
   }
 
