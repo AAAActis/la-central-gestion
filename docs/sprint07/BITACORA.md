@@ -2342,3 +2342,21 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 - Paso 7: suite completa sobre `24f21a8b`: backend `Passed!  - Failed: 0, Passed: 1196, Skipped: 0, Total: 1196`; frontend 510/510 sobre `7954a896` (después no cambió `frontend/`). `/code-review` medium: 2 importantes y 4 menores, todos arreglados. PR contra develop.
 - Queda abierto: Santi aplica el 18 en `lacentral_test`, `lacentral_demo` y `lacentral` ANTES del merge; después, `$20` en los workflows de n8n. Pregunta: de qué campo sale la URL del artículo en cada scrape.
 - 11/12 22:40 · Merge de `origin/develop` (trae el CI del #242); conflicto solo en esta bitácora, se conservan los dos lados.
+
+## 12/12/2026 21:50 (Córdoba) · Cierre técnico del Sprint 7: queda solo el recorrido de Javi con Sergio
+
+**Instrucción recibida (verbatim):**
+> las pruebas se las dejamos a javi con el padre arranca con el 8 y decime que necesitas para que dejemos cerado el 7 que solo falten las pruebasd
+
+> el de autocor, ahora pongo publish en todos menos en los subflojs para que se ejecuten todos los dias solos? o que? podemos cerrar ya el 7?
+
+**Plan:**
+1. Dejar los cuatro scrapes de n8n en SUCCESS sobre `lacentral_demo` (fuera del repo).
+2. ESTADO: cierre técnico, lo que falta (#244 y el recorrido DoD 10) y la lista de qué recorrer con Sergio.
+3. PR de docs contra `develop`.
+
+**Estado:** terminada
+- Paso 1: SUCCESS en `lacentral_demo` (salida de «¿Bajó todo?» que pasó Santi): Expoyer corrida 21 (103.919), Fazio 28 (38.065), ETMAN 29 (32.650, 139 vencidos), Autocor 32 (55 páginas, 54.850 recibidos, 54.850 guardados, 5 vencidos). Autocor fallaba por un producto de la página 29 que rompía el upsert b); el subflujo ahora deja vacío lo que no entra en la columna y nombra el producto si b) falla. Workflows en la carpeta del proyecto, fuera del repo (traen credenciales de los portales).
+- Paso 2: ESTADO, «PRÓXIMA SESIÓN», bloque «12/12 · CIERRE TÉCNICO DEL SPRINT 7» con los 8 pasos del recorrido DoD 10 y los issues que cierra el PR a `main`.
+- Paso 3: PR de docs contra `develop` (`docs/sprint07-cierre`). Solo documentación: sin suite ni verificadores.
+- Queda abierto: approve del #244; recorrido de Javi con Sergio en `lacentral_demo` y lo que diga Sergio en el ESTADO; después, PR `develop` → `main` «Sprint 7 · cierre».
