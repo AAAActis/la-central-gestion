@@ -186,9 +186,71 @@ public class FacturaVentaRepositorio : IFacturaVentaRepositorio
             factura.FechaAnulacion, lineas);
     }
 
-    public Task<FacturaVentaParaModificar?> ObtenerParaModificarAsync(int id, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    public async Task<FacturaVentaParaModificar?> ObtenerParaModificarAsync(int id, CancellationToken ct = default)
+    {
+        // FOR UPDATE: la fila queda tomada hasta el fin de la transacción de la unidad de trabajo.
+        var filas = await _context.Database.SqlQuery<FilaParaModificar>($"""
+            SELECT numero AS "Numero", estado = {EstadoActiva} AS "Activa", cliente_id AS "ClienteId", sucursal_id AS "SucursalId"
+            FROM factura_venta WHERE id = {id}
+            FOR UPDATE
+            """).ToListAsync(ct);
+        return filas.Count == 0 ? null : new FacturaVentaParaModificar(filas[0].Numero, filas[0].Activa, filas[0].ClienteId, filas[0].SucursalId);
+    }
 
-    public Task<Result> ModificarConEfectosAsync(ModificacionFacturaVenta modificacion, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    private sealed class FilaParaModificar
+    {
+        public string Numero { get; set; } = "";
+        public bool Activa { get; set; }
+        public int ClienteId { get; set; }
+        public short SucursalId { get; set; }
+    }
+
+    /// <summary>
+    /// Varias sentencias, atómicas solo porque el caso de uso las ejecuta dentro de IUnidadDeTrabajo, con la
+    /// factura ya bloqueada por <see cref="ObtenerParaModificarAsync"/>.
+    /// </summary>
+    public async Task<Result> ModificarConEfectosAsync(ModificacionFacturaVenta modificacion, CancellationToken ct = default)
+    {
+        await _context.FacturaVenta
+            .Where(f => f.Id == modificacion.FacturaId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(f => f.SucursalId, modificacion.SalidaNueva)
+                .SetProperty(f => f.OrdenCompra, modificacion.OrdenCompra)
+                .SetProperty(f => f.Movil, modificacion.Movil), ct);
+        if (modificacion.SalidaNueva == modificacion.SalidaAnterior)
+            return Result.Success();
+
+        var lineas = await _context.FacturaVentaDetalle.AsNoTracking()
+            .Where(d => d.FacturaVentaId == modificacion.FacturaId)
+            .OrderBy(d => d.ArticuloId)
+            .Select(d => new { d.ArticuloId, d.Cantidad })
+            .ToListAsync(ct);
+        foreach (var linea in lineas)
+        {
+            // P8-02: vuelve a la salida anterior (+) y sale de la nueva (−; puede quedar negativa, HU-STK-03).
+            // Dentro de cada artículo, la sucursal de Id menor primero, como la transferencia: dos operaciones
+            // opuestas toman las filas en el mismo orden y no se trancan (40P01).
+            var movimientos = new[]
+            {
+                (Sucursal: modificacion.SalidaAnterior, Cantidad: linea.Cantidad),
+                (Sucursal: modificacion.SalidaNueva, Cantidad: -linea.Cantidad)
+            }.OrderBy(m => m.Sucursal);
+            foreach (var (sucursal, cantidad) in movimientos)
+            {
+                // Upsert con tope de la columna NUMERIC(12,3) en los dos sentidos: si no entra, 0 filas.
+                var filas = await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                    INSERT INTO stock (articulo_id, sucursal_id, cantidad)
+                    VALUES ({linea.ArticuloId}, {sucursal}, {cantidad})
+                    ON CONFLICT (articulo_id, sucursal_id)
+                    DO UPDATE SET cantidad = stock.cantidad + EXCLUDED.cantidad
+                    WHERE stock.cantidad + EXCLUDED.cantidad < {LimiteStock}
+                      AND stock.cantidad + EXCLUDED.cantidad > {-LimiteStock}
+                    """, ct);
+                if (filas == 0)
+                    return Result.Failure(TipoError.Invalido,
+                        $"El stock del artículo {linea.ArticuloId} en la sucursal {sucursal} no entra en lo que se puede registrar.");
+            }
+        }
+        return Result.Success();
+    }
 }

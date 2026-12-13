@@ -138,8 +138,9 @@ public class ModificarFacturaVentaPostgreSqlTests
         // San Vicente no tenía fila del Mayor: se crea en negativo (HU-STK-03), la modificación no se bloquea.
         Assert.Equal((4m, -2.5m), (stock[(e.Menor, e.SanVicente)], stock[(e.Mayor, e.SanVicente)]));
         // El detalle no cambia.
-        Assert.Equal(new[] { (e.Menor, 3m), (e.Mayor, 2.5m) }, await relectura.FacturaVentaDetalle.AsNoTracking()
-            .Where(d => d.FacturaVentaId == e.Factura).OrderBy(d => d.ArticuloId).Select(d => ValueTuple.Create(d.ArticuloId, d.Cantidad)).ToArrayAsync());
+        var detalle = await relectura.FacturaVentaDetalle.AsNoTracking()
+            .Where(d => d.FacturaVentaId == e.Factura).OrderBy(d => d.ArticuloId).ToListAsync();
+        Assert.Equal(new[] { (e.Menor, 3m), (e.Mayor, 2.5m) }, detalle.Select(d => (d.ArticuloId, d.Cantidad)));
     }
 
     [PostgreSqlFact]
