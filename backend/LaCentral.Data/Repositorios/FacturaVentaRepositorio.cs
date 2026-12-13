@@ -185,4 +185,10 @@ public class FacturaVentaRepositorio : IFacturaVentaRepositorio
             factura.ConComprobanteFiscal, lineas.Sum(l => l.Subtotal), factura.Anulada, factura.MotivoAnulacion,
             factura.FechaAnulacion, lineas);
     }
+
+    public Task<FacturaVentaParaModificar?> ObtenerParaModificarAsync(int id, CancellationToken ct = default)
+        => throw new NotImplementedException();
+
+    public Task<Result> ModificarConEfectosAsync(ModificacionFacturaVenta modificacion, CancellationToken ct = default)
+        => throw new NotImplementedException();
 }

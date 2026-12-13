@@ -17,7 +17,7 @@ using Xunit.Abstractions;
 namespace LaCentral.Tests.Integracion;
 
 /// <summary>
-/// POST /api/facturas-venta (HU-FVE-01) POST /api/facturas-venta/{id}/anulacion (HU-FVE-04) y las consultas GET (HU-FVE-02) de punta a punta: JWT real, controlador, caso de uso,
+/// POST /api/facturas-venta (HU-FVE-01) POST /api/facturas-venta/{id}/anulacion (HU-FVE-04) las consultas GET (HU-FVE-02) y PUT /api/facturas-venta/{id} (HU-FVE-03) de punta a punta: JWT real, controlador, caso de uso,
 /// repositorio y PostgreSQL en un esquema aislado. El usuario sale del token.
 /// </summary>
 [Trait("Proveedor", "PostgreSQL")]
@@ -344,5 +344,78 @@ public class FacturasVentaApiPostgreSqlTests : IClassFixture<WebApplicationFacto
 
         Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/facturas-venta")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/facturas-venta/1")).StatusCode);
+    }
+
+    // ---- HU-FVE-03 (023): modificación acotada ----
+
+    private static async Task<short> OtraSalidaAsync(PostgreSqlPruebas fixture, Sembrado s)
+    {
+        await using var contexto = fixture.CrearContexto();
+        return await contexto.Sucursal.Where(x => !x.EsReclamos && x.Id != s.SucursalId).OrderBy(x => x.Id).Select(x => x.Id).FirstAsync();
+    }
+
+    [PostgreSqlFact]
+    public async Task Put_Operador_204_CambiaSalidaYReferencias_YMueveElStock()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        var otra = await OtraSalidaAsync(fixture, s);
+        using var cliente = Cliente(fixture, "OPERADOR", s.UsuarioId);
+        var id = await VenderAsync(cliente, s);
+
+        var respuesta = await cliente.PutAsJsonAsync($"/api/facturas-venta/{id}",
+            new { sucursalId = otra, ordenCompra = "OC-7", movil = "M-7", clienteId = s.ClienteId });
+
+        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+        await using var relectura = fixture.CrearContexto();
+        var factura = await relectura.FacturaVenta.AsNoTracking().SingleAsync(f => f.Id == id);
+        Assert.Equal((otra, "OC-7", "M-7"), (factura.SucursalId, factura.OrdenCompra, factura.Movil));
+        var stock = await relectura.Stock.AsNoTracking().Where(x => x.ArticuloId == s.ArticuloId)
+            .ToDictionaryAsync(x => x.SucursalId, x => x.Cantidad);
+        Assert.Equal((10m, -4m), (stock[s.SucursalId], stock[otra]));
+    }
+
+    [PostgreSqlFact]
+    public async Task Put_ConLineas_400QueDiceQueSeAnula_YNoCambiaNada()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var cliente = Cliente(fixture, "OPERADOR", s.UsuarioId);
+        var id = await VenderAsync(cliente, s);
+
+        var respuesta = await cliente.PutAsJsonAsync($"/api/facturas-venta/{id}", new
+        {
+            sucursalId = s.SucursalId,
+            lineas = new[] { new { articuloId = s.ArticuloId, cantidad = 1m, precioUnitario = 1m } }
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        var problema = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains("anul", problema.GetProperty("detail").GetString());
+        Assert.Equal(("ACTIVA", 6m), await EstadoYStockAsync(fixture, s, id));
+    }
+
+    [PostgreSqlFact]
+    public async Task Put_Anulada_409_YInexistente_404()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var cliente = Cliente(fixture, "ADMINISTRADOR", s.UsuarioId);
+        var id = await VenderAsync(cliente, s);
+        await cliente.PostAsJsonAsync($"/api/facturas-venta/{id}/anulacion", new { motivo = "No retiró" });
+
+        var anulada = await cliente.PutAsJsonAsync($"/api/facturas-venta/{id}", new { sucursalId = s.SucursalId });
+        var inexistente = await cliente.PutAsJsonAsync("/api/facturas-venta/999999", new { sucursalId = s.SucursalId });
+
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.NotFound), (anulada.StatusCode, inexistente.StatusCode));
+    }
+
+    [PostgreSqlFact]
+    public async Task Put_SinSesion_401()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        using var cliente = Cliente(fixture, rol: null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.PutAsJsonAsync("/api/facturas-venta/1", new { sucursalId = 1 })).StatusCode);
     }
 }

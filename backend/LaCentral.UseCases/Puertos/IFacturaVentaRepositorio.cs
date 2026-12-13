@@ -46,4 +46,17 @@ public interface IFacturaVentaRepositorio
 
     /// <summary>HU-FVE-02 (022): la factura con sus líneas en orden de artículo, o null si no existe.</summary>
     Task<FacturaVentaDetalleDto?> ObtenerDetalleAsync(int id, CancellationToken ct = default);
+
+    /// <summary>
+    /// HU-FVE-03 (023): la factura con la fila BLOQUEADA hasta el fin de la transacción (SELECT … FOR UPDATE),
+    /// o null si no existe. Se llama dentro de IUnidadDeTrabajo.
+    /// </summary>
+    Task<FacturaVentaParaModificar?> ObtenerParaModificarAsync(int id, CancellationToken ct = default);
+
+    /// <summary>
+    /// HU-FVE-03 (023): escribe salida, OC y móvil y, si la salida cambió, devuelve cada línea a la anterior y la
+    /// descuenta de la nueva (P8-02; puede quedar negativa). Se llama dentro de IUnidadDeTrabajo, con la factura
+    /// ya bloqueada. Invalido si el stock no entra en su columna: la unidad descarta todo.
+    /// </summary>
+    Task<Result> ModificarConEfectosAsync(ModificacionFacturaVenta modificacion, CancellationToken ct = default);
 }

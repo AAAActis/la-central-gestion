@@ -15,14 +15,32 @@ public class FacturasVentaController : ControllerBase
     private readonly RegistrarFacturaVentaUseCase _registrar;
     private readonly AnularFacturaVentaUseCase _anular;
     private readonly ConsultarFacturasVentaUseCase _consultar;
+    private readonly ModificarFacturaVentaUseCase _modificar;
 
     public FacturasVentaController(
-        RegistrarFacturaVentaUseCase registrar, AnularFacturaVentaUseCase anular, ConsultarFacturasVentaUseCase consultar)
+        RegistrarFacturaVentaUseCase registrar, AnularFacturaVentaUseCase anular, ConsultarFacturasVentaUseCase consultar,
+        ModificarFacturaVentaUseCase modificar)
     {
         _registrar = registrar;
         _anular = anular;
         _consultar = consultar;
+        _modificar = modificar;
     }
+
+    /// <summary>
+    /// HU-FVE-03 (023). Corrige la sucursal de salida (y mueve el stock, P8-02), la orden de compra y el móvil.
+    /// 204; 400 si los datos no sirven o si se intenta cambiar el cliente o el detalle; 404 si no existe; 409 si
+    /// está anulada.
+    /// </summary>
+    [HttpPut("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Modificar(int id, [FromBody] ModificarFacturaVentaRequest request, CancellationToken ct)
+        => this.AResultadoHttp(await _modificar.EjecutarAsync(id, request, ct));
 
     /// <summary>
     /// HU-FVE-02 (022). Filtros opcionales y combinables: cliente, número exacto y rango de fechas (inclusive).
