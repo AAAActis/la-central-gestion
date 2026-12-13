@@ -36,6 +36,16 @@ public partial class Articulo
     /// </summary>
     public decimal? AlicuotaIva { get; set; }
 
+    /// <summary>
+    /// Código original del repuesto (C4, D-S8-01, 12/12/2026). Normalizado: sin espacios en los extremos y en mayúsculas. NULL = no cargado. Sin unicidad: la marca distingue dos artículos con el mismo original.
+    /// </summary>
+    public string? CodigoOriginal { get; set; }
+
+    /// <summary>
+    /// Marca del repuesto (C4, D-S8-01, 12/12/2026), como se escribió, sin espacios en los extremos. NULL = no cargada.
+    /// </summary>
+    public string? Marca { get; set; }
+
     public virtual ICollection<ArticuloCodigoAlternativo> ArticuloCodigoAlternativo { get; set; } = new List<ArticuloCodigoAlternativo>();
 
     public virtual ArticuloHistorialBaja? ArticuloHistorialBaja { get; set; }

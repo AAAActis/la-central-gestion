@@ -229,3 +229,17 @@
 
 **Estado:** terminada
 - Al correr la suite de la 047, 1 de cada 4 corridas daba 5 FAILED en `compras-registradas.spec.ts` (los de anulación: «diálogo de anulación: Expected null not to be null»). Causa: ese spec no fijaba la sesión y tomaba la que otro spec dejó en `sessionStorage` (`SesionActual` la lee al crearse). Con un ADMINISTRADOR, desde la 048b el diálogo espera las líneas de `/destino`. Solo test: `d8cd64b` fija la sesión (ADMINISTRADOR, D-S7-04) y el helper entrega las líneas. Suite de frontend sobre `d8cd64b`, 4 corridas seguidas: `Executed 584 of 584 SUCCESS` las cuatro.
+
+## 13/12/2026 · 19 + 046 · código original y marca del artículo (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> hace asi un pr por cada hu no frenes
+
+**Plan:**
+1. Dos PR con sentido propio (CLAUDE.md, «PR chicos»): **046a** esquema y API (script 19, re-scaffold, ficha, alta, modificación y búsqueda), apilado sobre el #254; **046b** la pantalla de Artículos.
+2. Script 19 (C4, D-S8-01 opción A): `articulo.codigo_original` y `articulo.marca`, VARCHAR(60) NULL, con CHECK de texto no vacío. Supuestos para el equipo: largo 60 (el de los códigos de proveedor), sin unicidad (la marca distingue dos artículos con el mismo original), el original se guarda normalizado (`NormalizacionArticulo.Codigo`, Sergio: «original = clave normalizada») y la marca como se escribió.
+3. API: la ficha devuelve los dos; alta y modificación los aceptan (ADMINISTRADOR y OPERADOR; en la modificación null = no cambia, "" = se borra, como la 023); la búsqueda encuentra por el original exacto (prioridad de código de proveedor) y por las palabras de la marca junto con las del nombre.
+4. Tests rojos (Moq y PostgreSQL real), producción, suite completa, `/code-review`, verificador-tdd y auditor-persistencia (con Sonnet), ESTADO y PR.
+
+**Estado:** en curso
+- Paso 2: script 19 aplicado dos veces a `la_central_test` (public) en el contenedor: la primera agrega columnas y CHECK, la segunda solo verifica (`19: TODO OK.`, idempotente). Re-scaffold con `dotnet ef dbcontext scaffold … --schema public`: además de `Articulo`, el scaffold reescribía otros modelos solo por fines de línea y por un `<summary>` que faltaba en `FacturaCompraDetalle`; se dejaron como estaban, y en `Articulo.cs` y `LaCentralDbContext.cs` entraron solo las líneas nuevas, con los fines de línea de cada archivo. `dotnet build --no-incremental`: 0 errores (los warnings NU1903 de paquetes ya estaban).
