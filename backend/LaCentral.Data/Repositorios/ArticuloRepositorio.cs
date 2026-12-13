@@ -64,6 +64,8 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
             CodigoInterno = "TMP-" + Guid.NewGuid().ToString("N"),
             Nombre = articulo.Nombre,
             PrecioCosto = articulo.CostoVigente,
+            CodigoOriginal = articulo.CodigoOriginal,
+            Marca = articulo.Marca,
             Activo = articulo.Activo,
             MotivoBaja = articulo.MotivoBaja,
             FechaBaja = articulo.FechaBaja,
@@ -111,9 +113,19 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
         return filas == 1;
     }
 
-    public Task ActualizarOriginalYMarcaAsync(int id, LaCentral.UseCases.Entidades.CambioTexto? codigoOriginal,
+    // C4 (D-S8-01). Como el código interno: la columna sin cambio no entra en el SET, así no se
+    // pisa lo que otra sesión escribió entre la lectura y la escritura.
+    public async Task ActualizarOriginalYMarcaAsync(int id, LaCentral.UseCases.Entidades.CambioTexto? codigoOriginal,
         LaCentral.UseCases.Entidades.CambioTexto? marca, CancellationToken ct = default)
-        => Task.CompletedTask; // esqueleto
+    {
+        var original = codigoOriginal?.Valor;
+        var nuevaMarca = marca?.Valor;
+        await _context.Articulo.Where(a => a.Id == id && a.Activo).ExecuteUpdateAsync(s =>
+        {
+            if (codigoOriginal is not null) s.SetProperty(a => a.CodigoOriginal, original);
+            if (marca is not null) s.SetProperty(a => a.Marca, nuevaMarca);
+        }, ct);
+    }
 
     // Un solo INSERT ... SELECT: la condición "activo" y el alta de la fila de stock (en cero,
     // si no existía) van en la misma sentencia. Con fila, solo cambia la ubicación.
@@ -181,17 +193,22 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
             var proveedor = articulos.Where(a => a.ArticuloCodigoAlternativo.Any(
                     c => c.FechaRetiro == null && c.Codigo.Trim(new[] { ' ' }).ToUpper() == alternativa))
                 .Select(a => new CoincidenciaArticulo { Id = a.Id, Prioridad = 1 });
+            // C4 (D-S8-01): el código original del fabricante, con la prioridad de un código de proveedor.
+            var original = articulos.Where(a => a.CodigoOriginal != null &&
+                    a.CodigoOriginal.Trim(new[] { ' ' }).ToUpper() == alternativa)
+                .Select(a => new CoincidenciaArticulo { Id = a.Id, Prioridad = 1 });
 
             var nombres = articulos;
             foreach (var palabra in NormalizacionArticulo.Palabras(alternativa))
             {
                 var termino = palabra;
-                nombres = nombres.Where(a => a.Nombre.ToUpper()
+                // C4: las palabras se buscan en el nombre y en la marca.
+                nombres = nombres.Where(a => (a.Nombre + " " + (a.Marca ?? "")).ToUpper()
                     .Replace("Á", "A").Replace("É", "E").Replace("Í", "I")
                     .Replace("Ó", "O").Replace("Ú", "U").Replace("Ü", "U").Contains(termino));
             }
 
-            var grupo = interno.Concat(proveedor).Concat(nombres.Select(
+            var grupo = interno.Concat(proveedor).Concat(original).Concat(nombres.Select(
                 a => new CoincidenciaArticulo { Id = a.Id, Prioridad = 2 }));
             coincidencias = coincidencias is null ? grupo : coincidencias.Concat(grupo);
         }
@@ -311,7 +328,9 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
                         p.CalculoManual, p.FechaCalculo, p.UsuarioId))
                     .OrderBy(p => p.Modalidad).ToArray(),
             MotivoBaja: articulo.MotivoBaja,
-            AlicuotaIva: articulo.AlicuotaIva ?? AlicuotasIva.General);
+            AlicuotaIva: articulo.AlicuotaIva ?? AlicuotasIva.General,
+            CodigoOriginal: articulo.CodigoOriginal,
+            Marca: articulo.Marca);
     }
 
     internal sealed class CoincidenciaArticulo

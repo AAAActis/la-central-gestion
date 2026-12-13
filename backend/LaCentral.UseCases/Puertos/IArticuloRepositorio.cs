@@ -33,7 +33,7 @@ public interface IArticuloRepositorio
 
     /// <summary>
     /// C4 (D-S8-01) · código original y marca. Un cambio null no toca la columna (como el código
-    /// interno); CambioTexto(null) la borra. Va en la misma transacción que ActualizarDatosAsync,
+    /// interno), y se llama con al menos uno; CambioTexto(null) la borra. Va en la misma transacción que ActualizarDatosAsync,
     /// que ya verificó y bloqueó la fila activa: no devuelve nada.
     /// </summary>
     Task ActualizarOriginalYMarcaAsync(int id, CambioTexto? codigoOriginal, CambioTexto? marca,
