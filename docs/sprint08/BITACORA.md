@@ -111,9 +111,12 @@
 3. Puerto, caso de uso, repositorio, endpoint.
 4. Suite completa, `/code-review`, verificadores, ESTADO y PR apilado sobre el #247.
 
-**Estado:** en curso
+**Estado:** terminada
 - Paso 1 (decisiones técnicas, D-S7-13): `POST /api/facturas-venta/{id}/anulacion` con `{ motivo }`, 204. Orden de guardas como la 028: sesión (401) → ADMINISTRADOR (403, P8-04) → motivo (400, CA-002) → existe (404) → activa (409, CA-004). Escritura en la unidad de trabajo: la cabecera pasa a ANULADA solo si sigue ACTIVA (dos anulaciones simultáneas no devuelven dos veces) y después se suma a la sucursal de salida la cantidad de cada línea, en orden de artículo (CA-001). Si la suma no entra en `stock.cantidad`, Invalido y no queda nada (CA-005). CA-003 lo resuelve el índice parcial (ya probado en la 021); acá se prueba el recorrido anular → registrar con el mismo número. CA-004 «modificarla» se cubre en la 023.
 - Paso 2: tests en rojo con el esqueleto. Filtrado `AnularFacturaVenta|FacturasVentaApi`: `Failed: 26, Passed: 5, Total: 31` (las 4 de la 021 siguen verdes; pasa `Anular_SinSesion_401`, caracterización: lo frena el `[Authorize]`). Los rojos son por `NotImplementedException` (los HTTP, por el 500 que deja).
 - Paso 3: `f2f06f3` caso de uso, repositorio y endpoint. Filtrado: 31/31. Suite completa sobre `f2f06f3`: `Passed!  - Failed:     0, Passed:  1347, Skipped:     0, Total:  1347`.
 - `/code-review` medium sobre `6cac4fd...f2f06f3`: 3 menores. Arreglados: (1) la guarda de pedido nulo no era alcanzable (el binding de `[ApiController]` da 400 antes): se borró con su test de `null!` y queda `Anular_SinCuerpo_400` que lo demuestra; (2) sin fila de stock en la salida la anulación quedaba trabada: ahora es upsert como el registro, rojo `3c36294` (por aserción) y arreglo `8af1124`; (3) faltaba la línea del paso 3 (ya estaba escrita, sin commitear).
 - Suite completa sobre `8af1124`: `Passed!  - Failed:     0, Passed:  1347, Skipped:     0, Total:  1347`.
+- verificador-tdd (`6cac4fd..89c266b`): **APTO**, 17 mutaciones muertas. El rojo de `c8fb482` es por el esqueleto; el único rojo por aserción es el de `3c36294`. auditor-persistencia (mismo rango): **APTO**.
+- Paso 4: ESTADO al día y PR apilado sobre el #247.
+- Abierto: CA-004 «modificarla» se cubre en la 023; la pantalla es la 048.
