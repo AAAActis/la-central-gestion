@@ -24,6 +24,28 @@ public class AnularFacturaVentaUseCase
         _reloj = reloj ?? TimeProvider.System;
     }
 
-    public Task<Result> EjecutarAsync(int facturaId, AnularFacturaVentaRequest request, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    public async Task<Result> EjecutarAsync(int facturaId, AnularFacturaVentaRequest request, CancellationToken ct = default)
+    {
+        var usuarioId = _contexto.UsuarioId;
+        if (usuarioId <= 0)
+            return Result.Failure(TipoError.NoAutorizado, "No se pudo determinar el usuario que ejecuta la operación.");
+        // P8-04 (provisoria D-S8-03): como la compra (D-S7-04), solo un ADMINISTRADOR anula.
+        if (!_contexto.EsAdministrador)
+            return Result.Failure(TipoError.Prohibido, "Solo un ADMINISTRADOR puede anular una factura de venta.");
+        // CA-002.
+        var motivo = request?.Motivo?.Trim();
+        if (string.IsNullOrEmpty(motivo))
+            return Result.Failure(TipoError.Invalido, "El motivo de la anulación es obligatorio.");
+
+        var factura = await _facturas.ObtenerParaAnularAsync(facturaId, ct);
+        if (factura is null)
+            return Result.Failure(TipoError.NoEncontrado, "La factura de venta indicada no existe.");
+        // CA-004. Ante dos anulaciones simultáneas decide el repositorio (solo marca si sigue ACTIVA).
+        if (!factura.Activa)
+            return Result.Failure(TipoError.Conflicto, $"La factura {factura.Numero} ya está anulada.");
+
+        var anulacion = new AnulacionFacturaVenta(facturaId, motivo, usuarioId, _reloj.GetUtcNow().UtcDateTime);
+        // CA-001 y CA-005: la marca y la devolución de stock, juntas o ninguna.
+        return await _unidadDeTrabajo.EjecutarAsync(token => _facturas.AnularConEfectosAsync(anulacion, token), ct);
+    }
 }
