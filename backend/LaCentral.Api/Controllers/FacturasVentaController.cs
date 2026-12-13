@@ -14,12 +14,36 @@ public class FacturasVentaController : ControllerBase
 {
     private readonly RegistrarFacturaVentaUseCase _registrar;
     private readonly AnularFacturaVentaUseCase _anular;
+    private readonly ConsultarFacturasVentaUseCase _consultar;
 
-    public FacturasVentaController(RegistrarFacturaVentaUseCase registrar, AnularFacturaVentaUseCase anular)
+    public FacturasVentaController(
+        RegistrarFacturaVentaUseCase registrar, AnularFacturaVentaUseCase anular, ConsultarFacturasVentaUseCase consultar)
     {
         _registrar = registrar;
         _anular = anular;
+        _consultar = consultar;
     }
+
+    /// <summary>
+    /// HU-FVE-02 (022). Filtros opcionales y combinables: cliente, número exacto y rango de fechas (inclusive).
+    /// Las anuladas vienen marcadas (CA-005). 200 con la página, vacía si no hay (CA-004).
+    /// </summary>
+    [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Consultar(
+        [FromQuery] int? clienteId, [FromQuery] string? numero, [FromQuery] DateOnly? desde, [FromQuery] DateOnly? hasta,
+        CancellationToken ct, [FromQuery] int pagina = 1, [FromQuery] int tamanoPagina = 20)
+        => this.AResultadoHttp(await _consultar.BuscarAsync(new FiltroFacturasVenta(clienteId, numero, desde, hasta), pagina, tamanoPagina, ct));
+
+    /// <summary>HU-FVE-02 (022): la factura con sus líneas y su anulación, si la tiene. 404 si no existe.</summary>
+    [HttpGet("{id}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Obtener(int id, CancellationToken ct)
+        => this.AResultadoHttp(await _consultar.ObtenerAsync(id, ct));
 
     /// <summary>
     /// HU-FVE-01. En una sola operación: la factura ACTIVA y el descuento de stock de la sucursal de

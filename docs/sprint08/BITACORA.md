@@ -120,3 +120,18 @@
 - verificador-tdd (`6cac4fd..89c266b`): **APTO**, 17 mutaciones muertas. El rojo de `c8fb482` es por el esqueleto; el único rojo por aserción es el de `3c36294`. auditor-persistencia (mismo rango): **APTO**.
 - Paso 4: ESTADO al día y PR apilado sobre el #247.
 - Abierto: CA-004 «modificarla» se cubre en la 023; la pantalla es la 048.
+
+## 13/12/2026 · 022 · consulta de facturas de venta (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> hace asi un pr por cada hu no frenes
+
+**Plan:**
+1. Spec corta: `GET /api/facturas-venta` (listado paginado, como la consulta de compra 026) y `GET /api/facturas-venta/{id}` (la factura con sus líneas: el `Location` de la 021 apunta ahí).
+2. Tests en rojo (Moq, PostgreSQL con los filtros reales, HTTP).
+3. DTOs, puerto, caso de uso, repositorio, endpoints.
+4. Suite completa, `/code-review`, verificadores, ESTADO y PR apilado sobre el #248.
+
+**Estado:** en curso
+- Paso 1 (decisiones técnicas, D-S7-13): filtros opcionales y combinables `clienteId`, `numero` (exacto, sin espacios en los bordes), `desde`/`hasta` (fecha de la factura, inclusive), `pagina`/`tamanoPagina` (1..100). Orden: fecha más reciente primero, después Id. Cada fila trae cliente, sucursal de salida, medio de cobro, total (suma de los subtotales redondeados a 2, como la 021) y `anulada` (CA-005). Sin resultados → 200 con la página vacía; el mensaje «sin resultados» lo muestra la pantalla (048), como en compras. El detalle trae además OC, móvil, comprobante fiscal, motivo y fecha de anulación, y las líneas con código y nombre del artículo. Roles: ADMINISTRADOR y OPERADOR.
+- Paso 2: tests en rojo con el esqueleto. Filtrado `ConsultarFacturasVenta|FacturasVentaApi`: `Failed: 33, Passed: 11, Total: 44` (29 por `NotImplementedException`, 4 HTTP por el 500 del esqueleto; pasan los 10 HTTP de la 021 y la 024 y `Consultas_SinSesion_401`, caracterización del `[Authorize]`).

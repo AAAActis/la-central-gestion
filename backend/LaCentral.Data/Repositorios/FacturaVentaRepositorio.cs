@@ -136,4 +136,11 @@ public class FacturaVentaRepositorio : IFacturaVentaRepositorio
         }
         return Result.Success();
     }
+
+    public Task<(IReadOnlyList<FacturaVentaResumen> Items, int Total)> BuscarAsync(
+        FiltroFacturasVenta filtro, int pagina, int tamanoPagina, CancellationToken ct = default)
+        => throw new NotImplementedException();
+
+    public Task<FacturaVentaDetalleDto?> ObtenerDetalleAsync(int id, CancellationToken ct = default)
+        => throw new NotImplementedException();
 }
