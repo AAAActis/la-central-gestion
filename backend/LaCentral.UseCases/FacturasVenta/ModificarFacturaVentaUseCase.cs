@@ -60,8 +60,10 @@ public class ModificarFacturaVentaUseCase
                 return Result.Failure(TipoError.Invalido,
                     "El cliente de una factura no se cambia: para corregirlo, anulá la factura y cargala de nuevo.");
 
-            return await _facturas.ModificarConEfectosAsync(
-                new ModificacionFacturaVenta(facturaId, factura.SucursalId, salida, ordenCompra, movil), token);
+            // Ausente (null) queda como está; vacío se borra: un pedido que solo trae la salida no borra nada.
+            return await _facturas.ModificarConEfectosAsync(new ModificacionFacturaVenta(facturaId, factura.SucursalId, salida,
+                request.OrdenCompra is null ? factura.OrdenCompra : ordenCompra,
+                request.Movil is null ? factura.Movil : movil), token);
         }, ct);
     }
 

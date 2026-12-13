@@ -190,11 +190,15 @@ public class FacturaVentaRepositorio : IFacturaVentaRepositorio
     {
         // FOR UPDATE: la fila queda tomada hasta el fin de la transacción de la unidad de trabajo.
         var filas = await _context.Database.SqlQuery<FilaParaModificar>($"""
-            SELECT numero AS "Numero", estado = {EstadoActiva} AS "Activa", cliente_id AS "ClienteId", sucursal_id AS "SucursalId"
+            SELECT numero AS "Numero", estado = {EstadoActiva} AS "Activa", cliente_id AS "ClienteId", sucursal_id AS "SucursalId",
+                   orden_compra AS "OrdenCompra", movil AS "Movil"
             FROM factura_venta WHERE id = {id}
             FOR UPDATE
             """).ToListAsync(ct);
-        return filas.Count == 0 ? null : new FacturaVentaParaModificar(filas[0].Numero, filas[0].Activa, filas[0].ClienteId, filas[0].SucursalId);
+        if (filas.Count == 0)
+            return null;
+        var f = filas[0];
+        return new FacturaVentaParaModificar(f.Numero, f.Activa, f.ClienteId, f.SucursalId, f.OrdenCompra, f.Movil);
     }
 
     private sealed class FilaParaModificar
@@ -203,6 +207,8 @@ public class FacturaVentaRepositorio : IFacturaVentaRepositorio
         public bool Activa { get; set; }
         public int ClienteId { get; set; }
         public short SucursalId { get; set; }
+        public string? OrdenCompra { get; set; }
+        public string? Movil { get; set; }
     }
 
     /// <summary>
