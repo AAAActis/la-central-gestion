@@ -33,7 +33,7 @@ public class AnularFacturaVentaUseCase
         if (!_contexto.EsAdministrador)
             return Result.Failure(TipoError.Prohibido, "Solo un ADMINISTRADOR puede anular una factura de venta.");
         // CA-002.
-        var motivo = request?.Motivo?.Trim();
+        var motivo = request.Motivo?.Trim();
         if (string.IsNullOrEmpty(motivo))
             return Result.Failure(TipoError.Invalido, "El motivo de la anulación es obligatorio.");
 

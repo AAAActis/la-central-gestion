@@ -119,13 +119,16 @@ public class FacturaVentaRepositorio : IFacturaVentaRepositorio
             .ToListAsync(ct);
         foreach (var linea in lineas)
         {
-            // CA-001: vuelve a la sucursal de salida, la misma de la que salió. La venta dejó la fila
-            // (la creó si no estaba); si falta, o si la suma no entra en stock.cantidad, 0 filas: Invalido
-            // y la unidad de trabajo descarta también la marca (CA-005).
+            // CA-001: vuelve a la sucursal de salida, la misma de la que salió. Upsert, como el registro: si
+            // la fila no está (una corrección de datos a mano), se crea con lo devuelto y la anulación no se
+            // traba. Si la suma no entra en stock.cantidad, 0 filas: Invalido y la unidad de trabajo descarta
+            // también la marca (CA-005).
             var filas = await _context.Database.ExecuteSqlInterpolatedAsync($"""
-                UPDATE stock SET cantidad = cantidad + {linea.Cantidad}
-                WHERE articulo_id = {linea.ArticuloId} AND sucursal_id = {salida}
-                  AND cantidad + {linea.Cantidad} < {LimiteStock}
+                INSERT INTO stock (articulo_id, sucursal_id, cantidad)
+                VALUES ({linea.ArticuloId}, {salida}, {linea.Cantidad})
+                ON CONFLICT (articulo_id, sucursal_id)
+                DO UPDATE SET cantidad = stock.cantidad + EXCLUDED.cantidad
+                WHERE stock.cantidad + EXCLUDED.cantidad < {LimiteStock}
                 """, ct);
             if (filas == 0)
                 return Result.Failure(TipoError.Invalido,
