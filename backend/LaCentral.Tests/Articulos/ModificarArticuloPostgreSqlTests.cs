@@ -398,6 +398,28 @@ public class ModificarArticuloPostgreSqlTests
         Assert.Equal(new[] { ("NGK-1", sur) }, Codigos(await LeerAsync(fixture, otro)));
     }
 
+    // C4 (D-S8-01, 046a): el original y la marca se escriben entre los datos y los códigos; si el
+    // código choca en el motor, vuelven a lo que eran.
+    [PostgreSqlFact]
+    public async Task Modificar_ElCodigoChocaEnElMotor_ElOriginalYLaMarcaNoCambian()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var sur = await CrearProveedorAsync(fixture, "PRV-S");
+        var otro = await CrearArticuloAsync(fixture, "Filtro de aire");
+        var id = await CrearArticuloAsync(fixture, "Bujía");
+        await using (var previo = fixture.CrearContexto())
+            await previo.Articulo.Where(a => a.Id == id).ExecuteUpdateAsync(s => s
+                .SetProperty(a => a.CodigoOriginal, "W712").SetProperty(a => a.Marca, "Mann"));
+
+        await using (var contexto = fixture.CrearContexto())
+            await Assert.ThrowsAsync<DbUpdateException>(() =>
+                Modificar(contexto, consulta: new ConsultaConCarreraDeCodigo(contexto, fixture, otro))
+                    .EjecutarAsync(id, Datos("Bujía", null, (sur, "NGK-1")) with { CodigoOriginal = "OC 90", Marca = "Mahle" }));
+
+        var articulo = await LeerAsync(fixture, id);
+        Assert.Equal(("W712", "Mann"), (articulo.CodigoOriginal, articulo.Marca));
+    }
+
     // ---- Retiro explícito ----
 
     // Borra el código de ESE proveedor en ESE artículo: el de otro proveedor y el del mismo
