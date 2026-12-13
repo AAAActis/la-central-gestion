@@ -161,6 +161,12 @@ describe('Articulos · código original y marca', () => {
     expect(campo('mMarca').value).toBe('x'.repeat(61));
   }));
 
+  it('la ayuda del buscador nombra el código original y la marca', fakeAsync(() => {
+    const ayuda = raiz().querySelector('app-listado')!.textContent;
+    expect(ayuda).toContain('código original');
+    expect(ayuda).toContain('marca');
+  }));
+
   it('la lista muestra el original y la marca de cada resultado, y una raya si faltan', fakeAsync(() => {
     const base = { activo: true, codigosProveedor: [] };
     const caja = raiz().querySelector<HTMLInputElement>('app-listado input')!;
