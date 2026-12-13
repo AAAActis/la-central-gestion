@@ -114,13 +114,15 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
     }
 
     // C4 (D-S8-01). Como el código interno: la columna sin cambio no entra en el SET, así no se
-    // pisa lo que otra sesión escribió entre la lectura y la escritura.
+    // pisa lo que otra sesión escribió entre la lectura y la escritura. Sin condición de "activo":
+    // corre después de ActualizarDatosAsync en la misma transacción, que ya la verificó y dejó la
+    // fila bloqueada (una baja concurrente espera al commit).
     public async Task ActualizarOriginalYMarcaAsync(int id, LaCentral.UseCases.Entidades.CambioTexto? codigoOriginal,
         LaCentral.UseCases.Entidades.CambioTexto? marca, CancellationToken ct = default)
     {
         var original = codigoOriginal?.Valor;
         var nuevaMarca = marca?.Valor;
-        await _context.Articulo.Where(a => a.Id == id && a.Activo).ExecuteUpdateAsync(s =>
+        await _context.Articulo.Where(a => a.Id == id).ExecuteUpdateAsync(s =>
         {
             if (codigoOriginal is not null) s.SetProperty(a => a.CodigoOriginal, original);
             if (marca is not null) s.SetProperty(a => a.Marca, nuevaMarca);
