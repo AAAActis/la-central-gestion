@@ -322,6 +322,9 @@ export class ComprasRegistradas {
 
   anular(v: ValoresFormulario) {
     const f = this.aAnular()!;
+    // Las líneas de ESTA anulación: si mientras viaja se abre otra, la reversión no toma las de la otra.
+    const lineas = this.lineasAAnular;
+    const errorLineas = this.errorLineas;
     this.enviando.set(true);
     this.api.anularFacturaCompra(f.id, {
       motivo: v['motivo'] as string,
@@ -329,9 +332,9 @@ export class ComprasRegistradas {
       next: () => {
         this.enviando.set(false);
         this.anulacionAbierta.set(false);
-        this.aviso.set(this.errorLineas === null ? `Factura ${f.numero} anulada.`
-          : `Factura ${f.numero} anulada. No se pudo leer qué salió del stock: ${this.errorLineas}`);
-        this.mostrarReversion(f);
+        this.aviso.set(errorLineas === null ? `Factura ${f.numero} anulada.`
+          : `Factura ${f.numero} anulada. No se pudo leer qué salió del stock: ${errorLineas}`);
+        this.mostrarReversion(f, lineas);
         this.irA(this.resultado()?.pagina ?? 1);
       },
       error: e => { this.enviando.set(false); this.errorAnulacion.set(mensajeDeError(e)); },
@@ -345,8 +348,7 @@ export class ComprasRegistradas {
   private pedidoLineas?: Subscription;
 
   /** Lo que salió del stock y, de cada artículo, el costo y la Lista que quedaron (la ficha, ya recalculada). */
-  private mostrarReversion(f: FacturaCompraResumen) {
-    const d = this.lineasAAnular?.id === f.id ? this.lineasAAnular : null;
+  private mostrarReversion(f: FacturaCompraResumen, d: DestinoFacturaCompra | null) {
     if (!d) { this.reversion.set(null); return; }
     const nombreSucursal = (id: number) => d.sucursales.find(s => s.id === id)?.nombre ?? `sucursal ${id}`;
     const articulos = [...new Map(d.lineas.map(l => [l.articuloId, l])).values()];
