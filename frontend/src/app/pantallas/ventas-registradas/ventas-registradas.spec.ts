@@ -1,6 +1,6 @@
-import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { appConfig } from '../../app.config';
 import { FacturaVentaDetalle, FacturaVentaResumen } from '../../nucleo/api';
 import { SesionActual } from '../../nucleo/sesion';
 import { VentasRegistradas } from './ventas-registradas';
@@ -36,7 +36,7 @@ describe('VentasRegistradas · HU-UI-10', () => {
   });
 
   function iniciar(rol = 'ADMINISTRADOR') {
-    TestBed.configureTestingModule({ imports: [VentasRegistradas], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ imports: [VentasRegistradas], providers: [...appConfig.providers, provideHttpClientTesting()] });
     TestBed.inject(SesionActual).sesion.set({ token: 't', nombreUsuario: 'u', rol, sucursalId: 1 });
     servidor = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(VentasRegistradas);

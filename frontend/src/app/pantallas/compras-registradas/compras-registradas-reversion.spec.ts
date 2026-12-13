@@ -1,6 +1,6 @@
-import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { appConfig } from '../../app.config';
 import { FacturaCompraResumen } from '../../nucleo/api';
 import { SesionActual } from '../../nucleo/sesion';
 import { ComprasRegistradas } from './compras-registradas';
@@ -31,7 +31,7 @@ describe('ComprasRegistradas · HU-UI-10 CA-005 reversión', () => {
   });
 
   function iniciar(rol: string) {
-    TestBed.configureTestingModule({ imports: [ComprasRegistradas], providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ imports: [ComprasRegistradas], providers: [...appConfig.providers, provideHttpClientTesting()] });
     TestBed.inject(SesionActual).sesion.set({ token: 't', nombreUsuario: 'u', rol, sucursalId: 1 });
     servidor = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ComprasRegistradas);
@@ -50,6 +50,9 @@ describe('ComprasRegistradas · HU-UI-10 CA-005 reversión', () => {
   const reversion = () => raiz().querySelector('[data-reversion]');
   const textos = (selector: string) =>
     Array.from(reversion()?.querySelectorAll(selector) ?? []).map(e => e.textContent!.replace(/\s+/g, ' ').trim());
+  /** Cada fila de precios como sus celdas separadas por un espacio. */
+  const precios = () => Array.from(reversion()?.querySelectorAll('[data-precios] tbody tr') ?? [])
+    .map(tr => Array.from(tr.querySelectorAll('td')).map(td => td.textContent!.replace(/\s+/g, ' ').trim()).join(' '));
 
   function abrirYAnular(fila: number, motivo = 'Cargada dos veces') {
     botonEn(raiz().querySelectorAll('tbody tr')[fila], 'Anular')!.click();
@@ -76,7 +79,7 @@ describe('ComprasRegistradas · HU-UI-10 CA-005 reversión', () => {
 
     expect(reversion()?.textContent).toContain('A-5');
     expect(textos('li')).toEqual(['LC-000100 Arandela: −4 en Fragueiro', 'LC-000100 Arandela: −1 en San Vicente', 'LC-000200 Bulón: −2,5 en San Vicente']);
-    expect(textos('[data-precios] tbody tr')).toEqual(['LC-000100 Arandela $ 80,00 $ 120,00', 'LC-000200 Bulón sin costo sin precio']);
+    expect(precios()).toEqual(['LC-000100 Arandela $ 80,00 $ 120,00', 'LC-000200 Bulón sin costo sin precio']);
   });
 
   it('mientras la ficha no llega dice «Consultando…»; si falla, lo dice en esa fila', () => {
@@ -86,12 +89,12 @@ describe('ComprasRegistradas · HU-UI-10 CA-005 reversión', () => {
     servidor.expectOne('/api/facturas-compra/5/anulacion').flush(null);
     servidor.expectOne(r => r.url === '/api/facturas-compra').flush({ items: [], total: 0, pagina: 1, tamanoPagina: 20 });
     fixture.detectChanges();
-    expect(textos('[data-precios] tbody tr')).toEqual(['LC-000100 Arandela Consultando…', 'LC-000200 Bulón Consultando…']);
+    expect(precios()).toEqual(['LC-000100 Arandela Consultando…', 'LC-000200 Bulón Consultando…']);
 
     servidor.expectOne('/api/articulos/100').flush({ detail: 'Sin conexión.' }, { status: 500, statusText: 'Error' });
     servidor.expectOne('/api/articulos/200').flush(ficha(200, 10, 15));
     fixture.detectChanges();
-    expect(textos('[data-precios] tbody tr')).toEqual(['LC-000100 Arandela Sin conexión.', 'LC-000200 Bulón $ 10,00 $ 15,00']);
+    expect(precios()).toEqual(['LC-000100 Arandela Sin conexión.', 'LC-000200 Bulón $ 10,00 $ 15,00']);
   });
 
   it('a un OPERADOR no se le piden las líneas (`/destino` es de ADMINISTRADOR) y no se muestra reversión', () => {
