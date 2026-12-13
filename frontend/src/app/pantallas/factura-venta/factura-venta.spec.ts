@@ -381,4 +381,124 @@ describe('FacturaVenta · HU-UI-10 (048)', () => {
     expect(c.cliente()).toBeNull();
     expect(c.numero).toBe('');
   });
+
+  // ---- /code-review de la 048a ----
+
+  it('una línea sin precio no viaja como $ 0: se pide el precio', () => {
+    completarCabecera();
+    c.medioCobro = 'CUENTA CORRIENTE';
+    agregar(10, 'A10', ficha(10, null));
+
+    c.registrar();
+    fixture.detectChanges();
+
+    servidor.expectNone(r => r.url === '/api/facturas-venta');
+    expect(raiz().querySelector('p.error')?.textContent).toContain('precio');
+  });
+
+  it('una línea sin cantidad tampoco viaja', () => {
+    completarCabecera();
+    agregar(10, 'A10');
+    c.lineas[0].cantidad = null;
+
+    c.registrar();
+    fixture.detectChanges();
+
+    servidor.expectNone(r => r.url === '/api/facturas-venta');
+    expect(raiz().querySelector('p.error')?.textContent).toContain('cantidad');
+  });
+
+  it('sin medio de cobro no viaja y lo pide', () => {
+    completarCabecera();
+    agregar(10, 'A10');
+    c.medioCobro = '';
+
+    c.registrar();
+    fixture.detectChanges();
+
+    servidor.expectNone(r => r.url === '/api/facturas-venta');
+    expect(raiz().querySelector('p.error')?.textContent).toContain('medio de cobro');
+  });
+
+  it('Enter en la cantidad o en el precio no registra la factura', () => {
+    agregar(10, 'A10');
+    for (const nombre of ['cantidad0', 'precio0', 'numero', 'ordenCompra', 'movil']) {
+      const evento = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      raiz().querySelector(`input[name="${nombre}"]`)!.dispatchEvent(evento);
+      expect(evento.defaultPrevented).withContext(nombre).toBeTrue();
+    }
+  });
+
+  // En binario, 0,015 × 1035 da 15,524999…: redondear el float daría 15,52; la API redondea el decimal exacto (15,525 → 15,53).
+  it('CA-001: el subtotal redondea el decimal exacto como la API (0,015 × 1035 → 15,53; 0,022 × 792,50 → 17,44)', () => {
+    agregar(10, 'A10');
+    c.lineas[0].precioUnitario = 1035;
+    c.cambioPrecio(0);
+    cambiarCantidad(0, 0.015).flush(disponibilidad(10, 1, 0.015));
+    expect(c.subtotal(c.lineas[0])).toBe(15.53);
+
+    c.lineas[0].precioUnitario = 792.5;
+    cambiarCantidad(0, 0.022).flush(disponibilidad(10, 1, 0.022));
+    expect(c.subtotal(c.lineas[0])).toBe(17.44);
+    expect(c.total()).toBe(17.44);
+  });
+
+  it('CA-003: si la ficha no llega, igual se consulta la disponibilidad de la línea', () => {
+    c.escribirArticulo('A10');
+    c.enterArticulo();
+    servidor.expectOne(r => r.url === '/api/articulos').flush(pagina(articulo(10, 'A10')));
+    servidor.expectOne('/api/articulos/10').flush({ detail: 'falla' }, { status: 500, statusText: 'Error' });
+
+    servidor.expectOne(esDisponibilidad).flush(disponibilidad(10, 1, 1, 'En Fragueiro hay 0: faltan 1.'));
+    fixture.detectChanges();
+    expect(raiz().querySelectorAll('[data-disponibilidad]').length).toBe(1);
+  });
+
+  it('sin salida no viaja y la pide (no manda la sucursal 0)', () => {
+    completarCabecera();
+    agregar(10, 'A10');
+    c.salida = null;
+
+    c.registrar();
+    fixture.detectChanges();
+
+    servidor.expectNone(r => r.url === '/api/facturas-venta');
+    expect(raiz().querySelector('p.error')?.textContent).toContain('salida');
+  });
+
+  it('si la sucursal de la sesión no es una salida posible, arranca en la primera que se ofrece', () => {
+    TestBed.inject(SesionActual).sesion.set({ token: 't', nombreUsuario: 'u', rol: 'OPERADOR', sucursalId: 3 });
+    fixture = TestBed.createComponent(FacturaVenta);
+    c = fixture.componentInstance;
+    fixture.detectChanges();
+
+    agregar(10, 'A10');
+
+    expect(c.salida).toBe(1);
+  });
+
+  it('«Cargar otra factura» vuelve la salida a la de la sesión y vacía el medio de cobro y las búsquedas', () => {
+    agregar(10, 'A10');
+    c.cambiarSalida(2);
+    servidor.expectOne(esDisponibilidad).flush(disponibilidad(10, 2, 1));
+    c.medioCobro = 'EFECTIVO';
+    c.textoArticulo = 'algo';
+    c.articulos.set([articulo(11, 'A11')]);
+
+    c.nueva();
+
+    expect([c.salida, c.medioCobro, c.textoArticulo, c.articulos().length]).toEqual([1, '', '', 0]);
+  });
+
+  it('CA-002: al acortar el texto por debajo de tres letras, las sugerencias viejas se van', fakeAsync(() => {
+    c.escribirArticulo('filtro');
+    tick(250);
+    servidor.expectOne(r => r.url === '/api/articulos').flush(pagina(articulo(10, 'A10')));
+    expect(c.articulos().length).toBe(1);
+
+    c.escribirArticulo('fi');
+    tick(250);
+
+    expect(c.articulos()).toEqual([]);
+  }));
 });
