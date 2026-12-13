@@ -23,7 +23,7 @@ falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo rot
 | #27 | 020 · HU-STK-04 · transferencia entre ubicaciones | 8 | P8-05 (provisoria) | `POST /api/stock/transferencias` en `feature/020-transferencia-sucursales`, apilada sobre el #246; suite 1320/1320 sobre `cf74f81`, verificador-tdd APTO (ronda 2), auditor APTO |
 | #49 | 047 · HU-UI-09 · pantalla de stock y transferencias | 3 | 020 | Pantalla «Transferencia de stock» en `feature/047-pantalla-stock`: frontend 609/609 sobre `2b5a1d1`, verificador-tdd APTO en la ronda 2 (auditor no aplica). PR apilado sobre el #253. Falta el recorrido manual |
 | #47 | 046 · HU-UI-08 · pantalla de artículos (existe) | 5 | C4 (cerrada, D-S8-01) | Partida en dos PR. **046a** (script 19 + API: alta, modificación, ficha y búsqueda con código original y marca) lista en `feature/046a-codigo-original-marca`: backend 1440/1440 sobre `2193e51`, verificador-tdd APTO, auditor-persistencia APTO en la ronda 2. **PR #255** apilado sobre el #254. **046b** (pantalla: ficha, alta, edición y lista con original y marca) lista en `feature/046b-pantalla-articulos-original-marca`: frontend 623/623 sobre `e487e62`, verificador-tdd APTO en la ronda 2 (auditor no aplica). PR apilado sobre el #255. Falta el recorrido manual |
-| #41 | 040 · HU-UI-02 · inicio de sesión (existe; CA sin verificar) | 2 | — | Pendiente |
+| #41 | 040 · HU-UI-02 · inicio de sesión | 2 | — | CA-001 a CA-004 con test en `feature/040-inicio-sesion` (CA-003 estaba incumplido y se arregló): frontend 637/637 sobre `dcd22f2`, verificador-tdd APTO en la ronda 2. PR apilado sobre el de la 046b. Falta el recorrido manual |
 | #53 | 051 · HU-UI-13 · manejo global de errores y avisos | 2 | — | Pendiente |
 | #54 | 052 · HU-UI-14 · documentación del frontend | 5 | Todo lo demás | Pendiente (va al final) |
 | #15 | 012 · HU-ART-02 · CA2, CA4 y CA5 sin test desde el Sprint 3 | — | — | Pendiente |
@@ -208,3 +208,4 @@ en `docs/sprint08/BITACORA.md`. Este ESTADO se actualiza antes de cada push.
   Javi con la 046b y el resto (ver «PARA JAVI»).
 - 13/12 · Script 19 aplicado por Santi en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup): `19: TODO OK.` en las tres.
 - 13/12 · 046b lista; PR apilado sobre el #255. Sigue la 040, apilada sobre la 046b (Javi, con Claude).
+- 13/12 · 040 lista; PR apilado sobre el de la 046b. Sigue la 051.
