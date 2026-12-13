@@ -228,13 +228,13 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
             .Select(g => new CoincidenciaArticulo { Id = g.Key, Prioridad = g.Min(c => c.Prioridad) });
     }
 
-    internal IQueryable<ArticuloResumenConsultaDto> CrearPagina(ConsultaArticulos consulta)
+    internal IQueryable<FilaPaginaArticulo> CrearPagina(ConsultaArticulos consulta)
     {
         var coincidencias = CrearCoincidencias(consulta);
         return (from c in coincidencias
                 join a in _context.Articulo.AsNoTracking() on c.Id equals a.Id
                 orderby c.Prioridad, a.Nombre, a.Id
-                select new ArticuloResumenConsultaDto(a.Id, a.CodigoInterno, a.Nombre, a.Activo))
+                select new FilaPaginaArticulo(a.Id, a.CodigoInterno, a.Nombre, a.Activo, a.CodigoOriginal, a.Marca))
             .Skip((consulta.Pagina - 1) * consulta.TamanoPagina).Take(consulta.TamanoPagina);
     }
 
@@ -261,7 +261,7 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
             .ToLookup(c => c.ArticuloId, c => c.Codigo);
         var articulos = resultados
             .Select(a => new ArticuloResultadoBusquedaDto(a.Id, a.CodigoInterno, a.Nombre, a.Activo,
-                codigos[a.Id].ToArray())).ToArray();
+                codigos[a.Id].ToArray(), a.CodigoOriginal, a.Marca)).ToArray();
         return new(articulos, total, consulta.Pagina, consulta.TamanoPagina, conflictos);
     }
 
@@ -332,6 +332,10 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
             CodigoOriginal: articulo.CodigoOriginal,
             Marca: articulo.Marca);
     }
+
+    // Una fila de la página de búsqueda; los códigos de proveedor se suman aparte.
+    internal sealed record FilaPaginaArticulo(int Id, string CodigoInterno, string Nombre, bool Activo,
+        string? CodigoOriginal, string? Marca);
 
     internal sealed class CoincidenciaArticulo
     {
