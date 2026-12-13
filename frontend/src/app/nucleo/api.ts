@@ -649,6 +649,14 @@ export interface ModificacionFacturaVenta {
   movil: string;
 }
 
+/** HU-STK-04 (020): el cuerpo de `POST /api/stock/transferencias`. */
+export interface TransferenciaNueva {
+  sucursalOrigenId: number;
+  sucursalDestinoId: number;
+  lineas: { articuloId: number; cantidad: number }[];
+  observaciones: string | null;
+}
+
 /** El detalle de un ProblemDetails, o un texto genérico según el código. */
 export function mensajeDeError(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) return 'Error inesperado.';
