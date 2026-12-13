@@ -92,7 +92,8 @@ describe('Login · pantalla de acceso (HU-UI-03)', () => {
     [502, 'No hay conexión con el servidor. Probá de nuevo.'],
     [503, 'No hay conexión con el servidor. Probá de nuevo.'],
     [504, 'No hay conexión con el servidor. Probá de nuevo.'],
-    [500, 'El servidor no pudo completar la operación. Probá de nuevo.'],
+    // El proxy de `ng serve` responde 500 cuando la API está caída.
+    [500, 'No hay conexión con el servidor. Probá de nuevo.'],
   ] as const) {
     it(`040 CA-003 · con estado ${status} lo dice sin detalles técnicos y deja reintentar`, fakeAsync(() => {
       montar();
