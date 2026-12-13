@@ -162,3 +162,17 @@
 - Suite completa sobre `95ad923`: `Passed!  - Failed:     0, Passed:  1415, Skipped:     0, Total:  1415`. verificador-tdd ronda 2 (`41fba3f..a5d462c`): **APTO**. auditor-persistencia (`79d3c11..a5d462c`): **APTO** (observa que la carrera inversa, modificación primero y anulación después, no tiene test; por análisis la anulación devuelve a la salida nueva).
 - Paso 4: ESTADO al día y PR apilado sobre el #250.
 - Abierto, para el equipo: qué otros datos administrativos se corrigen (hoy solo salida, OC y móvil) y si la modificación deja rastro de quién la hizo (pide columna). La pantalla va en la 048.
+
+## 13/12/2026 · 048 · pantallas de facturas de venta (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> hace asi un pr por cada hu no frenes
+
+**Plan:**
+1. Partir la 048 (5 SP) en dos PR con sentido propio (CLAUDE.md, «PR chicos»): **048a** carga de la factura de venta (CA-001 a CA-004) y **048b** ventas registradas: consulta, anulación y modificación (CA-005, y la 022/023/024 en pantalla). El CA-005 de compra ya muestra el aviso de anulación en `compras-registradas`; se revisa en la 048b.
+2. 048a: specs en rojo con la pantalla vacía, después la pantalla, siguiendo `docs/diseno/SISTEMA-VISUAL.md` y la mecánica de la factura de compra.
+3. Suite de frontend, `/code-review`, verificador-tdd (sin auditor: no toca backend), ESTADO y PR apilado sobre el #251.
+
+**Estado:** en curso
+- Paso 1 (decisiones técnicas, D-S7-13): módulo nuevo «Factura de venta» (`/factura-venta`, ADMINISTRADOR y OPERADOR). Cliente por código o nombre (Enter sobre el código exacto elige). Número a mano (P8-03), fecha abreviada como en compras (arranca en hoy), salida (sin Reclamos; arranca en la de la sesión), medio de cobro (dominio de la 021), OC, móvil y comprobante fiscal. Artículo por nombre o código, con Enter exacto y coincidencias mientras se escribe (CA-002). Precio propuesto según el medio de cobro (P8-01, supuesto: EFECTIVO y TRANSFERENCIA → EfectivoTransferencia, el resto → Lista; editable). Subtotal y total en pantalla, redondeados como la API, sin campo editable (CA-001). Al cargar o cambiar la cantidad de una línea, `GET /api/stock/disponibilidad` y su aviso debajo de la línea; se puede seguir (CA-003). Sin líneas, «Registrar» no se habilita y no viaja nada (CA-004). Baseline de frontend: 510/510.
+- Paso 2a: specs en rojo con el esqueleto (la pantalla existe con métodos vacíos y sin plantilla). `factura-venta.spec.ts`: `Executed 25 of 25 (25 FAILED)`, todas por aserción o por un pedido HTTP que no llega.
