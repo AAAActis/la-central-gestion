@@ -6,5 +6,7 @@ import { Aviso } from '../compartido/aviso-flotante';
 export class Avisos {
   readonly ultimo = signal<Aviso | null>(null);
 
-  confirmar(_texto: string) {}
+  confirmar(texto: string) {
+    this.ultimo.set({ texto });
+  }
 }

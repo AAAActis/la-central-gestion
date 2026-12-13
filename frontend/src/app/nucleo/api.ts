@@ -677,6 +677,9 @@ export function mensajeDeError(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) return 'Error inesperado.';
   const cuerpo = error.error;
   if (cuerpo?.detail) return cuerpo.detail;
+  // Las claves «$…» son de la lectura del JSON: su mensaje es técnico y en inglés (HU-UI-13 CA-001).
+  if (cuerpo?.errors && Object.keys(cuerpo.errors).some(c => c.startsWith('$')))
+    return 'Algún dato no tiene el formato correcto. Revisalo y probá de nuevo.';
   if (cuerpo?.errors) return Object.values(cuerpo.errors as Record<string, string[]>).flat().join(' ');
   switch (error.status) {
     case 0: case 502: case 503: case 504: return 'No hay conexión con el servidor. Probá de nuevo.';

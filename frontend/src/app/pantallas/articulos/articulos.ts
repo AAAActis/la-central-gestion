@@ -8,6 +8,7 @@ import {
   AltaArticulo, ApiLaCentral, ArticuloResultado, FichaArticulo, Modalidad, ModificacionArticulo,
   RazonAusencia, RegistroHistorialCompra, mensajeDeError, textoAlicuota,
 } from '../../nucleo/api';
+import { Avisos } from '../../nucleo/avisos';
 import { SesionActual } from '../../nucleo/sesion';
 
 const NOMBRE_MODALIDAD: Record<Modalidad, string> = {
@@ -248,6 +249,7 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
 })
 export class Articulos {
   private readonly api = inject(ApiLaCentral);
+  private readonly avisos = inject(Avisos);
   readonly consultar: Consulta<ArticuloResultado> = (texto, incluirInactivos, pagina, tamanoPagina) =>
     this.api.buscar(texto, incluirInactivos, pagina, tamanoPagina)
       .pipe(map(p => ({ items: p.articulos, total: p.total, pagina: p.pagina, tamanoPagina: p.tamanoPagina })));
@@ -260,6 +262,12 @@ export class Articulos {
   readonly alta = signal(false);
   readonly errorAlta = signal<string | null>(null);
   nuevo: AltaArticulo = Articulos.altaVacia();
+
+  /** Confirma la operación y relee la ficha. */
+  private hecho(id: number, texto: string) {
+    this.avisos.confirmar(texto);
+    this.cargarFicha(id);
+  }
 
   verFicha(articulo: ArticuloResultado) {
     this.cargarFicha(articulo.id);
@@ -332,6 +340,7 @@ export class Articulos {
     this.api.crear(alta).subscribe({
       next: creado => {
         this.alta.set(false);
+        this.avisos.confirmar(`Artículo ${creado.codigoInterno} dado de alta.`);
         this.cargarFicha(creado.id);
       },
       error: e => this.errorAlta.set(mensajeDeError(e)),
@@ -391,6 +400,7 @@ export class Articulos {
     this.api.cambiarAlicuotaIva(f.id, this.alicuotaElegida).subscribe({
       next: () => {
         this.alicuotas.set(null);
+        this.avisos.confirmar('Alícuota guardada.');
         this.cargarFicha(f.id);
       },
       error: e => this.errorAlicuota.set(mensajeDeError(e)),
@@ -400,7 +410,7 @@ export class Articulos {
   guardarUbicacion(f: FichaArticulo, sucursalId: number) {
     this.errorUbicacion.set(null);
     this.api.asignarUbicacion(f.id, sucursalId, this.ubicaciones[sucursalId]?.trim() || null).subscribe({
-      next: () => this.cargarFicha(f.id),
+      next: () => this.hecho(f.id, 'Ubicación guardada.'),
       error: e => this.errorUbicacion.set(mensajeDeError(e)),
     });
   }
@@ -418,7 +428,7 @@ export class Articulos {
       marca: Articulos.cambio(this.edicion.marca, f.marca),
     };
     this.api.modificar(f.id, cambios).subscribe({
-      next: () => this.cargarFicha(f.id),
+      next: () => this.hecho(f.id, 'Cambios guardados.'),
       error: e => this.errorModificacion.set(mensajeDeError(e)),
     });
   }
@@ -426,7 +436,7 @@ export class Articulos {
   retirarCodigo(f: FichaArticulo, proveedorId: number, codigo: string) {
     this.errorCodigos.set(null);
     this.api.retirarCodigo(f.id, proveedorId, codigo).subscribe({
-      next: () => this.cargarFicha(f.id),
+      next: () => this.hecho(f.id, 'Código retirado.'),
       error: e => this.errorCodigos.set(mensajeDeError(e)),
     });
   }
@@ -437,7 +447,7 @@ export class Articulos {
       next: () => {
         this.enviandoBaja.set(false);
         this.bajaAbierta.set(false);
-        this.cargarFicha(f.id);
+        this.hecho(f.id, `Artículo ${f.codigoInterno} dado de baja.`);
       },
       // CA-002: lo que queda en cada sucursal lo informa la API; el diálogo sigue abierto.
       error: e => {
@@ -450,7 +460,7 @@ export class Articulos {
   reactivar(f: FichaArticulo) {
     this.errorEstado.set(null);
     this.api.reactivar(f.id).subscribe({
-      next: () => this.cargarFicha(f.id),
+      next: () => this.hecho(f.id, `Artículo ${f.codigoInterno} reactivado.`),
       error: e => this.errorEstado.set(mensajeDeError(e)),
     });
   }
