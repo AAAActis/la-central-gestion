@@ -214,6 +214,9 @@
 
 **Estado:** en curso
 - Paso 3 (rojo): `transferencias.spec.ts` (16) contra el esqueleto (plantilla completa, métodos vacíos; `faltante` devuelve null y `sePuedeTransferir` false; tipo `TransferenciaNueva` en `api.ts`) y los tres specs del menú con «Transferencia de stock». `Executed 59 of 59 (19 FAILED)`: los 16 nuevos por un pedido HTTP que no llega, los 3 del menú por aserción (`Expected $.length = 11 to equal 12`).
+- `fc9db59` producción: pantalla «Transferencia de stock», `registrarTransferencia` en `api.ts`, módulo en el menú. Specs de la 047 y del menú: `Executed 59 of 59 SUCCESS`. Suite de frontend: `Executed 600 of 600 SUCCESS`; `ng build` verde (aviso de presupuesto previo: 579,6 kB).
+- `/code-review` medium sobre `8d1e214...fc9db59`: 7 menores, 6 arreglados y 1 de proceso (faltaba esta línea de producción en la bitácora; agregada). (1) Con existencia negativa en el origen, el faltante de la pantalla no coincidía con el de la API (ahora cantidad − existencia, como `RegistrarTransferenciaUseCase`). (2) Tras un 400 el stock quedaba viejo; ahora se relee cada línea. (3) Más de 3 decimales o ≥ 1.000.000.000 habilitaba «Transferir»; ahora se avisa en la línea. (4) La ficha de una línea ya sacada devolvía origen y destino. (5) Una búsqueda vieja pisaba la nueva; se cancela. (6) Mientras se transfería se podían cambiar líneas y ubicaciones; quedan deshabilitadas. Rojo `ea958f5` (6 tests, por aserción), arreglo `018db42`; en el arreglo, el test «si la API la rechaza…» entrega la relectura de la ficha que ahora se pide.
+- Al correr la suite, 1 de cada 4 corridas daba 5 FAILED en `compras-registradas.spec.ts`: el spec dependía del orden (bloque de abajo). Se arregló en la rama de la 048b (`d8cd64b`, #253) y entró acá con el merge `7296ed5`. Suite de frontend sobre `7296ed5`, 3 corridas seguidas: `Executed 605 of 605 SUCCESS`.
 
 ## 13/12/2026 · 048b · test que fallaba según el orden de la suite (Santi, con Claude)
 
