@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { mensajeDeError } from './api';
 import { Conexion, ESPERA_MS, vigilarConexion } from './conexion';
 
@@ -45,17 +45,13 @@ describe('vigilarConexion · HU-UI-13', () => {
     });
   }
 
-  it('CA-002 · al agotarse el tiempo de espera avisa que no hay conexión', fakeAsync(() => {
+  // El vencimiento lo aplica el navegador (XHR) y llega como estado 0, el primer caso de arriba.
+  it('CA-002 · todo pedido lleva el tiempo de espera', () => {
     leer();
     const pedido = servidor.expectOne('/api/articulos/7');
-    tick(ESPERA_MS - 1);
-    expect(conexion.caida()).toBeFalse();
-    tick(1);
-    expect(pedido.cancelled).toBeTrue();
-    expect(conexion.caida()).toBeTrue();
-    conexion.cancelar();
-    expect(mensajeDeError(errores[0])).toBe('No hay conexión con el servidor. Probá de nuevo.');
-  }));
+    expect(pedido.request.timeout).toBe(ESPERA_MS);
+    pedido.flush({ id: 7 });
+  });
 
   it('cancelar entrega el error a la pantalla y saca el aviso', () => {
     leer();
