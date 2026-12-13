@@ -32,7 +32,7 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
   template: `
     <app-listado [consultar]="consultar" [columnas]="['Código interno', 'Nombre', 'Original', 'Marca', 'Códigos de proveedor', '']"
       etiqueta="Buscar artículos" nombrePlural="artículos"
-      ayuda="Código interno, código de proveedor o nombre. Usá * para buscar alternativas: filtro * correa"
+      ayuda="Código interno, código de proveedor, código original, marca o nombre. Usá * para buscar alternativas: filtro * correa"
       inicial="Buscá un artículo para consultar su ficha.">
       <button type="button" (click)="abrirAlta()">Nuevo artículo</button>
       <ng-template #fila let-a>
