@@ -132,8 +132,11 @@
 3. DTOs, puerto, caso de uso, repositorio, endpoints.
 4. Suite completa, `/code-review`, verificadores, ESTADO y PR apilado sobre el #248.
 
-**Estado:** en curso
+**Estado:** terminada
 - Paso 1 (decisiones técnicas, D-S7-13): filtros opcionales y combinables `clienteId`, `numero` (exacto, sin espacios en los bordes), `desde`/`hasta` (fecha de la factura, inclusive), `pagina`/`tamanoPagina` (1..100). Orden: fecha más reciente primero, después Id. Cada fila trae cliente, sucursal de salida, medio de cobro, total (suma de los subtotales redondeados a 2, como la 021) y `anulada` (CA-005). Sin resultados → 200 con la página vacía; el mensaje «sin resultados» lo muestra la pantalla (048), como en compras. El detalle trae además OC, móvil, comprobante fiscal, motivo y fecha de anulación, y las líneas con código y nombre del artículo. Roles: ADMINISTRADOR y OPERADOR.
 - Paso 2: tests en rojo con el esqueleto. Filtrado `ConsultarFacturasVenta|FacturasVentaApi`: `Failed: 33, Passed: 11, Total: 44` (29 por `NotImplementedException`, 4 HTTP por el 500 del esqueleto; pasan los 10 HTTP de la 021 y la 024 y `Consultas_SinSesion_401`, caracterización del `[Authorize]`).
 - Paso 3: `30d5f30` DTOs, caso de uso, repositorio y endpoints. Filtrado: 44/44. Suite completa sobre `30d5f30`: `Passed!  - Failed:     0, Passed:  1381, Skipped:     0, Total:  1381`.
 - `/code-review` medium sobre `017a8fe...30d5f30`: 3 menores, sin bugs. Arreglados: la línea del paso 3 (ya escrita, sin commitear) y el 403 que faltaba declarar en los dos GET (solo metadatos de OpenAPI). Queda como en compras: la ruta `{id}` sin `:int` (un id no numérico da 400, no 404).
+- Suite completa sobre `5e14eda`: `Passed!  - Failed:     0, Passed:  1381, Skipped:     0, Total:  1381`. verificador-tdd (`017a8fe..5e14eda`): **APTO**, 22 mutaciones muertas; el rojo de `b527e9e` es por el esqueleto. auditor-persistencia (mismo rango): **APTO**.
+- Paso 4: ESTADO al día y PR apilado sobre el #248.
+- Abierto: el mensaje «sin resultados» y la consulta en pantalla van en la 048. Para el equipo: buscar por un número que tiene una anulada y una activa devuelve las dos (la anulada marcada); el CA-001 dice «exactamente una».
