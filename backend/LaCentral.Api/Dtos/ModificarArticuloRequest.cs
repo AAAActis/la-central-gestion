@@ -18,4 +18,8 @@ public record ModificarArticuloRequest
     public string? CodigoInterno { get; init; }
 
     public List<CodigoProveedorRequest>? CodigosProveedor { get; init; }
+
+    /// <summary>C4 (D-S8-01): null = no cambia; vacío = se borra. ADMINISTRADOR y OPERADOR.</summary>
+    public string? CodigoOriginal { get; init; }
+    public string? Marca { get; init; }
 }

@@ -15,6 +15,10 @@ public record CrearArticuloRequest
 
 
     public List<CodigoProveedorRequest>? CodigosProveedor { get; init; }
+
+    /// <summary>C4 (D-S8-01): opcionales; el largo (60) lo valida el caso de uso sobre el valor normalizado.</summary>
+    public string? CodigoOriginal { get; init; }
+    public string? Marca { get; init; }
 }
 
 public record CodigoProveedorRequest
