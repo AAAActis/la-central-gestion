@@ -370,6 +370,11 @@ export class ApiLaCentral {
     return this.http.get<DisponibilidadVenta>('/api/stock/disponibilidad', { params });
   }
 
+  /** HU-STK-04 (020): resta en el origen y suma en el destino; 400 con la diferencia si el origen no alcanza. */
+  registrarTransferencia(transferencia: TransferenciaNueva): Observable<{ id: number }> {
+    return this.http.post<{ id: number }>('/api/stock/transferencias', transferencia);
+  }
+
   /** HU-FVE-02 (022): solo viajan los criterios que tienen valor. */
   facturasVenta(filtro: FiltroFacturasVenta, pagina: number, tamanoPagina: number): Observable<Pagina<FacturaVentaResumen>> {
     let params = new HttpParams().set('pagina', pagina).set('tamanoPagina', tamanoPagina);

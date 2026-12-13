@@ -117,17 +117,63 @@ export class Transferencias {
   readonly registrando = signal(false);
   readonly registrada = signal<number | null>(null);
 
-  buscarArticulo(alTerminar?: (a: ArticuloResultado[]) => boolean) { /* esqueleto */ }
+  buscarArticulo(alTerminar?: (a: ArticuloResultado[]) => boolean) {
+    this.errorArticulo.set(null);
+    const texto = this.textoArticulo.trim();
+    if (texto === '') return;
+    this.api.buscar(texto, false, 1, 10, !!alTerminar).subscribe({
+      next: p => {
+        if (alTerminar?.(p.articulos)) return;
+        this.articulos.set(p.articulos);
+        if (p.articulos.length === 0) this.errorArticulo.set(`No hay artículos activos para «${texto}».`);
+      },
+      error: e => { this.articulos.set([]); this.errorArticulo.set(mensajeDeError(e)); },
+    });
+  }
 
   /** Enter sobre el código interno exacto lo elige sin listar, como en las facturas. */
-  enterArticulo() { /* esqueleto */ }
+  enterArticulo() {
+    const texto = this.textoArticulo;
+    this.buscarArticulo(a => {
+      const exacto = exactoArticulo(a, texto);
+      if (exacto) this.elegirArticulo(exacto);
+      return !!exacto;
+    });
+  }
 
-  elegirArticulo(articulo: ArticuloResultado) { /* esqueleto */ }
+  elegirArticulo(articulo: ArticuloResultado) {
+    this.articulos.set([]);
+    // La API no acepta el mismo artículo dos veces: se corrige su línea.
+    if (this.lineas.some(l => l.articulo.id === articulo.id)) {
+      this.errorArticulo.set(`${articulo.codigoInterno} ya está en la transferencia: corregí su cantidad.`);
+      return;
+    }
+    this.errorArticulo.set(null);
+    this.textoArticulo = '';
+    const linea: LineaTransferencia = { articulo, cantidad: null, existencias: null, total: null };
+    this.lineas.push(linea);
+    this.api.ficha(articulo.id).subscribe({
+      next: f => {
+        if (this.ubicaciones().length === 0) this.fijarUbicaciones(f);
+        linea.existencias = Object.fromEntries(f.existencias.map(e => [e.sucursalId, e.cantidad]));
+        linea.total = f.totalExistencias;
+      },
+      error: e => linea.errorFicha = `No se pudo leer el stock de ${articulo.codigoInterno}: ${mensajeDeError(e)}`,
+    });
+  }
 
   /** Toda ubicación de la ficha, Reclamos incluido. Origen: la sucursal de la sesión; destino: la primera otra. */
-  private fijarUbicaciones(f: FichaArticulo) { /* esqueleto */ }
+  private fijarUbicaciones(f: FichaArticulo) {
+    const ubicaciones = f.existencias.map(e => ({ id: e.sucursalId, nombre: e.sucursal }));
+    this.ubicaciones.set(ubicaciones);
+    const deSesion = this.sesion.sesion()?.sucursalId;
+    this.origen = ubicaciones.some(u => u.id === deSesion) ? deSesion! : ubicaciones[0].id;
+    this.destino = ubicaciones.find(u => u.id !== this.origen)?.id ?? null;
+  }
 
-  sacar(i: number) { /* esqueleto */ }
+  sacar(i: number) {
+    this.lineas.splice(i, 1);
+  }
 
   nombre(id: number | null) {
     return this.ubicaciones().find(u => u.id === id)?.nombre ?? '';
@@ -138,11 +184,41 @@ export class Transferencias {
   }
 
   /** CA-004: cuánto falta en el origen para esa cantidad; null si alcanza o todavía no se sabe. */
-  faltante(l: LineaTransferencia): number | null { return null; /* esqueleto */ }
+  faltante(l: LineaTransferencia): number | null {
+    if (!l.existencias || !l.cantidad || l.cantidad <= 0) return null;
+    const falta = l.cantidad - Math.max(this.existenciaEnOrigen(l), 0);
+    return falta > 0 ? Math.round(falta * 1000) / 1000 : null;
+  }
 
-  sePuedeTransferir() { return false; /* esqueleto */ }
+  sePuedeTransferir() {
+    return this.lineas.length > 0 && this.origen !== null && this.destino !== null && this.origen !== this.destino
+      && this.lineas.every(l => l.existencias !== null && !!l.cantidad && l.cantidad > 0 && this.faltante(l) === null);
+  }
 
-  transferir() { /* esqueleto */ }
+  transferir() {
+    if (!this.sePuedeTransferir()) return;
+    this.errorRegistro.set(null);
+    this.registrando.set(true);
+    this.api.registrarTransferencia({
+      sucursalOrigenId: this.origen!, sucursalDestinoId: this.destino!,
+      lineas: this.lineas.map(l => ({ articuloId: l.articulo.id, cantidad: l.cantidad! })),
+      observaciones: this.observaciones.trim() || null,
+    }).subscribe({
+      next: r => { this.registrando.set(false); this.registrada.set(r.id); },
+      error: e => { this.registrando.set(false); this.errorRegistro.set(mensajeDeError(e)); },
+    });
+  }
 
-  nueva() { /* esqueleto */ }
+  nueva() {
+    this.lineas = [];
+    this.ubicaciones.set([]);
+    this.origen = null;
+    this.destino = null;
+    this.observaciones = '';
+    this.textoArticulo = '';
+    this.articulos.set([]);
+    this.errorArticulo.set(null);
+    this.errorRegistro.set(null);
+    this.registrada.set(null);
+  }
 }
