@@ -111,6 +111,10 @@ public class ArticuloRepositorio : IConsultaArticulosRepositorio, IArticuloRepos
         return filas == 1;
     }
 
+    public Task ActualizarOriginalYMarcaAsync(int id, LaCentral.UseCases.Entidades.CambioTexto? codigoOriginal,
+        LaCentral.UseCases.Entidades.CambioTexto? marca, CancellationToken ct = default)
+        => Task.CompletedTask; // esqueleto
+
     // Un solo INSERT ... SELECT: la condición "activo" y el alta de la fila de stock (en cero,
     // si no existía) van en la misma sentencia. Con fila, solo cambia la ubicación.
     public async Task<bool> AsignarUbicacionAsync(int id, short sucursalId, string? ubicacionDeposito, CancellationToken ct = default)

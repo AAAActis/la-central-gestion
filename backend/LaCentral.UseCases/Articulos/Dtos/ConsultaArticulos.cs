@@ -58,7 +58,9 @@ public sealed record ArticuloDetalleConsultaDto(
     IReadOnlyList<PrecioModalidadConsultaDto> PreciosPorModalidad,
     string? MotivoBaja = null,
     // 058 CA-002: la alícuota de IVA por defecto, la que se propone en cada línea de compra. Sin dato, 21 %.
-    decimal AlicuotaIva = 21m);
+    decimal AlicuotaIva = 21m,
+    // C4 (D-S8-01): null = no cargado.
+    string? CodigoOriginal = null, string? Marca = null);
 
 /// <summary>
 /// Por qué una modalidad no tiene precio. Viaja con el dato: un precio ausente sin razón
@@ -85,7 +87,9 @@ public sealed record FichaArticuloDto(
     IReadOnlyList<PrecioModalidadFichaDto> Precios,
     string? MotivoBaja = null,
     // 058 CA-002: la alícuota de IVA por defecto, la que se propone en cada línea de compra.
-    decimal AlicuotaIva = 21m)
+    decimal AlicuotaIva = 21m,
+    // C4 (D-S8-01): null = no cargado.
+    string? CodigoOriginal = null, string? Marca = null)
 {
     /// <summary>HU-STK-01 CA-001: la suma de todas las sucursales.</summary>
     public decimal TotalExistencias => Existencias.Sum(e => e.Cantidad);

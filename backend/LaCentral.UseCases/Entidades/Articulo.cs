@@ -29,6 +29,9 @@ public class Existencia
     }
 }
 
+/// <summary>Un cambio de un texto opcional: null (sin cambio) no toca la columna; Valor null la borra.</summary>
+public sealed record CambioTexto(string? Valor);
+
 public class Articulo
 {
     public int Id { get; set; }
@@ -42,6 +45,10 @@ public class Articulo
     public DateTime? FechaBaja { get; set; }
 
     public decimal? CostoVigente { get; set; }
+
+    // C4 (D-S8-01): el original va normalizado como los códigos de proveedor; la marca, como se escribió.
+    public string? CodigoOriginal { get; set; }
+    public string? Marca { get; set; }
 
     public List<CodigoAlternativo> CodigosAlternativos { get; set; } = new();
     
