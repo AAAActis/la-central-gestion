@@ -17,7 +17,7 @@ using Xunit.Abstractions;
 namespace LaCentral.Tests.Integracion;
 
 /// <summary>
-/// POST /api/facturas-venta (HU-FVE-01) de punta a punta: JWT real, controlador, caso de uso,
+/// POST /api/facturas-venta (HU-FVE-01) y POST /api/facturas-venta/{id}/anulacion (HU-FVE-04) de punta a punta: JWT real, controlador, caso de uso,
 /// repositorio y PostgreSQL en un esquema aislado. El usuario sale del token.
 /// </summary>
 [Trait("Proveedor", "PostgreSQL")]
@@ -161,5 +161,99 @@ public class FacturasVentaApiPostgreSqlTests : IClassFixture<WebApplicationFacto
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
         await using var relectura = fixture.CrearContexto();
         Assert.Equal(0, await relectura.FacturaVenta.CountAsync());
+    }
+
+    // ---- HU-FVE-04 (024): anulación ----
+
+    private static async Task<int> VenderAsync(HttpClient cliente, Sembrado s)
+    {
+        var respuesta = await cliente.PostAsJsonAsync("/api/facturas-venta", Cuerpo(s));
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        return (await respuesta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+    }
+
+    private static async Task<(string Estado, decimal Stock)> EstadoYStockAsync(PostgreSqlPruebas fixture, Sembrado s, int id)
+    {
+        await using var relectura = fixture.CrearContexto();
+        return (await relectura.FacturaVenta.Where(f => f.Id == id).Select(f => f.Estado).SingleAsync(),
+            await relectura.Stock.Where(x => x.ArticuloId == s.ArticuloId && x.SucursalId == s.SucursalId).Select(x => x.Cantidad).SingleAsync());
+    }
+
+    [PostgreSqlFact]
+    public async Task Anular_Administrador_204_ConElUsuarioDelToken_YElStockVuelve_YOtraVez409()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var cliente = Cliente(fixture, "ADMINISTRADOR", s.UsuarioId);
+        var id = await VenderAsync(cliente, s);
+
+        var respuesta = await cliente.PostAsJsonAsync($"/api/facturas-venta/{id}/anulacion", new { motivo = "No retiró" });
+
+        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+        Assert.Equal(("ANULADA", 10m), await EstadoYStockAsync(fixture, s, id));
+        await using (var relectura = fixture.CrearContexto())
+            Assert.Equal(s.UsuarioId, await relectura.FacturaVenta.Where(f => f.Id == id).Select(f => f.UsuarioAnulacionId).SingleAsync());
+
+        var otraVez = await cliente.PostAsJsonAsync($"/api/facturas-venta/{id}/anulacion", new { motivo = "No retiró" });
+        Assert.Equal(HttpStatusCode.Conflict, otraVez.StatusCode);
+        Assert.Equal(("ANULADA", 10m), await EstadoYStockAsync(fixture, s, id));
+    }
+
+    [PostgreSqlFact]
+    public async Task Anular_Operador_403YNoCambiaNada()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var cliente = Cliente(fixture, "OPERADOR", s.UsuarioId);
+        var id = await VenderAsync(cliente, s);
+
+        var respuesta = await cliente.PostAsJsonAsync($"/api/facturas-venta/{id}/anulacion", new { motivo = "No retiró" });
+
+        Assert.Equal(HttpStatusCode.Forbidden, respuesta.StatusCode);
+        Assert.Equal(("ACTIVA", 6m), await EstadoYStockAsync(fixture, s, id));
+    }
+
+    [PostgreSqlFact]
+    public async Task Anular_SinMotivo_400ConMensajeYNoCambiaNada()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var cliente = Cliente(fixture, "ADMINISTRADOR", s.UsuarioId);
+        var id = await VenderAsync(cliente, s);
+
+        var respuesta = await cliente.PostAsJsonAsync($"/api/facturas-venta/{id}/anulacion", new { motivo = "  " });
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        var problema = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains("motivo", problema.GetProperty("detail").GetString());
+        Assert.Equal(("ACTIVA", 6m), await EstadoYStockAsync(fixture, s, id));
+    }
+
+    [PostgreSqlFact]
+    public async Task Anular_FacturaInexistente_404()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var cliente = Cliente(fixture, "ADMINISTRADOR", s.UsuarioId);
+
+        var respuesta = await cliente.PostAsJsonAsync("/api/facturas-venta/999999/anulacion", new { motivo = "No retiró" });
+
+        Assert.Equal(HttpStatusCode.NotFound, respuesta.StatusCode);
+    }
+
+    [PostgreSqlFact]
+    public async Task Anular_SinSesion_401YNoCambiaNada()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        int id;
+        using (var vendedor = Cliente(fixture, "OPERADOR", s.UsuarioId))
+            id = await VenderAsync(vendedor, s);
+        using var cliente = Cliente(fixture, rol: null);
+
+        var respuesta = await cliente.PostAsJsonAsync($"/api/facturas-venta/{id}/anulacion", new { motivo = "No retiró" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
+        Assert.Equal(("ACTIVA", 6m), await EstadoYStockAsync(fixture, s, id));
     }
 }

@@ -82,4 +82,10 @@ public class FacturaVentaRepositorio : IFacturaVentaRepositorio
 
         return Result<int>.Success(fila.Id);
     }
+
+    public Task<FacturaVentaParaAnular?> ObtenerParaAnularAsync(int id, CancellationToken ct = default)
+        => throw new NotImplementedException();
+
+    public Task<Result> AnularConEfectosAsync(AnulacionFacturaVenta anulacion, CancellationToken ct = default)
+        => throw new NotImplementedException();
 }

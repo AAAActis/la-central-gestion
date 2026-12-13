@@ -99,3 +99,18 @@
 - Suite completa sobre `cf74f81`: `Passed!  - Failed:     0, Passed:  1320, Skipped:     0, Total:  1320`. auditor-persistencia (`06941a5..cf74f81`): **APTO** (observación: no se probó un 40P01 con dos transacciones reales, solo el orden de las filas).
 - Paso 4: ESTADO al día y PR apilado sobre el #246.
 - Abierto: nada de la 020; la pantalla es la 047.
+
+## 13/12/2026 · 024 · anulación de factura de venta (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> hace asi un pr por cada hu no frenes
+
+**Plan:**
+1. Spec corta: `POST /api/facturas-venta/{id}/anulacion`, como la anulación de compra (028); P8-04 provisoria (D-S8-03): solo ADMINISTRADOR, con motivo.
+2. Tests en rojo (Moq, PostgreSQL con relectura, atomicidad CA-005 con trigger, doble anulación simultánea, HTTP).
+3. Puerto, caso de uso, repositorio, endpoint.
+4. Suite completa, `/code-review`, verificadores, ESTADO y PR apilado sobre el #247.
+
+**Estado:** en curso
+- Paso 1 (decisiones técnicas, D-S7-13): `POST /api/facturas-venta/{id}/anulacion` con `{ motivo }`, 204. Orden de guardas como la 028: sesión (401) → ADMINISTRADOR (403, P8-04) → motivo (400, CA-002) → existe (404) → activa (409, CA-004). Escritura en la unidad de trabajo: la cabecera pasa a ANULADA solo si sigue ACTIVA (dos anulaciones simultáneas no devuelven dos veces) y después se suma a la sucursal de salida la cantidad de cada línea, en orden de artículo (CA-001). Si la suma no entra en `stock.cantidad`, Invalido y no queda nada (CA-005). CA-003 lo resuelve el índice parcial (ya probado en la 021); acá se prueba el recorrido anular → registrar con el mismo número. CA-004 «modificarla» se cubre en la 023.
+- Paso 2: tests en rojo con el esqueleto. Filtrado `AnularFacturaVenta|FacturasVentaApi`: `Failed: 26, Passed: 5, Total: 31` (las 4 de la 021 siguen verdes; pasa `Anular_SinSesion_401`, caracterización: lo frena el `[Authorize]`). Los rojos son por `NotImplementedException` (los HTTP, por el 500 que deja).

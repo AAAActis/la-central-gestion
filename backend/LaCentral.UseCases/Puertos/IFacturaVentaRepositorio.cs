@@ -26,4 +26,14 @@ public interface IFacturaVentaRepositorio
     /// no entra en su columna: la unidad de trabajo descarta lo escrito.
     /// </summary>
     Task<Result<int>> RegistrarConEfectosAsync(FacturaVenta factura, CancellationToken ct = default);
+
+    /// <summary>HU-FVE-04 (024): número y estado de la factura, o null si no existe.</summary>
+    Task<FacturaVentaParaAnular?> ObtenerParaAnularAsync(int id, CancellationToken ct = default);
+
+    /// <summary>
+    /// HU-FVE-04 (024): marca la factura ANULADA (solo si sigue ACTIVA; si no, Conflicto) y devuelve a la
+    /// sucursal de salida la cantidad de cada línea (CA-001). Se llama dentro de IUnidadDeTrabajo: si la
+    /// devolución no entra en el stock, Invalido y la unidad descarta todo (CA-005).
+    /// </summary>
+    Task<Result> AnularConEfectosAsync(AnulacionFacturaVenta anulacion, CancellationToken ct = default);
 }
