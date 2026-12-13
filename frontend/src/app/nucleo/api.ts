@@ -588,6 +588,45 @@ export interface DisponibilidadVenta {
   cubre: boolean;
 }
 
+/** HU-FVE-02 (022): criterios de `GET /api/facturas-venta`; las fechas en ISO (aaaa-mm-dd). */
+export interface FiltroFacturasVenta {
+  clienteId?: number | null;
+  numero?: string;
+  desde?: string;
+  hasta?: string;
+}
+
+/** HU-FVE-02 (022): una fila del listado; las anuladas vienen marcadas. */
+export interface FacturaVentaResumen {
+  id: number;
+  clienteId: number;
+  cliente: string;
+  numero: string;
+  fecha: string;
+  sucursalId: number;
+  sucursal: string;
+  medioCobro: string;
+  total: number;
+  anulada: boolean;
+}
+
+/** HU-FVE-02 (022): la factura completa, con sus líneas y su anulación si la tiene. */
+export interface FacturaVentaDetalle extends FacturaVentaResumen {
+  ordenCompra: string | null;
+  movil: string | null;
+  conComprobanteFiscal: boolean;
+  motivoAnulacion: string | null;
+  fechaAnulacion: string | null;
+  lineas: { articuloId: number; codigo: string; articulo: string; cantidad: number; precioUnitario: number; subtotal: number }[];
+}
+
+/** HU-FVE-03 (023): solo la salida, la OC y el móvil. Una OC o un móvil vacíos se borran. */
+export interface ModificacionFacturaVenta {
+  sucursalId: number;
+  ordenCompra: string;
+  movil: string;
+}
+
 /** El detalle de un ProblemDetails, o un texto genérico según el código. */
 export function mensajeDeError(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) return 'Error inesperado.';

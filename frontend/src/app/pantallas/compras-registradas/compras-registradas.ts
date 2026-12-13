@@ -14,6 +14,18 @@ import { CampoFormulario, Formulario, ValoresFormulario } from '../../compartido
 
 const TAMANO_PAGINA = 20;
 
+interface PrecioRevertido {
+  articuloId: number; codigoInterno: string; nombre: string;
+  cargando: boolean; costo: number | null; lista: number | null; error: string | null;
+}
+
+/** HU-UI-10 (048) CA-005: el resultado de la reversión de existencias y precios al anular. */
+interface ReversionCompra {
+  numero: string;
+  lineas: { articuloId: number; codigoInterno: string; nombre: string; cantidad: number; sucursal: string }[];
+  precios: PrecioRevertido[];
+}
+
 /**
  * HU-FCO-02 (026) · Consulta de facturas de compra registradas: por proveedor, número y
  * rangos de emisión y de vencimiento. Las anuladas se muestran marcadas (CA-005).
@@ -21,6 +33,7 @@ const TAMANO_PAGINA = 20;
  * (CA-006 y CA-007 v1.2, D-S7-04); a un OPERADOR la API le responde 403 y se muestra su mensaje.
  * HU-FCO-03 (027) · Un ADMINISTRADOR corrige la sucursal de destino de una factura activa,
  * de toda la factura o línea por línea (D-S7-26). Solo el destino: nada más es editable (CA-002).
+ * HU-UI-10 (048) CA-005 · Al anular, el ADMINISTRADOR ve qué salió del stock y el costo y la Lista que quedaron.
  */
 const CAMPOS_ANULACION: CampoFormulario[] = [
   { nombre: 'motivo', etiqueta: 'Motivo', obligatorio: true },
@@ -59,6 +72,32 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
     </section>
 
     @if (aviso()) { <p class="aviso ok" role="status">{{ aviso() }}</p> }
+    @if (reversion(); as rv) {
+      <section class="tarjeta" data-reversion>
+        <h2>Stock y precios después de anular la factura {{ rv.numero }}</h2>
+        <ul>
+          @for (l of rv.lineas; track l.articuloId + '-' + l.sucursal) {
+            <li><span class="mono">{{ l.codigoInterno }}</span> {{ l.nombre }}: −{{ l.cantidad | number: '1.0-3' }} en {{ l.sucursal }}</li>
+          }
+        </ul>
+        <table class="sin-seleccion" data-precios>
+          <thead><tr><th>Artículo</th><th>Costo vigente</th><th>Lista</th></tr></thead>
+          <tbody>
+            @for (pr of rv.precios; track pr.articuloId) {
+              <tr><td><span class="mono">{{ pr.codigoInterno }}</span> {{ pr.nombre }}</td>
+                @if (pr.error) { <td colspan="2" class="error">{{ pr.error }}</td> }
+                @else if (pr.cargando) { <td colspan="2" class="tenue">Consultando…</td> }
+                @else {
+                  <td>{{ pr.costo === null ? 'sin costo' : '$ ' + (pr.costo | number: '1.2-2') }}</td>
+                  <td>{{ pr.lista === null ? 'sin precio' : '$ ' + (pr.lista | number: '1.2-2') }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="tenue">Los precios se recalcularon con el costo que quedó vigente.</p>
+      </section>
+    }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     } @else if (resultado(); as r) {
@@ -222,6 +261,7 @@ export class ComprasRegistradas {
 
   buscar() {
     this.aviso.set(null);
+    this.reversion.set(null);
     this.buscado = {
       proveedorId: this.proveedor()?.id ?? null, numero: this.numero,
       emisionDesde: this.emisionDesde, emisionHasta: this.emisionHasta,
@@ -260,6 +300,7 @@ export class ComprasRegistradas {
 
   abrirAnulacion(f: FacturaCompraResumen) {
     this.aAnular.set(f);
+
     this.valoresAnulacion.set({});
     this.errorAnulacion.set(null);
     this.anulacionAbierta.set(true);
@@ -275,11 +316,22 @@ export class ComprasRegistradas {
         this.enviando.set(false);
         this.anulacionAbierta.set(false);
         this.aviso.set(`Factura ${f.numero} anulada.`);
+        this.mostrarReversion(f);
         this.irA(this.resultado()?.pagina ?? 1);
       },
       error: e => { this.enviando.set(false); this.errorAnulacion.set(mensajeDeError(e)); },
     });
   }
+
+  // ---- 048 CA-005 · el resultado de la reversión ----
+  readonly reversion = signal<ReversionCompra | null>(null);
+  private lineasAAnular: DestinoFacturaCompra | null = null;
+  private pedidoLineas?: Subscription;
+
+  /** Lo que salió del stock y, de cada artículo, el costo y la Lista que quedaron (la ficha, ya recalculada). */
+  private mostrarReversion(f: FacturaCompraResumen) { /* esqueleto */ }
+
+  private fijarPrecio(numero: string, articuloId: number, cambios: Partial<PrecioRevertido>) { /* esqueleto */ }
 
   // ---- 027 · corregir el destino ----
   private readonly sesion = inject(SesionActual);
