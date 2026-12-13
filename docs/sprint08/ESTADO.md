@@ -21,7 +21,7 @@ falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo rot
 | #30 | 023 · HU-FVE-03 · modificación acotada | 2 | 021, P8-02 | PR apilado sobre el #250 (`PUT /api/facturas-venta/{id}`: salida, OC y móvil; P8-02 provisoria) |
 | #50 | 048 · HU-UI-10 · pantallas de facturas (venta; CA-005 también compra) | 5 | 021, 024 | Partida en dos PR. **048a** (carga, CA-001 a CA-004) lista en `feature/048-pantalla-factura-venta`: frontend 547/547 sobre `b5389a7`, verificador-tdd APTO en la ronda 2 (auditor no aplica: solo frontend). PR apilado sobre el #251. **048b** (ventas registradas: consulta, detalle, modificación, anulación; CA-005 en venta y compra) lista en `feature/048b-ventas-registradas`: frontend 584/584 sobre `7ea5970`, verificador-tdd APTO en la ronda 3. PR apilado sobre el de la 048a. **048 completa del lado del código; falta el recorrido manual** |
 | #27 | 020 · HU-STK-04 · transferencia entre ubicaciones | 8 | P8-05 (provisoria) | `POST /api/stock/transferencias` en `feature/020-transferencia-sucursales`, apilada sobre el #246; suite 1320/1320 sobre `cf74f81`, verificador-tdd APTO (ronda 2), auditor APTO |
-| #49 | 047 · HU-UI-09 · pantalla de stock y transferencias | 3 | 020 | Pendiente |
+| #49 | 047 · HU-UI-09 · pantalla de stock y transferencias | 3 | 020 | Pantalla «Transferencia de stock» en `feature/047-pantalla-stock`: frontend 609/609 sobre `2b5a1d1`, verificador-tdd APTO en la ronda 2 (auditor no aplica). PR apilado sobre el #253. Falta el recorrido manual |
 | #47 | 046 · HU-UI-08 · pantalla de artículos (existe) | 5 | **C4** | Pendiente |
 | #41 | 040 · HU-UI-02 · inicio de sesión (existe; CA sin verificar) | 2 | — | Pendiente |
 | #53 | 051 · HU-UI-13 · manejo global de errores y avisos | 2 | — | Pendiente |
@@ -119,3 +119,4 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
 - 13/12 · 023 (modificación) lista; PR apilado sobre el #250. Supuesto para el equipo: solo salida, OC y móvil se corrigen. Las ventas (021, 019, 020, 024, 022, 023) quedan del lado API; sigue la 048 (pantallas de facturas).
 - 13/12 · 048a (pantalla de carga de la factura de venta) lista; PR apilado sobre el #251. Sigue la 048b (ventas registradas).
 - 13/12 · 048b (ventas registradas y CA-005) lista; PR apilado sobre el de la 048a. Sigue la 047 (pantallas de stock y transferencias).
+- 13/12 · 047 (transferencia de stock) lista; PR apilado sobre el #253. Sigue el script 19 + 046 (C4 opción A: código original y marca en el artículo).
