@@ -30,7 +30,7 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
   selector: 'app-articulos',
   imports: [FormsModule, DatePipe, DecimalPipe, Listado, ConfirmacionMotivo],
   template: `
-    <app-listado [consultar]="consultar" [columnas]="['Código interno', 'Nombre', 'Códigos de proveedor', '']"
+    <app-listado [consultar]="consultar" [columnas]="['Código interno', 'Nombre', 'Original', 'Marca', 'Códigos de proveedor', '']"
       etiqueta="Buscar artículos" nombrePlural="artículos"
       ayuda="Código interno, código de proveedor o nombre. Usá * para buscar alternativas: filtro * correa"
       inicial="Buscá un artículo para consultar su ficha.">
@@ -38,6 +38,8 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
       <ng-template #fila let-a>
         <td class="mono">{{ a.codigoInterno }}</td>
         <td>{{ a.nombre }}</td>
+        <td class="mono">{{ a.codigoOriginal ?? '—' }}</td>
+        <td>{{ a.marca ?? '—' }}</td>
         <td>
           @for (c of a.codigosProveedor; track c.proveedorId) {
             <span class="codigo" [title]="c.razonSocial">{{ c.codigo }}</span>
@@ -84,6 +86,8 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
         <h2><span class="mono">{{ f.codigoInterno }}</span> · {{ f.nombre }}
           @if (!f.activo) { <span class="etiqueta">inactivo</span> }</h2>
         <p class="dato-clave">Costo vigente: @if (f.costoVigente !== null) { $ {{ f.costoVigente | number: '1.2-2' }} } @else { <span class="tenue">sin costo</span> }</p>
+        <p data-original-marca>Código original: @if (f.codigoOriginal) { <span class="mono">{{ f.codigoOriginal }}</span> } @else { <span class="tenue">sin cargar</span> }
+          · Marca: @if (f.marca) { {{ f.marca }} } @else { <span class="tenue">sin cargar</span> }</p>
         <div class="fila">
           <p data-alicuota>Alícuota de IVA: {{ textoAlicuota(f.alicuotaIva ?? 21) }}</p>
           @if (alicuotas(); as opciones) {
@@ -323,6 +327,8 @@ export class Articulos {
         .filter(c => c.codigo.trim() !== '')
         .map(c => ({ proveedorId: Number(c.proveedorId), codigo: c.codigo })),
     };
+    if (this.nuevo.codigoOriginal?.trim()) alta.codigoOriginal = this.nuevo.codigoOriginal;
+    if (this.nuevo.marca?.trim()) alta.marca = this.nuevo.marca;
     this.api.crear(alta).subscribe({
       next: creado => {
         this.alta.set(false);
@@ -352,6 +358,11 @@ export class Articulos {
   readonly errorModificacion = signal<string | null>(null);
   readonly errorCodigos = signal<string | null>(null);
   readonly errorEstado = signal<string | null>(null);
+
+  /** null = no se tocó; "" = se vació a propósito. */
+  private static cambio(escrito?: string | null, actual?: string | null): string | null {
+    return (escrito ?? '') === (actual ?? '') ? null : (escrito ?? '');
+  }
 
   private static edicionDe(f: FichaArticulo): ModificacionArticulo {
     return {
@@ -403,6 +414,8 @@ export class Articulos {
       codigosProveedor: this.edicion.codigosProveedor
         .filter(c => c.codigo.trim() !== '')
         .map(c => ({ proveedorId: Number(c.proveedorId), codigo: c.codigo })),
+      codigoOriginal: Articulos.cambio(this.edicion.codigoOriginal, f.codigoOriginal),
+      marca: Articulos.cambio(this.edicion.marca, f.marca),
     };
     this.api.modificar(f.id, cambios).subscribe({
       next: () => this.cargarFicha(f.id),
