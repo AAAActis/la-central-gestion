@@ -32,7 +32,9 @@ public sealed record CodigoProveedorResumenDto(int ProveedorId, string RazonSoci
 /// <summary>HU-ART-02: cada resultado lleva su Id y sus códigos de proveedor.</summary>
 public sealed record ArticuloResultadoBusquedaDto(
     int Id, string CodigoInterno, string Nombre, bool Activo,
-    IReadOnlyList<CodigoProveedorResumenDto> CodigosProveedor);
+    IReadOnlyList<CodigoProveedorResumenDto> CodigosProveedor,
+    // C4 (D-S8-01): el mismo original puede estar en dos artículos; la marca los distingue en la lista.
+    string? CodigoOriginal = null, string? Marca = null);
 
 public sealed record PaginaArticulosDto(
     IReadOnlyList<ArticuloResultadoBusquedaDto> Articulos, int Total, int Pagina, int TamanoPagina,

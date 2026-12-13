@@ -139,6 +139,21 @@ public class CodigoOriginalMarcaPostgreSqlTests
     }
 
     [PostgreSqlFact]
+    public async Task Busqueda_CadaResultadoTraeSuOriginalYSuMarca()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        // El mismo original en dos artículos (sin unicidad, D-S8-01): la marca es lo que los distingue en la lista.
+        var mann = await CrearAsync(fixture, "Filtro de aceite", "W712", "Mann");
+        var fram = await CrearAsync(fixture, "Filtro de aceite", "W712", "Fram");
+
+        await using var contexto = fixture.CrearContexto();
+        var pagina = await new ArticuloRepositorio(contexto).BuscarAsync(new ConsultaArticulos("W712"));
+
+        Assert.Equal(new[] { (mann, "W712", "Mann"), (fram, "W712", "Fram") }.OrderBy(t => t.Item1),
+            pagina.Articulos.Select(a => (a.Id, a.CodigoOriginal, a.Marca)).OrderBy(t => t.Id));
+    }
+
+    [PostgreSqlFact]
     public async Task Busqueda_PorLaMarcaJuntoConElNombre()
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
