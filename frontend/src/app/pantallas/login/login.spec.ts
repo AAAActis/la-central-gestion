@@ -83,8 +83,39 @@ describe('Login · pantalla de acceso (HU-UI-03)', () => {
     responder(0);
     escrito();
 
-    expect(aviso()?.textContent).toContain('No hay conexión con la API');
+    expect(aviso()?.textContent).toContain('No hay conexión con el servidor');
   }));
+
+  // 040 · CA-003: sin respuesta del servidor (o con el proxy sin poder llegarle), sin detalles técnicos.
+  for (const [status, texto] of [
+    [0, 'No hay conexión con el servidor. Probá de nuevo.'],
+    [502, 'No hay conexión con el servidor. Probá de nuevo.'],
+    [503, 'No hay conexión con el servidor. Probá de nuevo.'],
+    [504, 'No hay conexión con el servidor. Probá de nuevo.'],
+    [500, 'El servidor no pudo completar la operación. Probá de nuevo.'],
+  ] as const) {
+    it(`040 CA-003 · con estado ${status} lo dice sin detalles técnicos y deja reintentar`, fakeAsync(() => {
+      montar();
+      intentar();
+      responder(status);
+      escrito();
+      expect(aviso()?.textContent?.trim()).toBe(texto);
+      expect(ingresar().disabled).toBeFalse();
+    }));
+  }
+
+  // 040 · CA-004: cada campo vacío bloquea el envío y se señala; el otro, no.
+  for (const [vacio, usuario, contrasena] of [['Usuario', '', 'clave'], ['Contraseña', 'admin', '']] as const) {
+    it(`040 CA-004 · sin ${vacio} no envía y señala ese campo`, fakeAsync(() => {
+      montar();
+      intentar(usuario, contrasena);
+      servidor.expectNone('/api/acceso/login');
+      const marcados = Array.from(raiz().querySelectorAll<HTMLInputElement>('input[aria-invalid="true"]'));
+      expect(marcados).toEqual([campo(vacio)]);
+      expect(raiz().textContent).toContain('Este campo es obligatorio.');
+      tick();
+    }));
+  }
 
   it('Ingresar es la única acción principal de la pantalla', () => {
     montar();
