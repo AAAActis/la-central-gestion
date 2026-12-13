@@ -229,6 +229,22 @@ public class FacturasVentaApiPostgreSqlTests : IClassFixture<WebApplicationFacto
         Assert.Equal(("ACTIVA", 6m), await EstadoYStockAsync(fixture, s, id));
     }
 
+    /// <summary>Sin cuerpo lo frena el model binding (400) antes del caso de uso: no hay pedido nulo.</summary>
+    [PostgreSqlFact]
+    public async Task Anular_SinCuerpo_400YNoCambiaNada()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var cliente = Cliente(fixture, "ADMINISTRADOR", s.UsuarioId);
+        var id = await VenderAsync(cliente, s);
+
+        var respuesta = await cliente.PostAsync($"/api/facturas-venta/{id}/anulacion",
+            new StringContent("", System.Text.Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Equal(("ACTIVA", 6m), await EstadoYStockAsync(fixture, s, id));
+    }
+
     [PostgreSqlFact]
     public async Task Anular_FacturaInexistente_404()
     {

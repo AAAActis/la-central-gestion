@@ -94,10 +94,6 @@ public class AnularFacturaVentaUseCaseTests
         Assert.Contains("motivo", resultado.Error);
     }
 
-    [Fact]
-    public async Task CA002_PedidoNulo_Invalido()
-        => AssertFallo(await Caso().EjecutarAsync(FacturaActiva, null!), TipoError.Invalido);
-
     // ---- CA-004: ya anulada ----
 
     [Fact]

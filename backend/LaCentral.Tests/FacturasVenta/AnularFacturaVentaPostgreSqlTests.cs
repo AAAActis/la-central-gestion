@@ -298,22 +298,24 @@ public class AnularFacturaVentaPostgreSqlTests
         Assert.Equal(999_999_999.999m, (await StockAsync(relectura))[(e.Mayor, e.Fragueiro)]);
     }
 
-    /// <summary>Sin fila de stock en la salida no hay a dónde devolver: Invalido y no queda nada.</summary>
+    /// <summary>
+    /// Ningún camino de la aplicación borra filas de stock, pero una corrección de datos a mano sí puede: la
+    /// anulación no se traba, crea la fila con lo devuelto (CA-001).
+    /// </summary>
     [PostgreSqlFact]
-    public async Task CA005_SinFilaDeStockEnLaSalida_InvalidoYNoQuedaNada()
+    public async Task CA001_SinFilaDeStockEnLaSalida_LaCreaConLoDevuelto()
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
         var e = await SembrarAsync(fixture);
         await using (var preparar = fixture.CrearContexto())
             await preparar.Stock.Where(s => s.ArticuloId == e.Mayor && s.SucursalId == e.Fragueiro).ExecuteDeleteAsync();
-        Dictionary<(int, short), decimal> antes;
-        await using (var foto = fixture.CrearContexto())
-            antes = await StockAsync(foto);
 
         var resultado = await AnularAsync(e);
 
-        Assert.Equal(TipoError.Invalido, resultado.Tipo);
-        await AfirmarQueNoCambioNadaAsync(e, antes);
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        await using var relectura = fixture.CrearContexto();
+        var stock = await StockAsync(relectura);
+        Assert.Equal((5m, 2.5m), (stock[(e.Menor, e.Fragueiro)], stock[(e.Mayor, e.Fragueiro)]));
     }
 
     // ---- Lectura del repositorio ----
