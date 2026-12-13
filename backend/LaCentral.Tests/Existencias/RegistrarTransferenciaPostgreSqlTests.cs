@@ -140,6 +140,28 @@ public class RegistrarTransferenciaPostgreSqlTests
         Assert.False(stock.ContainsKey((e.A2, e.Destino)));
     }
 
+    /// <summary>El destino ya está en el máximo de NUMERIC(12,3): sumar desbordaría (22003). Es 400, no 500, y no queda nada.</summary>
+    [PostgreSqlFact]
+    public async Task ElDestinoNoEntraEnLaColumna_InvalidoYNoQuedaNada()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+        await using (var preparar = fixture.CrearContexto())
+            await preparar.Stock.Where(s => s.ArticuloId == e.A1 && s.SucursalId == e.Destino)
+                .ExecuteUpdateAsync(s => s.SetProperty(x => x.Cantidad, 999_999_999.5m));
+
+        Result<RegistrarTransferenciaResponse> r;
+        await using (var contexto = fixture.CrearContexto())
+            r = await Caso(contexto, e).EjecutarAsync(Pedido(e) with { Lineas = [new(e.A1, 1m)] });
+
+        Assert.Equal(TipoError.Invalido, r.Tipo);
+        Assert.Contains("máximo", r.Error);
+        await using var relectura = fixture.CrearContexto();
+        Assert.Equal(0, await relectura.Transferencia.CountAsync());
+        var stock = await StockAsync(relectura);
+        Assert.Equal((10m, 999_999_999.5m), (stock[(e.A1, e.Origen)], stock[(e.A1, e.Destino)]));
+    }
+
     [PostgreSqlFact]
     public async Task Atomicidad_FallaElMotorEnElDestinoDeLaSegundaLinea_NoQuedaNada()
     {
