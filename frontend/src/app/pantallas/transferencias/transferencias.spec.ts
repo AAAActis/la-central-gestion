@@ -157,14 +157,14 @@ describe('Transferencias · HU-UI-09', () => {
     expect(transferir().disabled).toBeFalse();
   });
 
-  it('CA-004: la diferencia se calcula contra el origen elegido, y una existencia negativa cuenta como cero', async () => {
+  it('CA-004: la diferencia se calcula contra el origen elegido, y con existencia negativa como la API (cantidad − existencia)', async () => {
     await agregar(10, ficha(10, -3, 10));
     await cantidad(0, 4);
     expect(raiz().querySelector('[data-faltante]')).toBeNull();
 
     await elegir('Origen', 'Fragueiro');
     await elegir('Destino', 'San Vicente');
-    expect(raiz().querySelector('[data-faltante]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('En Fragueiro hay -3: faltan 4.');
+    expect(raiz().querySelector('[data-faltante]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('En Fragueiro hay -3: faltan 7.');
     expect(transferir().disabled).toBeTrue();
   });
 
@@ -256,5 +256,68 @@ describe('Transferencias · HU-UI-09', () => {
     expect(filas().length).toBe(0);
     expect(campo('Origen')).withContext('sin artículos no hay ubicaciones').toBeUndefined();
     expect(transferir().disabled).toBeTrue();
+  });
+
+  // ── Hallazgos del /code-review ─────────────────────────────────────────────────────────
+  it('si la API la rechaza, vuelve a leer el stock de cada línea: el faltante se ve y no se reintenta igual', async () => {
+    await agregar(10, ficha(10, 5, 5));
+    await cantidad(0, 3);
+    transferir().click();
+    servidor.expectOne('/api/stock/transferencias')
+      .flush({ detail: 'En San Vicente hay 0 de LC-10: faltan 3.' }, { status: 400, statusText: 'Bad Request' });
+    servidor.expectOne('/api/articulos/10').flush(ficha(10, 5, 0));
+    fixture.detectChanges();
+    expect(raiz().querySelector('[data-faltante]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('En San Vicente hay 0: faltan 3.');
+    expect(transferir().disabled).toBeTrue();
+  });
+
+  it('una cantidad con más de 3 decimales o de 10 dígitos enteros se avisa en la línea y no habilita «Transferir»', async () => {
+    await agregar(10, ficha(10, 5, 2e9));
+    await cantidad(0, 1.2345);
+    expect(raiz().querySelector('[data-cantidad-invalida]')?.textContent).toContain('hasta 3 decimales');
+    expect(transferir().disabled).toBeTrue();
+    await cantidad(0, 1e9);
+    expect(raiz().querySelector('[data-cantidad-invalida]')).not.toBeNull();
+    expect(transferir().disabled).toBeTrue();
+    await cantidad(0, 1.234);
+    expect(raiz().querySelector('[data-cantidad-invalida]')).toBeNull();
+    expect(transferir().disabled).toBeFalse();
+  });
+
+  it('la ficha de una línea que ya se sacó no trae de vuelta origen y destino', async () => {
+    c.textoArticulo = 'LC-10';
+    c.enterArticulo();
+    servidor.expectOne(r => r.url === '/api/articulos').flush(pagina(articulo(10, 'LC-10')));
+    const tardia = servidor.expectOne('/api/articulos/10');
+    fixture.detectChanges();
+    c.sacar(0);
+    fixture.detectChanges();
+    tardia.flush(ficha(10, 5, 5));
+    fixture.detectChanges();
+    expect(campo('Origen')).toBeUndefined();
+    expect(c.lineas.length).toBe(0);
+  });
+
+  it('una búsqueda nueva cancela la anterior que seguía en vuelo', () => {
+    c.textoArticulo = 'filtro';
+    c.buscarArticulo();
+    const vieja = servidor.expectOne(r => r.url === '/api/articulos' && r.params.get('texto') === 'filtro');
+    c.textoArticulo = 'correa';
+    c.buscarArticulo();
+    expect(vieja.cancelled).toBeTrue();
+    servidor.expectOne(r => r.url === '/api/articulos' && r.params.get('texto') === 'correa').flush(pagina());
+  });
+
+  it('mientras se transfiere, no se pueden cambiar las líneas ni las ubicaciones', async () => {
+    await agregar(10, ficha(10, 5, 5));
+    await cantidad(0, 1);
+    transferir().click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const sacar = Array.from(filas()[0].querySelectorAll('button')).find(b => b.textContent?.includes('Sacar'))!;
+    expect(sacar.matches(':disabled')).withContext('«Sacar»').toBeTrue();
+    expect(campo('Origen')!.matches(':disabled')).withContext('origen').toBeTrue();
+    expect(raiz().querySelector<HTMLInputElement>('input[aria-label="Cantidad de LC-10"]')!.matches(':disabled')).withContext('cantidad').toBeTrue();
+    servidor.expectOne('/api/stock/transferencias').flush({ id: 1 }, { status: 201, statusText: 'Created' });
   });
 });
