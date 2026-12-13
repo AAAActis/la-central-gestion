@@ -273,3 +273,35 @@
 - **BLOQUEADO EN:** nada técnico. El sprint sigue cuando Javi lo retome; las provisorias P8-01 y P8-03 dependen de Sergio, y P8-02, P8-04, P8-05 y los supuestos de la 023 y la 046a, del equipo.
 - PR #255 abierto (base `feature/047-pantalla-stock`), reviewers Javi y Lauti.
 - 13/12 23:56 · Santi aplicó el script 19 en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup antes), con `curl … | ssh atiz@arch docker exec -i lacentral_db psql …`; las tres terminaron en `19: TODO OK.` (informado por Santi). ESTADO actualizado: Javi no tiene que aplicar nada.
+
+## 13/12/2026 · B1 a B4 del Sprint 8, sin frenar (Javi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> Respuesta a tu pregunta: apilá la 046b sobre feature/046a-codigo-original-marca. Estoy mergeando la cadena de PRs en paralelo y no hace falta que esperes.
+>
+> Además: no puedo estar pendiente de vos, así que trabajá solo y sin frenar a pedirme OK entre pasos. Con la spec en mano (SPEC-SPRINT8-JAVI-CLAUDE-CODE.md), avanzá en orden con B1, B2, B3 y B4, un PR por bloque. Si un bloque se apoya en otro que todavía no está mergeado, apilalo sobre la rama anterior y aclará la base en el cuerpo del PR.
+>
+> Qué podés hacer sin preguntarme:
+> - Crear las ramas (git checkout -b), hacer commits (Conventional Commits, test en rojo antes del de producción) y pushear esas ramas de trabajo.
+> - Abrir los PRs. Un PR por bloque, con los CA uno por uno, la corrida de pruebas y qué quedó sin verificar.
+> - Escribir en docs/sprint08/BITACORA.md y actualizar ESTADO.md antes de cada push.
+> - Aplicar sin consultar las decisiones ya tomadas (D-S8-01 a D-S8-03, provisorias incluidas).
+>
+> Límites que siguen valiendo sin excepción:
+> - No mergees nada, ni pushees a develop o main, y nunca --force.
+> - No pongas connection strings, passwords ni tokens en archivos, commits ni mensajes. No pruebes contra la base lacentral.
+> - No cambies arquitectura, alcance ni modelo de datos. Si falta una decisión de negocio (P8-01, P8-03, etc.), no la resuelvas: dejá la provisoria, anotala en el PR como «para decidir» y seguí con lo que sí puedas.
+> - Si algo te bloquea de verdad (develop roto, tests rojos que no son tuyos, conflicto grande), no te quedes esperando: anotalo en la bitácora, dejalo para el final y pasá al siguiente bloque.
+>
+> Cuando termines (o te quedes sin nada que puedas avanzar solo), dejame un resumen corto: qué PRs abriste, qué verificaciones corriste y su resultado, qué decisiones quedan abiertas y qué te bloqueó.
+
+**Plan:**
+1. B1 · 046b sobre `feature/046a-codigo-original-marca`; B2, B3 y B4 apiladas en línea, cada una sobre la anterior.
+2. Por bloque: tests en rojo, producción, suite completa, `/code-review`, verificadores, ESTADO, push y PR.
+3. Se trabaja en un clon aparte: el checkout principal tiene cambios sin commitear y worktrees de otras sesiones (R1 de los verificadores), y no se tocan.
+
+**Estado:** en curso
+- B1 · rama `feature/046b-pantalla-articulos-original-marca`. Rojo `8fd7c80` (tests y esqueleto: tipos, inputs y campos de edición): `TOTAL: 9 FAILED, 32 SUCCESS` en las specs de Artículos, por aserción. Producción `ec45a00`: 41/41, suite 622/622, `ng build` verde (avisos previos: presupuesto 582,6 kB y NG8102 en `transferencias.ts`).
+- B1 · `/code-review`: 1 hallazgo (la ayuda del buscador no nombraba original ni marca), arreglado test primero (`3c9c976`, `346ab02`). Suite 623/623.
+- B1 · verificador-tdd (Sonnet) sobre `21ba275..346ab02`: **NO APTO**, 1 mutante vivo de 17 (marca en blanco en el alta sin test). `e487e62` (solo test): con la mutación `1 FAILED, 13 SUCCESS`, restaurado suite 623/623. Ronda 2 sobre `346ab02..e487e62`: **APTO**. Auditor no aplica (solo frontend).
+- B1 · queda sin verificar: el recorrido manual en `lacentral_demo`.
