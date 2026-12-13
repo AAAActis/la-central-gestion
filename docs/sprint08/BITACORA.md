@@ -271,3 +271,4 @@
 - Paso 1: 046a terminada (bloque anterior). Paso 2: sección «PARA JAVI · cómo seguir el Sprint 8» en `docs/sprint08/ESTADO.md`, en el mismo push que la 046a.
 - **Para Javi, al retomar:** leé «PARA JAVI» en el ESTADO. Próximo trabajo: 046b (pantalla de Artículos con original y marca), después 040, 051, #15 (012) y 052; y el recorrido DoD 10 del 8 sobre `lacentral_demo`. Antes de probar la 046a en una base, aplicá el script 19.
 - **BLOQUEADO EN:** nada técnico. El sprint sigue cuando Javi lo retome; las provisorias P8-01 y P8-03 dependen de Sergio, y P8-02, P8-04, P8-05 y los supuestos de la 023 y la 046a, del equipo.
+- PR #255 abierto (base `feature/047-pantalla-stock`), reviewers Javi y Lauti.

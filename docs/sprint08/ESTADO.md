@@ -22,7 +22,7 @@ falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo rot
 | #50 | 048 · HU-UI-10 · pantallas de facturas (venta; CA-005 también compra) | 5 | 021, 024 | Partida en dos PR. **048a** (carga, CA-001 a CA-004) lista en `feature/048-pantalla-factura-venta`: frontend 547/547 sobre `b5389a7`, verificador-tdd APTO en la ronda 2 (auditor no aplica: solo frontend). PR apilado sobre el #251. **048b** (ventas registradas: consulta, detalle, modificación, anulación; CA-005 en venta y compra) lista en `feature/048b-ventas-registradas`: frontend 584/584 sobre `7ea5970`, verificador-tdd APTO en la ronda 3. PR apilado sobre el de la 048a. **048 completa del lado del código; falta el recorrido manual** |
 | #27 | 020 · HU-STK-04 · transferencia entre ubicaciones | 8 | P8-05 (provisoria) | `POST /api/stock/transferencias` en `feature/020-transferencia-sucursales`, apilada sobre el #246; suite 1320/1320 sobre `cf74f81`, verificador-tdd APTO (ronda 2), auditor APTO |
 | #49 | 047 · HU-UI-09 · pantalla de stock y transferencias | 3 | 020 | Pantalla «Transferencia de stock» en `feature/047-pantalla-stock`: frontend 609/609 sobre `2b5a1d1`, verificador-tdd APTO en la ronda 2 (auditor no aplica). PR apilado sobre el #253. Falta el recorrido manual |
-| #47 | 046 · HU-UI-08 · pantalla de artículos (existe) | 5 | C4 (cerrada, D-S8-01) | Partida en dos PR. **046a** (script 19 + API: alta, modificación, ficha y búsqueda con código original y marca) lista en `feature/046a-codigo-original-marca`: backend 1440/1440 sobre `2193e51`, verificador-tdd APTO, auditor-persistencia APTO en la ronda 2. PR apilado sobre el #254. **046b** (la pantalla de Artículos: mostrar, cargar y editar original y marca; mostrarlos en la lista de búsqueda) **sin empezar** |
+| #47 | 046 · HU-UI-08 · pantalla de artículos (existe) | 5 | C4 (cerrada, D-S8-01) | Partida en dos PR. **046a** (script 19 + API: alta, modificación, ficha y búsqueda con código original y marca) lista en `feature/046a-codigo-original-marca`: backend 1440/1440 sobre `2193e51`, verificador-tdd APTO, auditor-persistencia APTO en la ronda 2. **PR #255** apilado sobre el #254. **046b** (la pantalla de Artículos: mostrar, cargar y editar original y marca; mostrarlos en la lista de búsqueda) **sin empezar** |
 | #41 | 040 · HU-UI-02 · inicio de sesión (existe; CA sin verificar) | 2 | — | Pendiente |
 | #53 | 051 · HU-UI-13 · manejo global de errores y avisos | 2 | — | Pendiente |
 | #54 | 052 · HU-UI-14 · documentación del frontend | 5 | Todo lo demás | Pendiente (va al final) |
@@ -128,7 +128,7 @@ apagado en este repo, así que las ramas no se borran solas.
 | 7 | #252 | 048a | Pantalla de carga de la factura de venta |
 | 8 | #253 | 048b | Pantalla «Ventas registradas» + CA-005 en venta y compra |
 | 9 | #254 | 047 | Pantalla «Transferencia de stock» |
-| 10 | (el de la 046a) | 046a | Script 19 + API de código original y marca |
+| 10 | #255 | 046a | Script 19 + API de código original y marca |
 
 (#249 es el cierre del Sprint 7, de otra línea de trabajo: no es de esta cadena.)
 
