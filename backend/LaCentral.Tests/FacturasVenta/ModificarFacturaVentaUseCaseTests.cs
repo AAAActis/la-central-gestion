@@ -29,7 +29,7 @@ public class ModificarFacturaVentaUseCaseTests
     {
         _facturas.Setup(f => f.ObtenerSucursalesDeSalidaAsync(It.IsAny<CancellationToken>())).ReturnsAsync(new[] { Fragueiro, SanVicente });
         _facturas.Setup(f => f.ObtenerParaModificarAsync(FacturaActiva, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new FacturaVentaParaModificar("0003-00000001", true, Cliente, Fragueiro));
+            .ReturnsAsync(new FacturaVentaParaModificar("0003-00000001", true, Cliente, Fragueiro, "OC-1", "M-1"));
         _facturas.Setup(f => f.ObtenerParaModificarAsync(FacturaAnulada, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new FacturaVentaParaModificar("0003-00000002", false, Cliente, Fragueiro));
         _facturas.Setup(f => f.ModificarConEfectosAsync(It.IsAny<ModificacionFacturaVenta>(), It.IsAny<CancellationToken>()))
@@ -66,15 +66,34 @@ public class ModificarFacturaVentaUseCaseTests
     }
 
     [Theory]
-    [InlineData(null)]
     [InlineData("")]
     [InlineData("   ")]
-    public async Task CA001_ReferenciasVacias_QuedanEnNull(string? valor)
+    public async Task CA001_ReferenciasVacias_SeBorran(string? valor)
     {
         var resultado = await Caso().EjecutarAsync(FacturaActiva, new ModificarFacturaVentaRequest(Fragueiro, valor, valor));
 
         Assert.True(resultado.IsSuccess, resultado.Error);
         Assert.Equal(new ModificacionFacturaVenta(FacturaActiva, Fragueiro, Fragueiro, null, null), _modificacion);
+    }
+
+    // /code-review: un pedido que solo trae la salida no puede borrar en silencio la OC y el móvil.
+    [Fact]
+    public async Task CA001_ReferenciasAusentes_QuedanComoEstaban()
+    {
+        var resultado = await Caso().EjecutarAsync(FacturaActiva, new ModificarFacturaVentaRequest(SanVicente));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal(new ModificacionFacturaVenta(FacturaActiva, Fragueiro, SanVicente, "OC-1", "M-1"), _modificacion);
+    }
+
+    [Fact]
+    public async Task CA001_SoloUnaReferencia_LaOtraQuedaComoEstaba()
+    {
+        Assert.True((await Caso().EjecutarAsync(FacturaActiva, new ModificarFacturaVentaRequest(Fragueiro, Movil: "M-2"))).IsSuccess);
+        Assert.Equal(new ModificacionFacturaVenta(FacturaActiva, Fragueiro, Fragueiro, "OC-1", "M-2"), _modificacion);
+
+        Assert.True((await Caso().EjecutarAsync(FacturaActiva, new ModificarFacturaVentaRequest(Fragueiro, OrdenCompra: "OC-2"))).IsSuccess);
+        Assert.Equal(new ModificacionFacturaVenta(FacturaActiva, Fragueiro, Fragueiro, "OC-2", "M-1"), _modificacion);
     }
 
     [Fact]

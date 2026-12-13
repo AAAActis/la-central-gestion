@@ -150,11 +150,22 @@ public class ModificarFacturaVentaPostgreSqlTests
         var e = await SembrarAsync(fixture);
         var antes = await FotoAsync(e);
 
-        var resultado = await ModificarAsync(e, new ModificarFacturaVentaRequest(e.Fragueiro, null, " M-9 "));
+        var resultado = await ModificarAsync(e, new ModificarFacturaVentaRequest(e.Fragueiro, "", " M-9 "));
 
         Assert.True(resultado.IsSuccess, resultado.Error);
         Assert.Equal((e.Fragueiro, (string?)null, "M-9", "ACTIVA"), await CabeceraAsync(e));
         Assert.Equal(antes, await FotoAsync(e));
+    }
+
+    [PostgreSqlFact]
+    public async Task CA001_SoloLaSalida_LaOcYElMovilQuedanComoEstaban()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+
+        Assert.True((await ModificarAsync(e, new ModificarFacturaVentaRequest(e.SanVicente))).IsSuccess);
+
+        Assert.Equal((e.SanVicente, "OC-1", "M-1", "ACTIVA"), await CabeceraAsync(e));
     }
 
     /// <summary>
@@ -338,7 +349,7 @@ public class ModificarFacturaVentaPostgreSqlTests
         await using var contexto = fixture.CrearContexto();
         await using var transaccion = await contexto.Database.BeginTransactionAsync();
         var repositorio = new FacturaVentaRepositorio(contexto);
-        Assert.Equal(new FacturaVentaParaModificar("0003-00000020", true, e.Cliente, e.Fragueiro), await repositorio.ObtenerParaModificarAsync(e.Factura));
+        Assert.Equal(new FacturaVentaParaModificar("0003-00000020", true, e.Cliente, e.Fragueiro, "OC-1", "M-1"), await repositorio.ObtenerParaModificarAsync(e.Factura));
         Assert.Null(await repositorio.ObtenerParaModificarAsync(e.Otra + 1000));
     }
 }
