@@ -157,6 +157,25 @@ public class ModificarFacturaVentaPostgreSqlTests
         Assert.Equal(antes, await FotoAsync(e));
     }
 
+    /// <summary>
+    /// verificador-tdd ronda 1: con la misma salida el stock ni se lee ni se escribe. Con la fila en el tope de la
+    /// columna, devolver y volver a descontar desbordaría en el medio: corregir solo la OC no puede fallar por eso.
+    /// </summary>
+    [PostgreSqlFact]
+    public async Task CA001_LaMismaSalida_ConElStockEnElTope_IgualSeGuarda()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+        await FijarStockAsync(e, e.Mayor, e.Fragueiro, 999_999_999.999m);
+        var antes = await FotoAsync(e);
+
+        var resultado = await ModificarAsync(e, new ModificarFacturaVentaRequest(e.Fragueiro, "OC-9"));
+
+        Assert.True(resultado.IsSuccess, resultado.Error);
+        Assert.Equal((e.Fragueiro, "OC-9", "M-1", "ACTIVA"), await CabeceraAsync(e));
+        Assert.Equal(antes, await FotoAsync(e));
+    }
+
     [PostgreSqlFact]
     public async Task CA001_SoloLaSalida_LaOcYElMovilQuedanComoEstaban()
     {
