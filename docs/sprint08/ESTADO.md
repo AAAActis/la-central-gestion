@@ -14,7 +14,7 @@ falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo rot
 
 | Issue | HU | SP | Espera | Estado |
 |---|---|---|---|---|
-| #28 | 021 · HU-FVE-01 · registro de factura de venta (pide `medio_cobro`, D-S5-01) | 8 | P8-01, P8-03 (provisorias) | **API lista** en `feature/021-registro-factura-venta` (`POST /api/facturas-venta`): suite 1264/1264 sobre `a4829b0`, verificador-tdd APTO, auditor-persistencia APTO. PR sin abrir. La pantalla va en la 048 |
+| #28 | 021 · HU-FVE-01 · registro de factura de venta (pide `medio_cobro`, D-S5-01) | 8 | P8-01, P8-03 (provisorias) | **API lista** en `feature/021-registro-factura-venta` (`POST /api/facturas-venta`): suite 1264/1264 sobre `a4829b0`, verificador-tdd APTO, auditor-persistencia APTO. **PR #245** contra `develop`. La pantalla va en la 048 |
 | #26 | 019 · HU-STK-03 · descuento de stock por factura de venta | 5 | 021 | CA-001, 002, 004 y 005 entran con la 021 (#245). CA-003: `GET /api/stock/disponibilidad` en `feature/019-disponibilidad-otra-sucursal`, apilada sobre el #245; suite 1289/1289 sobre `96d8eac`, verificador-tdd APTO (ronda 2), auditor APTO |
 | #29 | 022 · HU-FVE-02 · consulta de facturas de venta | 3 | 021 | PR apilado sobre el #248 (`GET /api/facturas-venta` y `/{id}`) |
 | #31 | 024 · HU-FVE-04 · anulación | 5 | 021, P8-04 | PR apilado sobre el #247 (P8-04 provisoria: solo ADMINISTRADOR) |
@@ -22,7 +22,7 @@ falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo rot
 | #50 | 048 · HU-UI-10 · pantallas de facturas (venta; CA-005 también compra) | 5 | 021, 024 | Partida en dos PR. **048a** (carga, CA-001 a CA-004) lista en `feature/048-pantalla-factura-venta`: frontend 547/547 sobre `b5389a7`, verificador-tdd APTO en la ronda 2 (auditor no aplica: solo frontend). PR apilado sobre el #251. **048b** (ventas registradas: consulta, detalle, modificación, anulación; CA-005 en venta y compra) lista en `feature/048b-ventas-registradas`: frontend 584/584 sobre `7ea5970`, verificador-tdd APTO en la ronda 3. PR apilado sobre el de la 048a. **048 completa del lado del código; falta el recorrido manual** |
 | #27 | 020 · HU-STK-04 · transferencia entre ubicaciones | 8 | P8-05 (provisoria) | `POST /api/stock/transferencias` en `feature/020-transferencia-sucursales`, apilada sobre el #246; suite 1320/1320 sobre `cf74f81`, verificador-tdd APTO (ronda 2), auditor APTO |
 | #49 | 047 · HU-UI-09 · pantalla de stock y transferencias | 3 | 020 | Pantalla «Transferencia de stock» en `feature/047-pantalla-stock`: frontend 609/609 sobre `2b5a1d1`, verificador-tdd APTO en la ronda 2 (auditor no aplica). PR apilado sobre el #253. Falta el recorrido manual |
-| #47 | 046 · HU-UI-08 · pantalla de artículos (existe) | 5 | **C4** | Pendiente |
+| #47 | 046 · HU-UI-08 · pantalla de artículos (existe) | 5 | C4 (cerrada, D-S8-01) | Partida en dos PR. **046a** (script 19 + API: alta, modificación, ficha y búsqueda con código original y marca) lista en `feature/046a-codigo-original-marca`: backend 1440/1440 sobre `2193e51`, verificador-tdd APTO, auditor-persistencia APTO en la ronda 2. PR apilado sobre el #254. **046b** (la pantalla de Artículos: mostrar, cargar y editar original y marca; mostrarlos en la lista de búsqueda) **sin empezar** |
 | #41 | 040 · HU-UI-02 · inicio de sesión (existe; CA sin verificar) | 2 | — | Pendiente |
 | #53 | 051 · HU-UI-13 · manejo global de errores y avisos | 2 | — | Pendiente |
 | #54 | 052 · HU-UI-14 · documentación del frontend | 5 | Todo lo demás | Pendiente (va al final) |
@@ -106,6 +106,90 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
 - **Opción B:** adoptar todo: el original pasa a ser la clave del artículo, lo corrige cualquiera. Reabre la 011 y
   la 013 y cambia la regla de permisos de `CLAUDE.md`; no entra en 5 SP.
 
+## PARA JAVI · cómo seguir el Sprint 8 (13/12/2026)
+
+Santi frenó acá el 13/12 y deja el resto del sprint en manos de Javi. Todo lo que sigue está verificado contra el repo
+salvo donde dice «supuesto».
+
+### 1 · Lo que está hecho: PRs apilados, en este orden
+
+Cada PR tiene como base la rama del anterior. Se mergean **de a uno y en orden**; al mergear uno, el siguiente se
+cambia de base a `develop` (en GitHub: «Edit» al lado del título → base `develop`). `delete_branch_on_merge` está
+apagado en este repo, así que las ramas no se borran solas.
+
+| Orden | PR | HU | Qué trae |
+|---|---|---|---|
+| 1 | #245 | 021 | `POST /api/facturas-venta` (registro de venta y descuento de stock) |
+| 2 | #246 | 019 | `GET /api/stock/disponibilidad` (aviso de la otra sucursal) |
+| 3 | #247 | 020 | `POST /api/stock/transferencias` |
+| 4 | #248 | 024 | Anulación de venta (solo ADMINISTRADOR, P8-04) |
+| 5 | #250 | 022 | Consulta de ventas (`GET /api/facturas-venta`, `/{id}`) |
+| 6 | #251 | 023 | Modificación acotada (salida, OC, móvil) |
+| 7 | #252 | 048a | Pantalla de carga de la factura de venta |
+| 8 | #253 | 048b | Pantalla «Ventas registradas» + CA-005 en venta y compra |
+| 9 | #254 | 047 | Pantalla «Transferencia de stock» |
+| 10 | (el de la 046a) | 046a | Script 19 + API de código original y marca |
+
+(#249 es el cierre del Sprint 7, de otra línea de trabajo: no es de esta cadena.)
+
+Cada PR dice en su cuerpo los CA uno por uno, la corrida de pruebas y qué quedó sin verificar.
+
+### 2 · Lo que falta para cerrar el Sprint 8
+
+1. **Cerrar el Sprint 7 primero:** el recorrido DoD 10 con Sergio. Si encuentra algo roto, va antes que todo esto.
+2. **Aplicar el script 19** (`backend/db/rescaffold/19_Codigo_Original_Marca.sql`) en `lacentral_test`, en
+   `lacentral_demo` y en `lacentral` (esta última con backup antes). Es idempotente y termina con `19: TODO OK.`.
+   Sin el 19, el backend de la 046a no arranca contra esa base (el modelo tiene las columnas). En CI ya corre solo
+   (`scripts/armar-base-test.sh` toma todos los `rescaffold/*.sql`).
+3. **046b · pantalla de Artículos** (`frontend/`): en la ficha, mostrar original y marca; en el alta y la edición,
+   dos campos opcionales (ADMINISTRADOR y OPERADOR; en la edición mandar `null` = no cambia, `""` = borrar); en la
+   lista de búsqueda, mostrar original y marca de cada resultado (la API ya los devuelve en
+   `ArticuloResultadoBusquedaDto`). Sigue `docs/diseno/SISTEMA-VISUAL.md`. Solo frontend: el auditor no aplica.
+4. **040 · inicio de sesión** (#41): la pantalla existe; faltan verificar sus CA con tests.
+5. **051 · manejo global de errores y avisos** (#53).
+6. **#15 · 012 (HU-ART-02):** CA2, CA4 y CA5 sin test desde el Sprint 3.
+7. **052 · documentación del frontend** (#54), al final, con todas las pantallas hechas.
+8. **Recorrido DoD 10 del Sprint 8 contra `lacentral_demo`**: registrar, consultar, corregir y anular una venta
+   (ver el stock bajar y volver), transferir stock entre Fragueiro y San Vicente, y cargar un artículo con original
+   y marca y encontrarlo buscando por ellos. Anotar qué se probó y con qué datos, y que Sergio lo use.
+9. **Revisar las provisorias (D-S8-03)** con Sergio y el equipo (punto 4) y ajustar el código si alguna cambia.
+
+### 3 · Decisiones de negocio que ya se tomaron (Santi)
+
+- **D-S8-01** C4 opción A: `codigo_original` y `marca` en el artículo, sin tocar el código interno ni su regla.
+- **D-S8-02** el orden de las HU.
+- **D-S8-03** P8-01 a P8-05 provisorias, con las propuestas de «Preguntas»: precio propuesto por el medio de cobro y
+  editable (P8-01), cambiar la salida mueve el stock (P8-02), número a mano (P8-03), anula solo un ADMINISTRADOR con
+  motivo (P8-04), la transferencia no deja negativo en origen (P8-05).
+- **Supuestos de implementación (no los decidió nadie todavía, los tomó Claude al programar):**
+  - 023: de una venta registrada solo se corrigen la ubicación de salida, la OC y el móvil.
+  - 046a: largo 60 para original y marca (el de los códigos de proveedor); **sin unicidad** (el mismo original
+    puede estar en dos artículos y la marca los distingue); el original se guarda normalizado (mayúsculas, sin
+    espacios en los extremos) y la marca tal como se escribió (sin espacios en los extremos); vacío = NULL.
+  - 046a búsqueda: el original exacto se encuentra con la prioridad de un código de proveedor (antes que una
+    coincidencia por nombre); las palabras de la búsqueda se buscan en el nombre **y** en la marca.
+
+### 4 · Decisiones que le quedan a Javi y al equipo
+
+- **P8-01 y P8-03, para Sergio:** cómo sale el precio de venta y si hay descuento por línea; si el número de
+  factura de venta se copia del comprobante fiscal o lo genera La Central.
+- **P8-02, P8-04 y P8-05, para el equipo:** confirmar o cambiar las provisorias.
+- **Los supuestos de la 023 y la 046a** de arriba: confirmarlos (sobre todo «sin unicidad» del original).
+- **Carga de los 2644 originales desde el código de barras (riesgo R2):** fuera del sprint; decidir si y cuándo.
+- **Hallazgos del code review de la 046a que no se arreglaron**, a decidir:
+  - (preexistente) el alta y la modificación de artículo todavía rechazan un segundo código del **mismo**
+    proveedor («El artículo solo puede tener un código del proveedor…»), que es la D2 vieja; la D2 revisada
+    (D-S7-06) lo permite. Si se arregla, va en su propio PR.
+  - la búsqueda aproximada (pg_trgm) no mira original ni marca.
+  - el original se recorta solo de espacios (como todos los códigos); un tabulador pegado quedaría guardado.
+- El presupuesto de tamaño del bundle de Angular ya daba aviso antes del sprint (580 kB); no rompe el build.
+
+### 5 · Cómo se trabajó (para seguir igual)
+
+Una rama y un PR por HU, TDD (commit de test en rojo antes del de producción), suite completa antes del PR,
+`/code-review` y después `verificador-tdd` y, si toca backend, `auditor-persistencia`, de a uno. Cada paso queda
+en `docs/sprint08/BITACORA.md`. Este ESTADO se actualiza antes de cada push.
+
 ## PRÓXIMA SESIÓN
 
 - 12/12 · ESTADO abierto en borrador (rama `docs/sprint08-apertura`, sin push). C4 cerrada (D-S8-01, opción A). Orden aprobado (D-S8-02); P8-01 a P8-05
@@ -120,3 +204,5 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
 - 13/12 · 048a (pantalla de carga de la factura de venta) lista; PR apilado sobre el #251. Sigue la 048b (ventas registradas).
 - 13/12 · 048b (ventas registradas y CA-005) lista; PR apilado sobre el de la 048a. Sigue la 047 (pantallas de stock y transferencias).
 - 13/12 · 047 (transferencia de stock) lista; PR apilado sobre el #253. Sigue el script 19 + 046 (C4 opción A: código original y marca en el artículo).
+- 13/12 · 046a (script 19 + API de código original y marca) lista; PR apilado sobre el #254. **Santi frenó acá:** sigue
+  Javi con la 046b y el resto (ver «PARA JAVI»).

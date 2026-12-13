@@ -241,7 +241,7 @@
 3. API: la ficha devuelve los dos; alta y modificación los aceptan (ADMINISTRADOR y OPERADOR; en la modificación null = no cambia, "" = se borra, como la 023); la búsqueda encuentra por el original exacto (prioridad de código de proveedor) y por las palabras de la marca junto con las del nombre.
 4. Tests rojos (Moq y PostgreSQL real), producción, suite completa, `/code-review`, verificador-tdd y auditor-persistencia (con Sonnet), ESTADO y PR.
 
-**Estado:** en curso
+**Estado:** terminada
 - Paso 2: script 19 aplicado dos veces a `la_central_test` (public) en el contenedor: la primera agrega columnas y CHECK, la segunda solo verifica (`19: TODO OK.`, idempotente). Re-scaffold con `dotnet ef dbcontext scaffold … --schema public`: además de `Articulo`, el scaffold reescribía otros modelos solo por fines de línea y por un `<summary>` que faltaba en `FacturaCompraDetalle`; se dejaron como estaban, y en `Articulo.cs` y `LaCentralDbContext.cs` entraron solo las líneas nuevas, con los fines de línea de cada archivo. `dotnet build --no-incremental`: 0 errores (los warnings NU1903 de paquetes ya estaban).
 - Rojo (commit siguiente): esqueleto que compila (`CambioTexto`, campos en entidad y DTO, puerto `ActualizarOriginalYMarcaAsync` que devuelve `Task`: corre en la misma transacción que `ActualizarDatosAsync`, que ya verificó y bloqueó la fila activa, así que un `false` sería inalcanzable) y 17 tests: 9 PostgreSQL (`CodigoOriginalMarcaPostgreSqlTests`) y 8 Moq (`CodigoOriginalMarcaUseCaseTests`). Corrida filtrada: `Failed: 14, Passed: 3, Total: 17`, los 14 por `Assert.Equal`. Los 3 verdes son de caminos que el esqueleto ya cumple (alta con blancos → null, CHECK del script 19 contra '   ', modificación sin original ni marca no escribe).
 - Producción del caso de uso y el repositorio: `e7d69e6`. Corrida filtrada `CodigoOriginalMarca`: `Passed: 17, Total: 17`.
@@ -255,3 +255,19 @@
 - Resto del `/code-review`, no arreglado: (dudoso) el original se recorta solo de espacios ' ', como todos los códigos y la búsqueda (`NormalizacionArticulo.Codigo`), y la marca con `Trim()`; (nit) la búsqueda aproximada sigue mirando nombre y código interno; (nit) sin guarda para «los dos cambios null» en el repositorio: es inalcanzable (el caso de uso no lo llama), CLAUDE.md la borra; (preexistente) el alta y la modificación todavía rechazan un segundo código del mismo proveedor, regla vieja de D2; (nit) en `Data/Models` entraron solo las líneas que generó el scaffold, sin el ruido de fines de línea.
 - verificador-tdd (Sonnet), alcance 7114ef2..ee46684: **APTO** (18 mutaciones, 17 muertas). Sobrevivió M10: sacar `&& a.Activo` de `ActualizarOriginalYMarcaAsync`. Es inalcanzable (corre después de `ActualizarDatosAsync` en la misma transacción, que ya filtró por activo y bloqueó la fila), así que se borra (CLAUDE.md, guarda no alcanzable): commit siguiente, solo producción. Suite completa sobre ese commit: `Passed!  - Failed:     0, Passed:  1439, Skipped:     0, Total:  1439, Duration: 2 m 2 s`.
 - auditor-persistencia (Sonnet), alcance 7114ef2..cb26bec: NO APTO por un hallazgo de atomicidad: faltaba un test que fuerce un fallo del motor después de escribir original y marca. Test agregado (commit siguiente, solo test): `Modificar_ElCodigoChocaEnElMotor_ElOriginalYLaMarcaNoCambian` en `ModificarArticuloPostgreSqlTests`. Pasa con la producción actual; discrimina: con `ActualizarOriginalYMarcaAsync` movido fuera de la unidad de trabajo falla (`Expected ("W712","Mann")`, `Actual ("OC 90","Mahle")`), mutación revertida. El resto del informe del auditor, sin hallazgos. Suite completa sobre ese commit: `Passed!  - Failed:     0, Passed:  1440, Skipped:     0, Total:  1440, Duration: 2 m 6 s`.
+- ESTADO actualizado (fila 046 y «PARA JAVI»), push de `feature/046a-codigo-original-marca` y PR apilado sobre el #254. Queda abierto: 046b (pantalla de Artículos), aplicar el 19 en test, demo y producción.
+
+## 13/12/2026 · Frenar el Sprint 8 y dejarle el traspaso a Javi (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> cuando termines lo ultimo que estas haciendo frena ahi, y deja anotado en algun lado para javi que es lo que el tiene que seguir haciendo, que falta para terminar el sprint 8, las decisioens que tomaste de negocio y las decisiones que va a tener que tomar el,d ejale basicamente en la bitacora y en el estado del sprint 8 todo lo necesario para que el pueda seguir trabajando
+
+**Plan:**
+1. Terminar la 046a (verificadores, ESTADO, PR) y no empezar la 046b.
+2. Escribir en `docs/sprint08/ESTADO.md` la sección «PARA JAVI»: PRs apilados y cómo mergearlos, qué falta para cerrar el sprint, decisiones tomadas, supuestos de implementación y decisiones pendientes.
+3. Dejar este bloque en la bitácora apuntando a esa sección.
+
+**Estado:** terminada
+- Paso 1: 046a terminada (bloque anterior). Paso 2: sección «PARA JAVI · cómo seguir el Sprint 8» en `docs/sprint08/ESTADO.md`, en el mismo push que la 046a.
+- **Para Javi, al retomar:** leé «PARA JAVI» en el ESTADO. Próximo trabajo: 046b (pantalla de Artículos con original y marca), después 040, 051, #15 (012) y 052; y el recorrido DoD 10 del 8 sobre `lacentral_demo`. Antes de probar la 046a en una base, aplicá el script 19.
+- **BLOQUEADO EN:** nada técnico. El sprint sigue cuando Javi lo retome; las provisorias P8-01 y P8-03 dependen de Sergio, y P8-02, P8-04, P8-05 y los supuestos de la 023 y la 046a, del equipo.
