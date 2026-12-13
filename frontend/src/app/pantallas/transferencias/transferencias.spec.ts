@@ -321,4 +321,66 @@ describe('Transferencias · HU-UI-09', () => {
     expect(raiz().querySelector<HTMLInputElement>('input[aria-label="Cantidad de LC-10"]')!.matches(':disabled')).withContext('cantidad').toBeTrue();
     servidor.expectOne('/api/stock/transferencias').flush({ id: 1 }, { status: 201, statusText: 'Created' });
   });
+
+  // ── Ronda 1 del verificador ─────────────────────────────────────────────────────────────
+  it('m04: una línea agregada después, con cantidad pero sin su ficha todavía, no habilita «Transferir»', async () => {
+    await agregar(10, ficha(10, 5, 5));
+    await cantidad(0, 1);
+    expect(transferir().disabled).toBeFalse();
+    c.textoArticulo = 'LC-20';
+    c.enterArticulo();
+    servidor.expectOne(r => r.url === '/api/articulos').flush(pagina(articulo(20, 'LC-20')));
+    const pedidoFicha = servidor.expectOne('/api/articulos/20');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await cantidad(1, 1);
+    expect(transferir().disabled).withContext('sin la ficha de LC-20 no se sabe cuánto hay').toBeTrue();
+    pedidoFicha.flush(ficha(20, 5, 5));
+    fixture.detectChanges();
+    expect(transferir().disabled).toBeFalse();
+  });
+
+  it('m16: una existencia o un total en cero no se marcan como negativos, ni las celdas mientras no llega la ficha', async () => {
+    c.textoArticulo = 'LC-10';
+    c.enterArticulo();
+    servidor.expectOne(r => r.url === '/api/articulos').flush(pagina(articulo(10, 'LC-10')));
+    servidor.expectOne('/api/articulos/10').flush(ficha(10, 0, 0, 0));
+    fixture.detectChanges();
+    c.textoArticulo = 'LC-20';
+    c.enterArticulo();
+    servidor.expectOne(r => r.url === '/api/articulos').flush(pagina(articulo(20, 'LC-20')));
+    const pendiente = servidor.expectOne('/api/articulos/20');
+    fixture.detectChanges();
+
+    expect(raiz().querySelectorAll('[data-lineas] td.error').length).withContext('nada en negativo').toBe(0);
+    pendiente.flush(ficha(20, 1, 1));
+  });
+
+  it('m22: buscar con la caja vacía no consulta', () => {
+    c.textoArticulo = '   ';
+    c.buscarArticulo();
+    c.enterArticulo();
+    servidor.expectNone(r => r.url === '/api/articulos');
+  });
+
+  it('m23: el origen elegido a mano no vuelve a la sucursal de la sesión al agregar otro artículo ni al releer tras un rechazo', async () => {
+    await agregar(10, ficha(10, 5, 5));
+    await elegir('Origen', 'Fragueiro');
+    await elegir('Destino', 'San Vicente');
+    await agregar(20, ficha(20, 5, 5));
+    expect((campo('Origen') as HTMLSelectElement).selectedOptions[0].textContent!.trim()).toBe('Fragueiro');
+
+    await cantidad(0, 1);
+    await cantidad(1, 1);
+    transferir().click();
+    const pedido = servidor.expectOne('/api/stock/transferencias');
+    expect(pedido.request.body.sucursalOrigenId).toBe(1);
+    pedido.flush({ detail: 'No.' }, { status: 400, statusText: 'Bad Request' });
+    servidor.expectOne('/api/articulos/10').flush(ficha(10, 5, 5));
+    servidor.expectOne('/api/articulos/20').flush(ficha(20, 5, 5));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((campo('Origen') as HTMLSelectElement).selectedOptions[0].textContent!.trim()).toBe('Fragueiro');
+  });
 });
