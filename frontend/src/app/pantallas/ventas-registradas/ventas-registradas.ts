@@ -1,7 +1,7 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
+import { Subscription, map, switchMap } from 'rxjs';
 import {
   ApiLaCentral, FacturaVentaDetalle, FacturaVentaResumen, FiltroFacturasVenta, TerceroResumen, mensajeDeError,
 } from '../../nucleo/api';
@@ -34,7 +34,7 @@ interface Reversion {
  */
 @Component({
   selector: 'app-ventas-registradas',
-  imports: [FormsModule, Modal, Formulario, DecimalPipe],
+  imports: [FormsModule, Modal, Formulario, DecimalPipe, DatePipe],
   template: `
     <section class="tarjeta">
       <h2>Buscar ventas</h2>
@@ -63,6 +63,7 @@ interface Reversion {
     </section>
 
     @if (aviso()) { <p class="aviso ok" role="status">{{ aviso() }}</p> }
+    @if (errorAccion()) { <p class="error" role="alert">{{ errorAccion() }}</p> }
     @if (reversion(); as rv) {
       <section class="tarjeta" data-reversion>
         <h2>Stock devuelto por la factura {{ rv.numero }}</h2>
@@ -115,7 +116,7 @@ interface Reversion {
                 @if (d.ordenCompra) { · OC <span class="mono">{{ d.ordenCompra }}</span> }
                 @if (d.movil) { · móvil {{ d.movil }} }
                 {{ d.conComprobanteFiscal ? '· con comprobante fiscal' : '' }}</p>
-              @if (d.anulada) { <p class="aviso alerta">Anulada el {{ d.fechaAnulacion }}: {{ d.motivoAnulacion }}</p> }
+              @if (d.anulada) { <p class="aviso alerta">Anulada el {{ d.fechaAnulacion | date: 'dd/MM/yyyy HH:mm' }}: {{ d.motivoAnulacion }}</p> }
               <table class="sin-seleccion">
                 <thead><tr><th>Artículo</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr></thead>
                 <tbody>
@@ -183,6 +184,8 @@ export class VentasRegistradas {
   readonly clientes = signal<TerceroResumen[]>([]);
   readonly resultado = signal<Pagina<FacturaVentaResumen> | null>(null);
   readonly error = signal<string | null>(null);
+  /** El error de abrir una acción o de buscar el cliente: se muestra sin sacar el listado de la vista. */
+  readonly errorAccion = signal<string | null>(null);
   readonly aviso = signal<string | null>(null);
   readonly reversion = signal<Reversion | null>(null);
   readonly enviando = signal(false);
@@ -196,7 +199,7 @@ export class VentasRegistradas {
     // Una venta vieja puede ser de un cliente dado de baja: se buscan también los inactivos.
     this.api.terceros('clientes', texto, true, 1, 10).subscribe({
       next: p => { if (!alTerminar?.(p.items)) this.clientes.set(p.items); },
-      error: e => this.error.set(mensajeDeError(e)),
+      error: e => this.errorAccion.set(mensajeDeError(e)),
     });
   }
 
@@ -218,6 +221,7 @@ export class VentasRegistradas {
 
   buscar() {
     this.aviso.set(null);
+    this.errorAccion.set(null);
     this.reversion.set(null);
     this.buscado = { clienteId: this.cliente()?.id ?? null, numero: this.numero, desde: this.desde, hasta: this.hasta };
     this.irA(1);
@@ -229,11 +233,17 @@ export class VentasRegistradas {
     this.pedidoDetalle?.unsubscribe();
     this.detalle.set(null);
     this.errorDetalle.set(null);
-    this.api.facturasVenta(this.buscado, pagina, TAMANO_PAGINA).subscribe({
+    // Una respuesta lenta de la búsqueda o página anterior no pisa la nueva.
+    this.pedidoListado?.unsubscribe();
+    this.pedidoListado = this.api.facturasVenta(this.buscado, pagina, TAMANO_PAGINA).subscribe({
       next: r => this.resultado.set(r),
       error: e => { this.resultado.set(null); this.error.set(mensajeDeError(e)); },
     });
   }
+
+  private pedidoListado?: Subscription;
+  /** La lectura que abre «Modificar» o «Anular»: abrir otra la cancela, así no se abre el diálogo de otra factura. */
+  private pedidoAccion?: Subscription;
 
   private recargar() {
     this.irA(this.resultado()?.pagina ?? 1);
@@ -265,24 +275,22 @@ export class VentasRegistradas {
 
   /** Las salidas posibles salen de la ficha de un artículo de la factura (sin Reclamos), como en la carga. */
   abrirModificacion(f: FacturaVentaResumen) {
-    this.error.set(null);
-    this.api.facturaVenta(f.id).subscribe({
-      next: d => this.api.ficha(d.lineas[0].articuloId).subscribe({
-        next: ficha => {
-          const posibles = ficha.existencias.filter(e => !e.esReclamos).map(e => ({ id: e.sucursalId, nombre: e.sucursal }));
-          // La salida de hoy se ofrece siempre, aunque la ficha no la traiga.
-          if (!posibles.some(s => s.id === d.sucursalId)) posibles.unshift({ id: d.sucursalId, nombre: d.sucursal });
-          this.sucursales.set(posibles);
-          this.salida = d.sucursalId;
-          this.ordenCompra = d.ordenCompra ?? '';
-          this.movil = d.movil ?? '';
-          this.errorModificacion.set(null);
-          this.aModificar.set(d);
-          this.modificacionAbierta.set(true);
-        },
-        error: e => this.error.set(mensajeDeError(e)),
-      }),
-      error: e => this.error.set(mensajeDeError(e)),
+    this.errorAccion.set(null);
+    this.pedidoAccion?.unsubscribe();
+    // Toda sucursal aparece en la ficha (HU-STK-01 CA-002), así que la salida de la factura está entre las posibles.
+    this.pedidoAccion = this.api.facturaVenta(f.id).pipe(
+      switchMap(d => this.api.ficha(d.lineas[0].articuloId).pipe(map(ficha => ({ d, ficha })))),
+    ).subscribe({
+      next: ({ d, ficha }) => {
+        this.sucursales.set(ficha.existencias.filter(e => !e.esReclamos).map(e => ({ id: e.sucursalId, nombre: e.sucursal })));
+        this.salida = d.sucursalId;
+        this.ordenCompra = d.ordenCompra ?? '';
+        this.movil = d.movil ?? '';
+        this.errorModificacion.set(null);
+        this.aModificar.set(d);
+        this.modificacionAbierta.set(true);
+      },
+      error: e => this.errorAccion.set(mensajeDeError(e)),
     });
   }
 
@@ -320,15 +328,16 @@ export class VentasRegistradas {
 
   /** Se trae el detalle antes: es lo que la anulación devuelve al stock (CA-005). */
   abrirAnulacion(f: FacturaVentaResumen) {
-    this.error.set(null);
-    this.api.facturaVenta(f.id).subscribe({
+    this.errorAccion.set(null);
+    this.pedidoAccion?.unsubscribe();
+    this.pedidoAccion = this.api.facturaVenta(f.id).subscribe({
       next: d => {
         this.aAnular.set(d);
         this.valoresAnulacion.set({});
         this.errorAnulacion.set(null);
         this.anulacionAbierta.set(true);
       },
-      error: e => this.error.set(mensajeDeError(e)),
+      error: e => this.errorAccion.set(mensajeDeError(e)),
     });
   }
 

@@ -21,6 +21,7 @@ interface PrecioRevertido {
 
 /** HU-UI-10 (048) CA-005: el resultado de la reversión de existencias y precios al anular. */
 interface ReversionCompra {
+  facturaId: number;
   numero: string;
   lineas: { articuloId: number; codigoInterno: string; nombre: string; cantidad: number; sucursal: string }[];
   precios: PrecioRevertido[];
@@ -299,13 +300,21 @@ export class ComprasRegistradas {
   }
 
   abrirAnulacion(f: FacturaCompraResumen) {
-    this.aAnular.set(f);
     // CA-005 (048): las líneas antes de anular, para mostrar qué salió del stock. `/destino` es solo para
     // ADMINISTRADOR, igual que anular: a un OPERADOR no se le pide (la anulación le da 403 de todos modos).
+    // Al ADMINISTRADOR el diálogo se abre cuando llegaron (o fallaron): así no se anula sin ellas.
     this.lineasAAnular = null;
+    this.errorLineas = null;
     this.pedidoLineas?.unsubscribe();
-    if (this.esAdministrador())
-      this.pedidoLineas = this.api.destinoFacturaCompra(f.id).subscribe({ next: d => this.lineasAAnular = d, error: () => {} });
+    if (!this.esAdministrador()) { this.mostrarAnulacion(f); return; }
+    this.pedidoLineas = this.api.destinoFacturaCompra(f.id).subscribe({
+      next: d => { this.lineasAAnular = d; this.mostrarAnulacion(f); },
+      error: e => { this.errorLineas = mensajeDeError(e); this.mostrarAnulacion(f); },
+    });
+  }
+
+  private mostrarAnulacion(f: FacturaCompraResumen) {
+    this.aAnular.set(f);
     this.valoresAnulacion.set({});
     this.errorAnulacion.set(null);
     this.anulacionAbierta.set(true);
@@ -320,7 +329,8 @@ export class ComprasRegistradas {
       next: () => {
         this.enviando.set(false);
         this.anulacionAbierta.set(false);
-        this.aviso.set(`Factura ${f.numero} anulada.`);
+        this.aviso.set(this.errorLineas === null ? `Factura ${f.numero} anulada.`
+          : `Factura ${f.numero} anulada. No se pudo leer qué salió del stock: ${this.errorLineas}`);
         this.mostrarReversion(f);
         this.irA(this.resultado()?.pagina ?? 1);
       },
@@ -331,6 +341,7 @@ export class ComprasRegistradas {
   // ---- 048 CA-005 · el resultado de la reversión ----
   readonly reversion = signal<ReversionCompra | null>(null);
   private lineasAAnular: DestinoFacturaCompra | null = null;
+  private errorLineas: string | null = null;
   private pedidoLineas?: Subscription;
 
   /** Lo que salió del stock y, de cada artículo, el costo y la Lista que quedaron (la ficha, ya recalculada). */
@@ -340,21 +351,22 @@ export class ComprasRegistradas {
     const nombreSucursal = (id: number) => d.sucursales.find(s => s.id === id)?.nombre ?? `sucursal ${id}`;
     const articulos = [...new Map(d.lineas.map(l => [l.articuloId, l])).values()];
     this.reversion.set({
-      numero: f.numero,
+      facturaId: f.id, numero: f.numero,
       lineas: d.lineas.map(l => ({ articuloId: l.articuloId, codigoInterno: l.codigoInterno, nombre: l.nombre, cantidad: l.cantidad, sucursal: nombreSucursal(l.sucursalId) })),
       precios: articulos.map(l => ({ articuloId: l.articuloId, codigoInterno: l.codigoInterno, nombre: l.nombre, cargando: true, costo: null, lista: null, error: null })),
     });
     for (const a of articulos)
       this.api.ficha(a.articuloId).subscribe({
-        next: ficha => this.fijarPrecio(f.numero, a.articuloId, {
+        next: ficha => this.fijarPrecio(f.id, a.articuloId, {
           cargando: false, costo: ficha.costoVigente, lista: ficha.precios.find(p => p.modalidad === 'Lista')?.precio ?? null,
         }),
-        error: e => this.fijarPrecio(f.numero, a.articuloId, { cargando: false, error: mensajeDeError(e) }),
+        error: e => this.fijarPrecio(f.id, a.articuloId, { cargando: false, error: mensajeDeError(e) }),
       });
   }
 
-  private fijarPrecio(numero: string, articuloId: number, cambios: Partial<PrecioRevertido>) {
-    this.reversion.update(r => r?.numero !== numero ? r
+  /** Por id: el número de una compra se repite entre proveedores, y una ficha tardía no entra en otra reversión. */
+  private fijarPrecio(facturaId: number, articuloId: number, cambios: Partial<PrecioRevertido>) {
+    this.reversion.update(r => r?.facturaId !== facturaId ? r
       : { ...r, precios: r.precios.map(p => p.articuloId === articuloId ? { ...p, ...cambios } : p) });
   }
 
