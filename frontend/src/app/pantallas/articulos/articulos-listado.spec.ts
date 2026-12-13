@@ -65,6 +65,15 @@ describe('Articulos · listado', () => {
     pedido.flush(PAGINA);
   });
 
+  it('HU-ART-02 CA-004: un código que no existe muestra «Sin resultados», sin tabla', () => {
+    buscar('NO-EXISTE-1');
+    servidor.expectOne(r => r.url === '/api/articulos').flush({ articulos: [], total: 0, pagina: 1, tamanoPagina: 20, conflictos: [] });
+    fixture.detectChanges();
+
+    expect(raiz().textContent).toContain('Sin resultados para «NO-EXISTE-1»');
+    expect(raiz().querySelectorAll('tbody tr').length).toBe(0);
+  });
+
   it('«Ver ficha» abre la ficha de ese artículo', () => {
     buscar('buj');
     servidor.expectOne(r => r.url === '/api/articulos').flush(PAGINA);

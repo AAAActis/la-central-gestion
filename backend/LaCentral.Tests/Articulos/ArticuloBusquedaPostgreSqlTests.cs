@@ -15,6 +15,26 @@ public class ArticuloBusquedaPostgreSqlTests
     private readonly ITestOutputHelper _salida;
     public ArticuloBusquedaPostgreSqlTests(ITestOutputHelper salida) => _salida = salida;
 
+    /// <summary>HU-ART-02 CA-002: por código interno, exactamente un artículo, aunque haya códigos parecidos.</summary>
+    [PostgreSqlFact]
+    public async Task BusquedaPorCodigoInterno_DevuelveExactamenteEseArticulo()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var articulos = new[] { "CI-0007", "CI-00070", "CI-0008" }
+            .Select(codigo => new Articulo { CodigoInterno = codigo, Nombre = "Filtro de aire", Activo = true }).ToArray();
+        await using (var setup = fixture.CrearContexto())
+        {
+            setup.Articulo.AddRange(articulos);
+            await setup.SaveChangesAsync();
+        }
+
+        await using var contexto = fixture.CrearContexto();
+        var pagina = await new ArticuloRepositorio(contexto).BuscarAsync(new("ci-0007"));
+
+        Assert.Equal(1, pagina.Total);
+        Assert.Equal(articulos[0].Id, Assert.Single(pagina.Articulos).Id);
+    }
+
     [PostgreSqlFact]
     public async Task BusquedaReal_ConEsquemaRealEIdsGenerados_RespetaRankingYUnicidadD2()
     {
