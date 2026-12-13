@@ -20,10 +20,10 @@ public class CatalogoProveedorPostgreSqlTests
     public CatalogoProveedorPostgreSqlTests(ITestOutputHelper salida) => _salida = salida;
 
     [Fact]
-    public void Contrato_TieneLasSieteSentencias_CadaUnaEnUnaSolaLinea()
+    public void Contrato_TieneLasOchoSentencias_CadaUnaEnUnaSolaLinea()
     {
         var sentencias = N8n.Contrato();
-        Assert.Equal(new[] { "a", "b", "c", "d", "e", "f", "g" }, sentencias.Keys.Order().ToArray());
+        Assert.Equal(new[] { "a", "b", "c", "d", "e", "f", "g", "h" }, sentencias.Keys.Order().ToArray());
         Assert.All(sentencias.Values, sql => Assert.DoesNotContain('\n', sql));
     }
 
@@ -218,6 +218,78 @@ public class CatalogoProveedorPostgreSqlTests
         await using var lectura = fixture.CrearContexto();
         var a = await lectura.ProveedorArticulo.SingleAsync(p => p.ProveedorId == proveedorId);
         Assert.Equal((false, nueva), (a.Vencido, a.UltimaCorridaId));
+    }
+
+    /// <summary>
+    /// Una ejecución de n8n que se corta (error de un nodo, reinicio, cancelación) deja su corrida en RUNNING, y la
+    /// siguiente no puede abrir otra (ux_scrape_corrida_en_curso, 23505). h), antes de a), cierra en FAILED la RUNNING
+    /// de ese proveedor que lleva más de 6 horas, con lo que alcanzó a registrar. Una más nueva no la toca: puede seguir viva.
+    /// </summary>
+    [PostgreSqlFact]
+    public async Task CorridaColgada_DeMasDeSeisHoras_SeCierraEnFailed_YDejaAbrirOtra_UnaRecienteNo()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var colgadoId = await CrearProveedorAsync(fixture, "SCR-H1");
+        var vivoId = await CrearProveedorAsync(fixture, "SCR-H2");
+        var otroColgadoId = await CrearProveedorAsync(fixture, "SCR-H4");
+        await using var n8n = await N8n.ConectarAsync(fixture);
+        // Una corrida vieja ya cerrada del mismo proveedor: h) no la toca.
+        var cerrada = await n8n.AbrirAsync(colgadoId, "ejec-vieja");
+        await n8n.CerrarAsync(cerrada, "SUCCESS");
+        await n8n.EjecutarAsync("UPDATE scrape_corrida SET inicio = now() - interval '2 days', fin = now() - interval '2 days' WHERE id = $1", cerrada);
+        // Otro proveedor también colgado: h) de un proveedor no cierra la de otro.
+        var otraColgada = await n8n.AbrirAsync(otroColgadoId, "ejec-otro");
+        await n8n.EjecutarAsync("UPDATE scrape_corrida SET inicio = now() - interval '7 hours' WHERE id = $1", otraColgada);
+        var colgada = await n8n.AbrirAsync(colgadoId, "ejec-cortada");
+        await n8n.ProductoAsync(colgada, Producto.Expoyer("H-1", 10m));
+        await n8n.EjecutarAsync("UPDATE scrape_corrida SET inicio = now() - interval '7 hours' WHERE id = $1", colgada);
+        await n8n.EjecutarAsync("UPDATE proveedor_articulo_historial SET fecha_lectura = now() - interval '7 hours' WHERE corrida_id = $1", colgada);
+        var viva = await n8n.AbrirAsync(vivoId, "ejec-viva");
+        await n8n.EjecutarAsync("UPDATE scrape_corrida SET inicio = now() - interval '5 hours' WHERE id = $1", viva);
+
+        Assert.Equal(1L, await n8n.EscalarAsync("h", colgadoId));
+        Assert.Equal(0L, await n8n.EscalarAsync("h", vivoId));
+        var nueva = await n8n.AbrirAsync(colgadoId, "ejec-nueva");
+        var pg = await Assert.ThrowsAsync<PostgresException>(() => n8n.AbrirAsync(vivoId, "ejec-otra"));
+        Assert.Equal(("23505", "ux_scrape_corrida_en_curso"), (pg.SqlState, pg.ConstraintName));
+
+        await using var lectura = fixture.CrearContexto();
+        var corridas = await lectura.ScrapeCorrida.Where(c => c.ProveedorId == colgadoId || c.ProveedorId == vivoId || c.ProveedorId == otroColgadoId)
+            .OrderBy(c => c.Id).ToListAsync();
+        Assert.Equal(new (int, string, bool, int?, string?)[]
+            {
+                (cerrada, "SUCCESS", true, 0, null), (otraColgada, "RUNNING", false, null, null),
+                (colgada, "FAILED", true, 1, "Quedó en RUNNING más de 6 horas: la ejecución de n8n ejec-cortada se cortó sin cerrarla. La cerró la siguiente."),
+                (viva, "RUNNING", false, null, null), (nueva, "RUNNING", false, null, null),
+            },
+            corridas.Select(c => (c.Id, c.Estado, c.Fin != null, c.CantidadItems, c.MensajeError)).ToArray());
+        Assert.True(corridas[0].Fin < DateTime.UtcNow.AddDays(-1), "h) no puede reescribir el cierre de una corrida ya cerrada.");
+    }
+
+    /// <summary>
+    /// Un catálogo grande o un portal lento pueden tener una corrida viva más de 6 horas. Si sigue registrando
+    /// (historial de hace menos de 30 minutos), h) no la cierra: cerrarla dejaría a la ejecución viva escribiendo en el vacío.
+    /// </summary>
+    [PostgreSqlFact]
+    public async Task CorridaDeMasDeSeisHoras_QueSigueRegistrando_NoSeCierra()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var proveedorId = await CrearProveedorAsync(fixture, "SCR-H3");
+        await using var n8n = await N8n.ConectarAsync(fixture);
+        var larga = await n8n.AbrirAsync(proveedorId, "ejec-larga");
+        await n8n.ProductoAsync(larga, Producto.Expoyer("H-3", 10m));
+        await n8n.EjecutarAsync("UPDATE scrape_corrida SET inicio = now() - interval '7 hours' WHERE id = $1", larga);
+        await n8n.EjecutarAsync("UPDATE proveedor_articulo_historial SET fecha_lectura = now() - interval '10 minutes' WHERE corrida_id = $1", larga);
+
+        Assert.Equal(0L, await n8n.EscalarAsync("h", proveedorId));
+
+        await n8n.EjecutarAsync("UPDATE proveedor_articulo_historial SET fecha_lectura = now() - interval '40 minutes' WHERE corrida_id = $1", larga);
+        // Lo que registra otro proveedor ahora mismo no la mantiene viva: la ventana es de esa corrida.
+        var otroId = await CrearProveedorAsync(fixture, "SCR-H5");
+        await n8n.ProductoAsync(await n8n.AbrirAsync(otroId, "ejec-otro"), Producto.Expoyer("H-5", 10m));
+        Assert.Equal(1L, await n8n.EscalarAsync("h", proveedorId));
+        await using var lectura = fixture.CrearContexto();
+        Assert.Equal("FAILED", (await lectura.ScrapeCorrida.SingleAsync(c => c.Id == larga)).Estado);
     }
 
     [PostgreSqlFact]

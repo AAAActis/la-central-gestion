@@ -386,7 +386,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
 ## PRÓXIMA SESIÓN
 
 - **12/12 · CIERRE TÉCNICO DEL SPRINT 7: solo falta el recorrido de Javi con Sergio (DoD 10).** Decidido por Santi el 12/12: las pruebas manuales las hacen Javi con Sergio; el Sprint 8 arrancó en paralelo (`docs/sprint08/`).
-  - **Código:** todo en `develop` salvo el **#244** (sentencia h, D-S7-35), APTO y con CI verde; espera un approve.
+  - **Código:** todo en `develop`. El **#244** (sentencia h, D-S7-35) lo aprobó y mergeó Javi el 13/12.
   - **Catálogo en `lacentral_demo`:** los cuatro scrapes de n8n cerraron en SUCCESS el 12/12: Expoyer (corrida 21, 103.919 renglones), Fazio (28, 38.065), ETMAN (29, 32.650) y Autocor (32, 54.850 de 54.850). Quedan programados todos los días: Expoyer 02:00, Autocor 03:00, Fazio 04:00, ETMAN 05:00 (hora de Córdoba).
   - **Recorrido DoD 10, en el navegador contra `lacentral_demo`.** Anotar acá qué se probó, con qué datos y qué dijo Sergio:
     1. Comparador: buscar un repuesto por nombre y ver los precios de los cuatro proveedores (030, 050).
@@ -398,6 +398,7 @@ después de la defensa, como mejora para el negocio. No entra a los Sprints 7 ni
     7. Anularla como ADMINISTRADOR: el costo vuelve al de antes de la factura (028, 016, D-S7-03 y D-S7-04). Probar que un OPERADOR no puede anular.
     8. Nota de crédito de una devolución: cada línea hereda su alícuota (058, D-S7-33).
   - **Después del recorrido:** si encuentra algo roto, va antes que el Sprint 8. Si está bien, PR `develop` → `main` «Sprint 7 · cierre», que cierra los issues del milestone «Sprint 7» (#9, #16, #18, #19, #20, #23, #34, #35, #52, #126, #127, #128, #194, #195).
+- **11/12 · corrida de scrape colgada** (`fix/scrape-corrida-colgada`). **D-S7-35 · decisión técnica (11/12/2026):** una ejecución de n8n que se corta deja su corrida en RUNNING y la siguiente choca con `ux_scrape_corrida_en_curso` (23505; pasó con Autocor). Sentencia nueva **h)** del contrato, antes de a): cierra en FAILED la RUNNING del proveedor con más de 6 horas y sin historial en los últimos 30 minutos. Las de menos se cancelan a mano (receta en el contrato). Los 4 scrapes de n8n llevan el nodo h) (archivos en la carpeta del proyecto, fuera del repo).
 - **11/12 · 034 v1.1, «Abrir sitio» a la ficha del artículo** (`feature/034-url-producto`, PR contra develop). **D-S7-34 · decisión de negocio (11/12/2026, Santi):** el link del comparador lleva a la página del artículo que trae el scrape (`proveedor_articulo.url_producto`), y si no hay, a `proveedor.url_referencia`; sin ninguna, no hay link. Spec `SPEC-034-URL-PRODUCTO.md`.
   - Script **18** (`url_producto` + CHECK http/https) y `$20` en b) del contrato de n8n (lo que no es http/https o pasa de 1000 caracteres queda NULL, el renglón entra igual).
   - **Falta, de Santi, ANTES del merge:** aplicar el 18 en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup). Con el modelo nuevo, EF lee `url_producto`: una base sin el 18 da 42703 en el comparador (500), y en `lacentral_test` el fixture no valida y caen todos los `[PostgreSqlFact]`. Cada uno también lo aplica en su base de test local.
