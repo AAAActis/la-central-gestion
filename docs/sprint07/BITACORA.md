@@ -2364,3 +2364,22 @@ Opción elegida por Santi (tarjeta de decisión, 11/12 17:11): «Ficha del artí
 - verificador-tdd ronda 1 (`54083bcb..279e24ad`): NO APTO, vivas M6 (sin filtro de estado), M7 (sin filtro de proveedor), M14 (ventana de 30 min sin correlación) y M15 (id de ejecución en el mensaje). Tests de caracterización: corrida vieja ya cerrada del mismo proveedor, colgada de otro proveedor, historial reciente de otro proveedor y mensaje completo. Las 4 mutantes mueren (comprobado y revertido).
 - verificador-tdd ronda 2 (`279e24ad..b4b26bec`): **APTO** (M6, M7, M14 y M15 mueren). auditor-persistencia (`54083bcb..b4b26bec`): **APTO**; además comprobó con `SET LOCAL ROLE lacentral_n8n` + EXPLAIN que el rol de n8n puede correr h). Suite completa sobre `b4b26bec`: 1210/1210. PR contra develop.
 - Abierto: Santi importa los 4 scrapes con el nodo h) (carpeta del proyecto `n8n-programados`). Hasta el merge el SQL de h) vive en esos archivos; es el mismo del contrato.
+
+## 12/12/2026 21:50 (Córdoba) · Cierre técnico del Sprint 7: queda solo el recorrido de Javi con Sergio
+
+**Instrucción recibida (verbatim):**
+> las pruebas se las dejamos a javi con el padre arranca con el 8 y decime que necesitas para que dejemos cerado el 7 que solo falten las pruebasd
+
+> el de autocor, ahora pongo publish en todos menos en los subflojs para que se ejecuten todos los dias solos? o que? podemos cerrar ya el 7?
+
+**Plan:**
+1. Dejar los cuatro scrapes de n8n en SUCCESS sobre `lacentral_demo` (fuera del repo).
+2. ESTADO: cierre técnico, lo que falta (#244 y el recorrido DoD 10) y la lista de qué recorrer con Sergio.
+3. PR de docs contra `develop`.
+
+**Estado:** terminada
+- Paso 1: SUCCESS en `lacentral_demo` (salida de «¿Bajó todo?» que pasó Santi): Expoyer corrida 21 (103.919), Fazio 28 (38.065), ETMAN 29 (32.650, 139 vencidos), Autocor 32 (55 páginas, 54.850 recibidos, 54.850 guardados, 5 vencidos). Autocor fallaba por un producto de la página 29 que rompía el upsert b); el subflujo ahora deja vacío lo que no entra en la columna y nombra el producto si b) falla. Workflows en la carpeta del proyecto, fuera del repo (traen credenciales de los portales).
+- Paso 2: ESTADO, «PRÓXIMA SESIÓN», bloque «12/12 · CIERRE TÉCNICO DEL SPRINT 7» con los 8 pasos del recorrido DoD 10 y los issues que cierra el PR a `main`.
+- Paso 3: PR de docs contra `develop` (`docs/sprint07-cierre`). Solo documentación: sin suite ni verificadores.
+- Queda abierto: approve del #244; recorrido de Javi con Sergio en `lacentral_demo` y lo que diga Sergio en el ESTADO; después, PR `develop` → `main` «Sprint 7 · cierre».
+- 13/12 · Merge de `origin/develop` en `docs/sprint07-cierre` (trae el #244, que aprobó y mergeó Javi). Hubo conflicto en el ESTADO y en esta bitácora; se conservaron los dos lados. En el ESTADO, el #244 figura como mergeado.
