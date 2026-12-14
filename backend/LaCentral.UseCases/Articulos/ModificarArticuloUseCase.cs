@@ -48,6 +48,13 @@ public class ModificarArticuloUseCase
         var validacion = ArticuloValidaciones.ValidarDatos(request.Nombre);
         if (validacion.IsSuccess)
             validacion = ArticuloValidaciones.ValidarCodigos(codigos);
+        // C4 (D-S8-01): null = no cambia; vacío o solo espacios = se borra.
+        var codigoOriginal = request.CodigoOriginal is null
+            ? null : new CambioTexto(ArticuloValidaciones.NormalizarOriginal(request.CodigoOriginal));
+        var marca = request.Marca is null
+            ? null : new CambioTexto(ArticuloValidaciones.NormalizarMarca(request.Marca));
+        if (validacion.IsSuccess)
+            validacion = ArticuloValidaciones.ValidarOriginalYMarca(codigoOriginal?.Valor, marca?.Valor);
         if (!validacion.IsSuccess)
             return validacion;
 
@@ -117,6 +124,9 @@ public class ModificarArticuloUseCase
             // La condición "activo" va en la escritura: otra sesión pudo darlo de baja.
             if (!await _articulos.ActualizarDatosAsync(id, nombre, codigoInterno, token))
                 return Result.Failure(TipoError.Invalido, MensajeDadoDeBaja);
+            // La fila ya quedó bloqueada y activa por la escritura anterior.
+            if (codigoOriginal is not null || marca is not null)
+                await _articulos.ActualizarOriginalYMarcaAsync(id, codigoOriginal, marca, token);
             if (nuevos.Count > 0)
                 await _articulos.AgregarCodigosAsync(id, nuevos, token);
             return Result.Success();

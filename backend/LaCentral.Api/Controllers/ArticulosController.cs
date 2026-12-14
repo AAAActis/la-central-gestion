@@ -89,7 +89,9 @@ public class ArticulosController : ControllerBase
         var entrada = new DtosNucleo.CrearArticuloRequest(
             request.Nombre,
             (request.CodigosProveedor ?? new List<CodigoProveedorRequest>())
-                .Select(c => new DtosNucleo.CodigoProveedorRequest(c.ProveedorId, c.Codigo)).ToList());
+                .Select(c => new DtosNucleo.CodigoProveedorRequest(c.ProveedorId, c.Codigo)).ToList(),
+            request.CodigoOriginal,
+            request.Marca);
 
         var resultado = await _crearArticulo.EjecutarAsync(entrada, cancellationToken);
 
@@ -116,7 +118,9 @@ public class ArticulosController : ControllerBase
             request.Nombre,
             request.CodigoInterno,
             (request.CodigosProveedor ?? new List<CodigoProveedorRequest>())
-                .Select(c => new DtosNucleo.CodigoProveedorRequest(c.ProveedorId, c.Codigo)).ToList());
+                .Select(c => new DtosNucleo.CodigoProveedorRequest(c.ProveedorId, c.Codigo)).ToList(),
+            request.CodigoOriginal,
+            request.Marca);
 
         var resultado = await useCase.EjecutarAsync(id, entrada, cancellationToken);
         return this.AResultadoHttp(resultado);

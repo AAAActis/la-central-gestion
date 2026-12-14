@@ -32,7 +32,9 @@ public sealed record CodigoProveedorResumenDto(int ProveedorId, string RazonSoci
 /// <summary>HU-ART-02: cada resultado lleva su Id y sus códigos de proveedor.</summary>
 public sealed record ArticuloResultadoBusquedaDto(
     int Id, string CodigoInterno, string Nombre, bool Activo,
-    IReadOnlyList<CodigoProveedorResumenDto> CodigosProveedor);
+    IReadOnlyList<CodigoProveedorResumenDto> CodigosProveedor,
+    // C4 (D-S8-01): el mismo original puede estar en dos artículos; la marca los distingue en la lista.
+    string? CodigoOriginal = null, string? Marca = null);
 
 public sealed record PaginaArticulosDto(
     IReadOnlyList<ArticuloResultadoBusquedaDto> Articulos, int Total, int Pagina, int TamanoPagina,
@@ -58,7 +60,9 @@ public sealed record ArticuloDetalleConsultaDto(
     IReadOnlyList<PrecioModalidadConsultaDto> PreciosPorModalidad,
     string? MotivoBaja = null,
     // 058 CA-002: la alícuota de IVA por defecto, la que se propone en cada línea de compra. Sin dato, 21 %.
-    decimal AlicuotaIva = 21m);
+    decimal AlicuotaIva = 21m,
+    // C4 (D-S8-01): null = no cargado.
+    string? CodigoOriginal = null, string? Marca = null);
 
 /// <summary>
 /// Por qué una modalidad no tiene precio. Viaja con el dato: un precio ausente sin razón
@@ -85,7 +89,9 @@ public sealed record FichaArticuloDto(
     IReadOnlyList<PrecioModalidadFichaDto> Precios,
     string? MotivoBaja = null,
     // 058 CA-002: la alícuota de IVA por defecto, la que se propone en cada línea de compra.
-    decimal AlicuotaIva = 21m)
+    decimal AlicuotaIva = 21m,
+    // C4 (D-S8-01): null = no cargado.
+    string? CodigoOriginal = null, string? Marca = null)
 {
     /// <summary>HU-STK-01 CA-001: la suma de todas las sucursales.</summary>
     public decimal TotalExistencias => Existencias.Sum(e => e.Cantidad);

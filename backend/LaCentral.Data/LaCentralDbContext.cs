@@ -117,10 +117,18 @@ public partial class LaCentralDbContext : DbContext
             entity.Property(e => e.CodigoInterno)
                 .HasMaxLength(40)
                 .HasColumnName("codigo_interno");
+            entity.Property(e => e.CodigoOriginal)
+                .HasMaxLength(60)
+                .HasComment("Código original del repuesto (C4, D-S8-01, 12/12/2026). Normalizado: sin espacios en los extremos y en mayúsculas. NULL = no cargado. Sin unicidad: la marca distingue dos artículos con el mismo original.")
+                .HasColumnName("codigo_original");
             entity.Property(e => e.FechaAlta)
                 .HasDefaultValueSql("now()")
                 .HasColumnName("fecha_alta");
             entity.Property(e => e.FechaBaja).HasColumnName("fecha_baja");
+            entity.Property(e => e.Marca)
+                .HasMaxLength(60)
+                .HasComment("Marca del repuesto (C4, D-S8-01, 12/12/2026), como se escribió, sin espacios en los extremos. NULL = no cargada.")
+                .HasColumnName("marca");
             entity.Property(e => e.MotivoBaja).HasColumnName("motivo_baja");
             entity.Property(e => e.Nombre)
                 .HasMaxLength(200)

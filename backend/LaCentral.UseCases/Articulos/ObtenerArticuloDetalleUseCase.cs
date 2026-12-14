@@ -32,7 +32,7 @@ public class ObtenerArticuloDetalleUseCase
         return Result<FichaArticuloDto>.Success(new FichaArticuloDto(
             detalle.Id, detalle.CodigoInterno, detalle.Nombre, detalle.Activo, detalle.CostoVigente,
             detalle.UltimoProveedorId, detalle.Codigos, detalle.Existencias, precios,
-            detalle.MotivoBaja, detalle.AlicuotaIva));
+            detalle.MotivoBaja, detalle.AlicuotaIva, detalle.CodigoOriginal, detalle.Marca));
     }
 
     private static PrecioModalidadFichaDto Ficha(Modalidad modalidad, PrecioModalidadConsultaDto? fila)

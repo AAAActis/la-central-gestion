@@ -37,6 +37,28 @@ public static class ArticuloValidaciones
         return Result.Success();
     }
 
+    // articulo.codigo_original y articulo.marca (script 19).
+    public const int LargoCodigoOriginal = 60;
+    public const int LargoMarca = 60;
+
+    /// <summary>C4: el original normalizado como los códigos de proveedor; vacío o solo espacios, null.</summary>
+    public static string? NormalizarOriginal(string? codigoOriginal) =>
+        string.IsNullOrWhiteSpace(codigoOriginal) ? null : NormalizacionArticulo.Codigo(codigoOriginal);
+
+    /// <summary>C4: la marca como se escribió, sin espacios en los extremos; vacía, null.</summary>
+    public static string? NormalizarMarca(string? marca) =>
+        string.IsNullOrWhiteSpace(marca) ? null : marca.Trim();
+
+    /// <summary>C4: los largos de las columnas del script 19, sobre lo que se va a guardar.</summary>
+    public static Result ValidarOriginalYMarca(string? codigoOriginal, string? marca)
+    {
+        if (codigoOriginal is not null && codigoOriginal.Length > LargoCodigoOriginal)
+            return Result.Failure(TipoError.Invalido, $"El código original no puede superar los {LargoCodigoOriginal} caracteres.");
+        if (marca is not null && marca.Length > LargoMarca)
+            return Result.Failure(TipoError.Invalido, $"La marca no puede superar los {LargoMarca} caracteres.");
+        return Result.Success();
+    }
+
     public static Result ValidarUbicacion(string? ubicacionDeposito)
     {
         if (ubicacionDeposito is not null && ubicacionDeposito.Trim().Length > LargoUbicacion)

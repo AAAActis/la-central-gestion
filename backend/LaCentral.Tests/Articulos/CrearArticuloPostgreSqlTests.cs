@@ -146,6 +146,8 @@ public class CrearArticuloPostgreSqlTests
         // HU-ART-03: el alta no las usa; delegan en el real.
         public Task<bool> ActualizarDatosAsync(int id, string nombre, string? codigoInterno,
             CancellationToken ct = default) => _real.ActualizarDatosAsync(id, nombre, codigoInterno, ct);
+        public Task ActualizarOriginalYMarcaAsync(int id, LaCentral.UseCases.Entidades.CambioTexto? codigoOriginal, LaCentral.UseCases.Entidades.CambioTexto? marca,
+            CancellationToken ct = default) => _real.ActualizarOriginalYMarcaAsync(id, codigoOriginal, marca, ct);
         public Task<bool> AsignarUbicacionAsync(int id, short sucursalId, string? ubicacionDeposito, CancellationToken ct = default)
             => _real.AsignarUbicacionAsync(id, sucursalId, ubicacionDeposito, ct);
         public Task AgregarCodigosAsync(int id, IReadOnlyList<LaCentral.UseCases.Entidades.CodigoAlternativo> codigos,

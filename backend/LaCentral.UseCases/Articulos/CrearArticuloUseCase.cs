@@ -39,6 +39,11 @@ public class CrearArticuloUseCase
         var validacion = ArticuloValidaciones.ValidarDatos(request.Nombre);
         if (validacion.IsSuccess)
             validacion = ArticuloValidaciones.ValidarCodigos(codigos);
+        // C4 (D-S8-01): el largo se mide sobre lo que se va a guardar.
+        var codigoOriginal = ArticuloValidaciones.NormalizarOriginal(request.CodigoOriginal);
+        var marca = ArticuloValidaciones.NormalizarMarca(request.Marca);
+        if (validacion.IsSuccess)
+            validacion = ArticuloValidaciones.ValidarOriginalYMarca(codigoOriginal, marca);
         if (!validacion.IsSuccess)
             return Result<CrearArticuloResponse>.Failure(validacion.Tipo, validacion.Error);
 
@@ -72,6 +77,8 @@ public class CrearArticuloUseCase
             Nombre = request.Nombre.Trim(),
             Activo = true,
             CostoVigente = null,
+            CodigoOriginal = codigoOriginal,
+            Marca = marca,
             // La misma normalización con la que se busca.
             CodigosAlternativos = codigos
                 .Select(c => new CodigoAlternativo(NormalizacionArticulo.Codigo(c.Codigo), c.ProveedorId)).ToList(),
