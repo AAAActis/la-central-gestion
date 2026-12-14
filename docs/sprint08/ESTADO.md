@@ -15,7 +15,7 @@ falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo rot
 | Issue | HU | SP | Espera | Estado |
 |---|---|---|---|---|
 | #28 | 021 · HU-FVE-01 · registro de factura de venta (pide `medio_cobro`, D-S5-01) | 8 | P8-01, P8-03 (provisorias) | **API lista** en `feature/021-registro-factura-venta` (`POST /api/facturas-venta`): suite 1264/1264 sobre `a4829b0`, verificador-tdd APTO, auditor-persistencia APTO. PR sin abrir. La pantalla va en la 048 |
-| #26 | 019 · HU-STK-03 · descuento de stock por factura de venta | 5 | 021 | Pendiente |
+| #26 | 019 · HU-STK-03 · descuento de stock por factura de venta | 5 | 021 | CA-001, 002, 004 y 005 entran con la 021 (#245). CA-003: `GET /api/stock/disponibilidad` en `feature/019-disponibilidad-otra-sucursal`, apilada sobre el #245; suite 1289/1289 sobre `96d8eac`, verificador-tdd APTO (ronda 2), auditor APTO |
 | #29 | 022 · HU-FVE-02 · consulta de facturas de venta | 3 | 021 | Pendiente |
 | #31 | 024 · HU-FVE-04 · anulación | 5 | 021, P8-04 | Pendiente |
 | #30 | 023 · HU-FVE-03 · modificación acotada | 2 | 021, P8-02 | Pendiente |
@@ -111,4 +111,5 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
 - 12/12 · ESTADO abierto en borrador (rama `docs/sprint08-apertura`, sin push). C4 cerrada (D-S8-01, opción A). Orden aprobado (D-S8-02); P8-01 a P8-05
   provisorias (D-S8-03), se revisan al final del sprint.
 - 12/12 · 021 (API) lista en `feature/021-registro-factura-venta`, sobre esta misma rama de docs: falta abrir el PR contra
-  `develop` (lo pide Santi). Sigue la 019 (aviso de la otra sucursal, CA-003) y, en paralelo, la 020.
+  `develop` (lo pide Santi). PR #245 abierto.
+- 12/12 · 019 (CA-003, disponibilidad) lista; PR apilado sobre el #245. Sigue la 020.
