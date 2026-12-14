@@ -1,4 +1,4 @@
-import { exactoArticulo, exactoProveedor } from './codigo-exacto';
+import { exactoArticulo, exactoCliente, exactoProveedor } from './codigo-exacto';
 
 describe('Código exacto · HU-FCO-06 CA-002, CA-003 y CA-009', () => {
   const p = (codigo: string) => ({ codigo });
@@ -35,6 +35,19 @@ describe('Código exacto · HU-FCO-06 CA-002, CA-003 y CA-009', () => {
 
   it('en proveedores se quitan los ceros aunque haya letras, como en su API', () => {
     expect(exactoProveedor([p('0A1')], 'A1')).toEqual(p('0A1'));
+  });
+
+  it('en clientes los ceros no cuentan si el código es un número', () => {
+    expect(exactoCliente([p('11'), p('00001')], ' 1 ')).toEqual(p('00001'));
+    expect(exactoCliente([p('00001'), p('1')], '1')).toBeNull();
+    expect(exactoCliente([p('105')], '15')).toBeNull();
+  });
+
+  it('en clientes, con letras no se quitan ceros: «A1» y «0A1» son códigos distintos', () => {
+    expect(exactoCliente([p('0A1'), p('A1')], 'a1')).toEqual(p('A1'));
+    expect(exactoCliente([p('A1'), p('0A1')], '0a1')).toEqual(p('0A1'));
+    expect(exactoCliente([p('0A1')], 'A1')).toBeNull();
+    expect(exactoCliente([p('1A')], '01A')).toBeNull();
   });
 
   it('sin código interno exacto no elige artículo', () => {

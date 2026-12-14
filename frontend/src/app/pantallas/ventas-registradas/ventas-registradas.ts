@@ -7,7 +7,7 @@ import {
 } from '../../nucleo/api';
 import { SesionActual } from '../../nucleo/sesion';
 import type { Pagina } from '../../compartido/listado';
-import { exactoProveedor } from '../../compartido/codigo-exacto';
+import { exactoCliente } from '../../compartido/codigo-exacto';
 import { Modal } from '../../compartido/modal';
 import { CampoFormulario, Formulario, ValoresFormulario } from '../../compartido/formulario/formulario';
 
@@ -207,7 +207,7 @@ export class VentasRegistradas {
   enterCliente() {
     const texto = this.textoCliente;
     this.buscarCliente(c => {
-      const exacto = exactoProveedor(c, texto);
+      const exacto = exactoCliente(c, texto);
       if (exacto) this.elegirCliente(exacto);
       return !!exacto;
     });

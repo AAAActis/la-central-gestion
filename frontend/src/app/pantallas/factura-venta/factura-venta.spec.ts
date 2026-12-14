@@ -410,6 +410,12 @@ describe('FacturaVenta · HU-UI-10 (048)', () => {
     expect(c.cliente()?.codigo).toBe('11');
   });
 
+  it('con letras, Enter sobre «A1» no elige el 0A1', () => {
+    enterConClientes('A1', '0A1');
+
+    expect(c.cliente()).toBeNull();
+  });
+
   it('«Cargar otra factura» deja el formulario vacío', () => {
     completarCabecera();
     agregar(10, 'A10');
