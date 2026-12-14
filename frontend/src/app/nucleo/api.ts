@@ -359,6 +359,17 @@ export class ApiLaCentral {
     return this.http.post<void>(`/api/${base}/${id}/reactivacion`, null);
   }
 
+  /** HU-FVE-01 (021): la API calcula el total con la misma regla que la pantalla y lo devuelve. */
+  registrarFacturaVenta(factura: FacturaVentaNueva): Observable<{ id: number; total: number }> {
+    return this.http.post<{ id: number; total: number }>('/api/facturas-venta', factura);
+  }
+
+  /** HU-STK-03 CA-003 (019): lo que hay en la salida para una línea y quién tiene el faltante. Nunca bloquea. */
+  disponibilidad(articuloId: number, sucursalId: number, cantidad: number): Observable<DisponibilidadVenta> {
+    const params = new HttpParams().set('articuloId', articuloId).set('sucursalId', sucursalId).set('cantidad', cantidad);
+    return this.http.get<DisponibilidadVenta>('/api/stock/disponibilidad', { params });
+  }
+
   /** HU-FCO-02: solo viajan los criterios que tienen valor. */
   facturasCompra(filtro: FiltroFacturasCompra, pagina: number, tamanoPagina: number): Observable<Pagina<FacturaCompraResumen>> {
     let params = new HttpParams().set('pagina', pagina).set('tamanoPagina', tamanoPagina);
@@ -546,6 +557,35 @@ export interface FacturaCompraResumen {
   fechaEmision: string;
   fechaVencimiento: string | null;
   anulada: boolean;
+}
+
+/** HU-FVE-01 (021): el cuerpo de `POST /api/facturas-venta`. Las fechas en ISO (aaaa-mm-dd). */
+export interface FacturaVentaNueva {
+  clienteId: number;
+  numero: string;
+  fecha: string;
+  sucursalId: number;
+  medioCobro: string;
+  lineas: { articuloId: number; cantidad: number; precioUnitario: number }[];
+  ordenCompra: string | null;
+  movil: string | null;
+  conComprobanteFiscal: boolean;
+}
+
+/** Los medios de cobro que acepta la API (dominio de `factura_venta.medio_cobro`). */
+export const MEDIOS_DE_COBRO = ['EFECTIVO', 'TRANSFERENCIA', 'TARJETA DE DEBITO', 'TARJETA DE CREDITO', 'CUENTA CORRIENTE'] as const;
+
+/** HU-STK-03 CA-003 (019): la respuesta de `GET /api/stock/disponibilidad`. */
+export interface DisponibilidadVenta {
+  articuloId: number;
+  sucursalId: number;
+  sucursal: string;
+  cantidad: number;
+  existencia: number;
+  faltante: number;
+  otrasQueCubren: { sucursalId: number; sucursal: string; existencia: number }[];
+  aviso: string | null;
+  cubre: boolean;
 }
 
 /** El detalle de un ProblemDetails, o un texto genérico según el código. */
