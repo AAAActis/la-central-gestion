@@ -92,6 +92,11 @@ describe('vigilarConexion · HU-UI-13', () => {
     expect(errores[0].error).toBeNull();
   });
 
+  it('CA-001 · un error de validación de un campo conserva su motivo', () => {
+    const error = new HttpErrorResponse({ status: 400, error: { errors: { Marca: ['La marca es muy larga.'] } } });
+    expect(mensajeDeError(error)).toBe('La marca es muy larga.');
+  });
+
   it('CA-001 · un dato que la API no pudo leer no se muestra con su mensaje técnico', () => {
     const tecnico = 'The JSON value could not be converted to System.Int32. Path: $.sucursalId';
     const error = new HttpErrorResponse({ status: 400, error: { errors: { '$.sucursalId': [tecnico] } } });

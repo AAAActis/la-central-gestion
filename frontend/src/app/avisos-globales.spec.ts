@@ -41,6 +41,22 @@ describe('App · errores y avisos globales (HU-UI-13)', () => {
     expect(boton(raiz, 'Reintentar')).toBeUndefined();
   });
 
+  it('CA-002 · «Cancelar» no vuelve a pedir: la pantalla recibe el error', () => {
+    const fixture = TestBed.createComponent(App);
+    const servidor = TestBed.inject(HttpTestingController);
+    const errores: unknown[] = [];
+    TestBed.inject(ApiLaCentral).ficha(7).subscribe({ error: e => errores.push(e) });
+    servidor.expectOne('/api/articulos/7').flush(null, { status: 0, statusText: 'x' });
+    fixture.detectChanges();
+
+    boton(fixture.nativeElement, 'Cancelar')!.click();
+    fixture.detectChanges();
+
+    servidor.expectNone('/api/articulos/7');
+    expect(errores.length).toBe(1);
+    expect(boton(fixture.nativeElement, 'Cancelar')).toBeUndefined();
+  });
+
   it('CA-003 · la confirmación se muestra sin interrumpir', fakeAsync(() => {
     const fixture = TestBed.createComponent(App);
     TestBed.inject(Avisos).confirmar('Cambios guardados.');
@@ -50,6 +66,7 @@ describe('App · errores y avisos globales (HU-UI-13)', () => {
 
     const aviso = (fixture.nativeElement as HTMLElement).querySelector('.aviso-flotante');
     expect(aviso?.getAttribute('role')).toBe('status');
+    expect(aviso?.classList).toContain('ok');
     expect(aviso?.textContent?.trim()).toBe('Cambios guardados.');
     tick(60_000);
   }));
