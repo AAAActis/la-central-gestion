@@ -26,7 +26,7 @@ falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo rot
 | #41 | 040 · HU-UI-02 · inicio de sesión | 2 | — | CA-001 a CA-004 con test en `feature/040-inicio-sesion` (CA-003 estaba incumplido y se arregló): frontend 637/637 sobre `dcd22f2`, verificador-tdd APTO en la ronda 2. PR apilado sobre el de la 046b. Falta el recorrido manual |
 | #53 | 051 · HU-UI-13 · manejo global de errores y avisos | 2 | — | CA-001 a CA-003 en `feature/051-errores-avisos`: frontend 665/665 sobre `d5cf7b2`, verificador-tdd APTO en la ronda 2. PR apilado sobre el de la 040. Falta el recorrido manual |
 | #54 | 052 · HU-UI-14 · documentación del frontend | 5 | Todo lo demás | Pendiente (va al final) |
-| #15 | 012 · HU-ART-02 · CA2, CA4 y CA5 sin test desde el Sprint 3 | — | — | Pendiente |
+| #15 | 012 · HU-ART-02 · CA2, CA4 y CA5 sin test desde el Sprint 3 | — | — | Los tres con test en `feature/012-tests-consulta-articulos` (verificador APTO, auditor sin hallazgos). **No se cierra:** la ficha no muestra el último proveedor (CA5 en pantalla). PR apilado sobre el de la 051 |
 
 **53 SP** + ítems sin SP. Contra unos 34 por sprint: **el sprint se estira, no se recorta** (D-PL-01).
 
@@ -210,3 +210,4 @@ en `docs/sprint08/BITACORA.md`. Este ESTADO se actualiza antes de cada push.
 - 13/12 · 046b lista; PR apilado sobre el #255. Sigue la 040, apilada sobre la 046b (Javi, con Claude).
 - 13/12 · 040 lista; PR apilado sobre el de la 046b. Sigue la 051.
 - 13/12 · 051 lista; PR apilado sobre el de la 040. Sigue la #15.
+- 13/12 · B1 a B4 listos en PR apilados (046b, 040, 051, #15). Quedan la 052, el recorrido DoD 10 y el rojo por latencia de la 021 (`CA003_DosAltasSimultaneas`).
