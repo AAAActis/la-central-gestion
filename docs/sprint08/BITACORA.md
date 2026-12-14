@@ -1,0 +1,54 @@
+# Bitácora · Sprint 8
+
+## 12/12/2026 19:30 · Abrir el Sprint 8 (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> las pruebas se las dejamos a javi con el padre arranca con el 8 y decime que necesitas para que dejemos cerado el 7 que solo falten las pruebasd
+
+**Plan:**
+1. Leer `docs/PLAN-SPRINTS-6-7-8.md`, `CLAUDE.md`, el ESTADO del 7 y las proformas del milestone «Sprint 8».
+2. Relevar qué del esquema ya existe para venta, stock y transferencias.
+3. Abrir `docs/sprint08/ESTADO.md` con entregable, tablero, compuertas, preguntas y orden propuesto.
+4. Proponer el orden de las HU antes de programar.
+
+**Estado:** terminada
+
+- Pasos 1 y 2: plan, ESTADO del 7, proformas 019 a 024, 040, 046 a 048, 051, 052 y `base_completa.sql` +
+  `rescaffold/07` leídos. Milestone «Sprint 8»: 13 issues abiertos. El esquema de venta, stock y transferencia ya
+  existe (detalle en el ESTADO); no hay código de venta ni de stock.
+- Paso 3: `docs/sprint08/ESTADO.md` en borrador, rama local `docs/sprint08-apertura`, sin push.
+
+**BLOQUEADO EN:** OK del orden propuesto, decisión de C4 (equipo) y P8-01 a P8-05 (Sergio y equipo).
+- 12/12 19:44 · C4 decidida por Santi (tarjeta de decisión): opción A, sumar `codigo_original` y `marca` sin tocar el código interno. Registrada como D-S8-01 en el ESTADO.
+- 12/12 19:47 · Santi aprueba el orden (D-S8-02) y toma las propuestas de P8-02 a P8-05 y un supuesto para P8-01 como provisorias, revisables al final del sprint (D-S8-03). Paso 4 hecho.
+
+- Abierto: P8-01 con Sergio (provisoria).
+
+## 12/12/2026 19:50 · 021 · registro de factura de venta (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> toma tus propuestas y las dejamos anotadas, para que al ultimo del sprint 8 de ultima las cambiamos
+
+(Con eso el orden queda aprobado y se arranca con la 021, que es lo primero del orden.)
+
+**Plan:**
+1. Spec de la 021 en `docs/sprint08/SPEC-021-REGISTRO-VENTA.md` (solo backend: la pantalla es la 048).
+2. Tests en rojo: caso de uso (Moq), repositorio contra PostgreSQL (relee con contexto nuevo, atomicidad) y HTTP.
+3. Entidad, puerto, caso de uso, repositorio, controlador y registro en `Program.cs`.
+4. Suite completa, `/code-review`, verificador-tdd y auditor-persistencia.
+5. ESTADO y PR contra `develop` cuando Santi lo pida.
+
+**Estado:** en curso
+- Paso 1: `SPEC-021-REGISTRO-VENTA.md` (R1 a R12, CA → pruebas).
+- Paso 2: tests en rojo con el esqueleto (entidad, DTO, puerto, caso de uso y repositorio que tiran `NotImplementedException`, controlador y `Program.cs`). Filtrado `FacturasVenta|FacturaVenta`: `Failed: 52, Passed: 1, Total: 53`. El que pasa es `Post_SinSesion_401YNoEscribe` (lo frena la autenticación antes del caso de uso: caracterización). PostgreSQL 18 descartable en el contenedor, base armada con `scripts/armar-base-test.sh` (33 tablas).
+- Paso 3: `34ffa9a` caso de uso, repositorio (upsert de stock con resta y piso de la columna) y controlador. Filtrado: `Passed: 53, Total: 53`.
+- Paso 4a: suite completa sobre `34ffa9a` (PostgreSQL 18 descartable, parte A + rescaffold): `Passed!  - Failed:     0, Passed:  1261, Skipped:     0, Total:  1261`.
+- `/code-review` medium sobre `origin/develop...34ffa9a`: 3 importantes y 1 menor. (1) `ConComprobanteFiscal = false` se guardaría `true` por `HasDefaultValue(true)`: **no se reprodujo**; el test contra PostgreSQL lo guarda `false` (queda como caracterización). (2) Deadlock con líneas en distinto orden: rojo por el orden real que anota un trigger, arreglado recorriendo por `ArticuloId`. (3) Línea `null` → 500: rojo, arreglado como 400. (4) `Location` sin GET: igual que en compras (no hay GET por id); queda para la 022.
+- `81d1c0e`/`0fbcd0b`: rojo y arreglo. Suite completa sobre `0fbcd0b`: `Passed!  - Failed:     0, Passed:  1264, Skipped:     0, Total:  1264`.
+- Corrección de la línea anterior: el commit rojo de los arreglos es `a25d83a` (no `81d1c0e`).
+- verificador-tdd sobre `f7c1cee..0fbcd0b`: **APTO**, 22 mutaciones, ninguna viva. Aclara que 47 de los 52 rojos de `28a750b` son por el esqueleto (`NotImplementedException`), no por aserción, y que `UnaLineaNull_Invalido` fue rojo por la `NullReferenceException` del bug.
+- auditor-persistencia sobre el mismo alcance: **APTO**. Observación: el test del piso de stock no probaba que se revierta una resta anterior (el orden por artículo hacía fallar primero la línea mala). `a4829b0`: el test ahora pone el piso en el artículo de Id mayor; con la unidad de trabajo mutada (sin transacción) da rojo (comprobado y revertido).
+- Suite completa sobre `a4829b0`: `Passed!  - Failed:     0, Passed:  1264, Skipped:     0, Total:  1264`.
+- Paso 5: ESTADO actualizado. PR sin abrir: espera el pedido de Santi.
+
+**BLOQUEADO EN:** Santi pide abrir el PR contra `develop` (y 1 approve de Javi o Lauti).

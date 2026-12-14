@@ -1,0 +1,85 @@
+using LaCentral.Data.Models;
+using LaCentral.UseCases.Comun;
+using LaCentral.UseCases.FacturasVenta.Dtos;
+using LaCentral.UseCases.Puertos;
+using Microsoft.EntityFrameworkCore;
+
+namespace LaCentral.Data.Repositorios;
+
+public class FacturaVentaRepositorio : IFacturaVentaRepositorio
+{
+    // Valor del CHECK fv_estado_valido.
+    private const string EstadoActiva = "ACTIVA";
+    // stock.cantidad es NUMERIC(12,3): la parte entera tiene a lo sumo 9 dígitos.
+    private const decimal LimiteStock = 1_000_000_000m;
+
+    private readonly LaCentralDbContext _context;
+
+    public FacturaVentaRepositorio(LaCentralDbContext context) => _context = context;
+
+    public async Task<FacturaVentaExistente?> ObtenerNumeroActivoAsync(string numero, CancellationToken ct = default)
+        => await _context.FacturaVenta.AsNoTracking()
+            .Where(f => f.Numero == numero && f.Estado == EstadoActiva)
+            .Select(f => new FacturaVentaExistente(f.Id, f.Numero, f.Fecha))
+            .FirstOrDefaultAsync(ct);
+
+    public async Task<IReadOnlyDictionary<int, bool>> ObtenerEstadoArticulosAsync(IReadOnlyCollection<int> ids, CancellationToken ct = default)
+        => await _context.Articulo.AsNoTracking()
+            .Where(a => ids.Contains(a.Id))
+            .ToDictionaryAsync(a => a.Id, a => a.Activo, ct);
+
+    public async Task<IReadOnlyCollection<short>> ObtenerSucursalesDeSalidaAsync(CancellationToken ct = default)
+        => await _context.Sucursal.AsNoTracking().Where(s => !s.EsReclamos).Select(s => s.Id).ToListAsync(ct);
+
+    /// <summary>
+    /// Varias sentencias (SaveChanges y un upsert de stock por línea): son atómicas solo porque el caso
+    /// de uso las ejecuta dentro de IUnidadDeTrabajo, que abre UNA transacción sobre este mismo DbContext.
+    /// </summary>
+    public async Task<Result<int>> RegistrarConEfectosAsync(LaCentral.UseCases.Entidades.FacturaVenta factura, CancellationToken ct = default)
+    {
+        var fila = new FacturaVenta
+        {
+            ClienteId = factura.ClienteId,
+            Numero = factura.Numero,
+            Fecha = factura.Fecha,
+            SucursalId = factura.SucursalId,
+            MedioCobro = factura.MedioCobro,
+            OrdenCompra = factura.OrdenCompra,
+            Movil = factura.Movil,
+            ConComprobanteFiscal = factura.ConComprobanteFiscal,
+            Estado = EstadoActiva,
+            UsuarioId = factura.UsuarioId,
+            FechaRegistro = factura.FechaRegistro,
+            FacturaVentaDetalle = factura.Lineas.Select(l => new FacturaVentaDetalle
+            {
+                ArticuloId = l.ArticuloId,
+                Cantidad = l.Cantidad,
+                PrecioUnitario = l.PrecioUnitario
+            }).ToList()
+        };
+        _context.FacturaVenta.Add(fila);
+        await _context.SaveChangesAsync(ct);
+
+        // En orden de artículo, como la anulación de compra: dos ventas simultáneas con los mismos artículos
+        // en distinto orden toman los bloqueos de stock en el mismo orden y no se trancan (40P01).
+        foreach (var linea in factura.Lineas.OrderBy(l => l.ArticuloId))
+        {
+            // HU-STK-03: resta en la salida, y puede quedar negativo (CA-002). La resta la hace el motor,
+            // así dos ventas simultáneas del mismo artículo no se pisan; si no había fila, se crea en
+            // negativo. Si el resultado no entra en stock.cantidad, el WHERE no actualiza (0 filas) en
+            // lugar de desbordar (22003): es Invalido y la unidad de trabajo descarta todo.
+            var filas = await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO stock (articulo_id, sucursal_id, cantidad)
+                VALUES ({linea.ArticuloId}, {factura.SucursalId}, {-linea.Cantidad})
+                ON CONFLICT (articulo_id, sucursal_id)
+                DO UPDATE SET cantidad = stock.cantidad + EXCLUDED.cantidad
+                WHERE stock.cantidad + EXCLUDED.cantidad > {-LimiteStock}
+                """, ct);
+            if (filas == 0)
+                return Result<int>.Failure(TipoError.Invalido,
+                    $"El stock del artículo {linea.ArticuloId} en la sucursal {factura.SucursalId} quedaría por debajo del mínimo que se puede registrar.");
+        }
+
+        return Result<int>.Success(fila.Id);
+    }
+}
