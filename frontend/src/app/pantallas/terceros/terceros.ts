@@ -100,7 +100,7 @@ function cuerpo(campos: CampoFormulario[], valores: ValoresFormulario): Record<s
   `,
   template: `
     <app-listado [consultar]="consultar" [columnas]="['Código', 'Razón social', 'CUIT', '']"
-      [etiqueta]="'Buscar ' + config().plural" [nombrePlural]="config().plural" ayuda="Razón social (aproximada) o CUIT exacto."
+      [etiqueta]="'Buscar ' + config().plural" [nombrePlural]="config().plural" [ayuda]="(config().base === 'clientes' ? 'Código, razón' : 'Razón') + ' social (aproximada) o CUIT exacto.'"
       [inicial]="'Buscá un ' + config().singular + ' para consultar su ficha.'">
       <button type="button" (click)="abrirAlta()">Nuevo {{ config().singular }}</button>
       <ng-template #fila let-t>

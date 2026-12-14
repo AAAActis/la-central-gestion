@@ -83,6 +83,18 @@ describe('Clientes (045)', () => {
     h.fixture.detectChanges();
   }
 
+  it('buscar por código: avisa que se puede y lista en el orden de la API', () => {
+    expect(h.raiz().textContent).toContain('Código, razón social');
+
+    h.buscar('1');
+    const pedido = h.servidor.expectOne(r => r.url === '/api/clientes');
+    pedido.flush(pagina([{ ...FILA, id: 1, codigo: '00001' }, { ...FILA, id: 2, codigo: '11' }]));
+    h.fixture.detectChanges();
+
+    const codigos = Array.from(h.raiz().querySelectorAll('tbody tr')).map(tr => tr.querySelector('td')!.textContent!.trim());
+    expect(codigos).toEqual(['00001', '11']);
+  });
+
   it('CA-001 · consulta en /api/clientes paginado y lista código, razón social y CUIT', () => {
     h.buscar('taller');
     const pedido = h.servidor.expectOne(r => r.url === '/api/clientes');

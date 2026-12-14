@@ -273,3 +273,119 @@
 - **BLOQUEADO EN:** nada técnico. El sprint sigue cuando Javi lo retome; las provisorias P8-01 y P8-03 dependen de Sergio, y P8-02, P8-04, P8-05 y los supuestos de la 023 y la 046a, del equipo.
 - PR #255 abierto (base `feature/047-pantalla-stock`), reviewers Javi y Lauti.
 - 13/12 23:56 · Santi aplicó el script 19 en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup antes), con `curl … | ssh atiz@arch docker exec -i lacentral_db psql …`; las tres terminaron en `19: TODO OK.` (informado por Santi). ESTADO actualizado: Javi no tiene que aplicar nada.
+
+## 14/12/2026 · Fixes UI: cliente por código y «Buscando…» en Vincular catálogo
+
+**Instrucción recibida (verbatim):**
+> SPEC · Dos correcciones de UI (Factura de venta · Vincular catálogo)
+> Para Claude Code. Repo `la-central-gestion`. Rama de trabajo desde `develop`: `git checkout develop` → `git pull` → `git checkout -b fix/ui-cliente-codigo-y-vincular-buscar` (usar `git checkout`, no `git switch`).
+> Reglas de siempre: Core-Driven (UseCases no depende de nada), Database First (sin migraciones EF), Result<T>, sin MediatR, TDD (test en rojo antes de la producción), sin secretos ni cadenas de conexión en repo ni chat, nunca probar contra `lacentral` (real), sin commit ni push hasta el OK de Javi, nunca `--force`. Trabajar un bloque a la vez y reportar entre bloques.
+> Estos dos puntos los encontró Javi probando a mano. Los síntomas están descritos por él; las causas de abajo son HIPÓTESIS: verificarlas leyendo el código antes de tocar nada. Si la causa real es otra, avisar.
+> Antes de empezar (B0, solo lectura)
+> 
+> 1. `git status`, ramas, y confirmar que `develop` tiene mergeados #245 a #255.
+> 2. Ubicar los archivos:
+>    * Pantalla de factura de venta (Angular): `factura-venta.ts` y su template, el selector/buscador de cliente.
+>    * Endpoint de búsqueda de clientes que usa ese selector (Api → caso de uso → repositorio).
+>    * Pantalla «Vincular catálogo» (Angular): el selector de tipo con la opción «Repuesto» y el botón rojo de buscar, y el servicio/endpoint que dispara.
+> 3. Reportar a Javi qué archivos son, cómo está hoy la búsqueda de clientes (¿en el servidor o filtra en el front? ¿con `LIKE '%x%'`, `StartsWith`, por código o por nombre?) y cómo se dispara la búsqueda en Vincular catálogo. No editar todavía.
+> 
+> B1 · Factura de venta: buscar cliente por código
+> Problema
+> Si existe el cliente con código `00001` (Consumidor Final) y en el campo de cliente se escribe `1`, no aparece, o no es lo primero, cuando hay otros clientes con códigos como `11`, `111`, `12`. Javi necesita que escribir `1` encuentre el `00001`.
+> Qué se espera (a confirmar con Javi si la causa lo permite)
+> 
+> 1. Coincidencia exacta de código primero. El texto escrito se compara con el código del cliente en forma equivalente: se ignoran los ceros a la izquierda cuando ambos son numéricos (`1` ≡ `0001` ≡ `00001`). Esa coincidencia va primera en la lista, antes de las parciales (`11`, `111`, `12`…).
+> 2. Las parciales siguen apareciendo debajo (búsqueda por contiene/empieza con, como hoy), no se eliminan.
+> 3. Selección automática del Consumidor Final al escribir `1`. Decisión pedida por Javi: cuando lo escrito coincide exactamente con el código de UN cliente (equivalencia numérica), se selecciona solo, sin que Javi tenga que elegirlo de la lista. Si al escribir `1` hay coincidencia exacta, se auto-selecciona al confirmar con Enter o al salir del campo (blur). NO auto-seleccionar mientras se sigue tipeando (porque `1` es prefijo de `11` y pisaría lo que el usuario está escribiendo).
+>    * Si hay 0 o más de una coincidencia exacta posible: no auto-seleccionar, mostrar la lista.
+>    * Si el cliente seleccionado se borra o se cambia, el campo debe poder editarse de nuevo sin quedar trabado.
+> 4. Mantener lo que ya funciona: buscar por nombre, por CUIT/documento si existe hoy, y los clientes dados de baja según la regla actual (no cambiarla).
+> 
+> Dónde va cada cosa (arquitectura)
+> 
+> * La normalización/equivalencia del código y el orden (exacta primero) son lógica de búsqueda: van en el caso de uso o en la consulta del repositorio, NO duplicadas en el componente. El componente solo muestra lo que devuelve la API y aplica la auto-selección sobre la respuesta.
+> * Si hoy el front filtra la lista en memoria, no mover esa decisión a ciegas: reportar y proponer a Javi antes de cambiar de dónde se filtra.
+> * Cuidado con comparar con `CAST` o con funciones sobre la columna que impidan usar índices; si el código es `VARCHAR`, comparar sin romper casos como `00001` vs `1A` (códigos no numéricos NO se normalizan, solo coinciden tal cual, sin distinguir mayúsculas).
+> * No tocar el modelo de datos. Si hiciera falta un índice nuevo, parar y avisar.
+> 
+> Tests (TDD, en rojo primero)
+> Backend (xUnit, PostgreSQL real de test, nunca `lacentral`):
+> 
+> * Existen `00001`, `11`, `111`, `12`: buscar `1` devuelve `00001` primero y luego las parciales.
+> * Buscar `00001` y `0001` devuelve `00001` primero.
+> * Código no numérico (`A1`): coincide tal cual, sin normalizar.
+> * Búsqueda sin resultados, texto vacío o solo espacios: no rompe.
+> * Cliente dado de baja: se comporta como hoy. Frontend:
+> * Escribir `1` y confirmar (Enter/blur) con una coincidencia exacta: queda seleccionado el Consumidor Final.
+> * Mientras se escribe `1` y se sigue con `1` → `11`, no se auto-selecciona antes de tiempo.
+> * Con dos coincidencias exactas posibles: no auto-selecciona.
+> * Cambiar el cliente después de la auto-selección funciona.
+> 
+> Criterios de aceptación
+> 
+> * CA-1: escribir `1` con `00001` existente lo encuentra primero, aunque haya `11`, `111`, `12`.
+> * CA-2: al confirmar `1`, el Consumidor Final queda seleccionado sin otro clic.
+> * CA-3: las parciales siguen apareciendo y la búsqueda por nombre no cambió.
+> * CA-4: tests nuevos en rojo antes y en verde después; suite del módulo sin regresiones.
+> 
+> B2 · Vincular catálogo: el botón rojo de buscar queda «Buscando…» y no busca
+> Problema
+> En Vincular catálogo, al tocar el selector de arriba «Repuesto» y después el botón rojo de buscar, la pantalla queda trabada con el cartel «Buscando…» y no devuelve nada, ni resultados ni error.
+> Hipótesis a verificar (en este orden)
+> 
+> 1. El indicador de carga se prende antes de la llamada y no se apaga en una rama: falta `finalize`/`finally`, o una excepción/respuesta vacía deja el flag `buscando = true`.
+> 2. Con el selector en «Repuesto» (sin texto, o con un filtro que no se manda), la petición no sale o sale con parámetros inválidos y la UI espera una respuesta que nunca llega.
+> 3. El valor del selector («Repuesto») no coincide con lo que espera el endpoint (enum/valor distinto) y la API responde 400/500 que el componente no maneja.
+> 4. Si es una búsqueda que corre en servidor contra proveedores/n8n: timeout o contrato roto; en ese caso revisar el contrato API↔n8n sin cambiarlo.
+> 
+> Reproducir primero: abrir la pantalla, elegir «Repuesto», tocar buscar, mirar consola y red (status, payload, tiempo). Reportar a Javi lo que se vea antes de corregir.
+> Qué se espera
+> 
+> 1. El botón buscar con «Repuesto» devuelve resultados o un mensaje claro de «sin resultados», nunca queda en «Buscando…» indefinido.
+> 2. Ante cualquier error (400/500/timeout/respuesta vacía) el estado de carga se apaga y se muestra un mensaje de error comprensible, con posibilidad de reintentar.
+> 3. El botón no permite doble clic mientras busca, pero se rehabilita al terminar (éxito o error).
+> 4. Si buscar requiere un dato obligatorio (texto, filtro) y no está, la UI lo avisa en vez de lanzar la búsqueda.
+> 5. Revisar si el mismo problema ocurre con las otras opciones del selector; si ocurre, corregirlo con la misma causa, sin ampliar alcance más allá del mismo bug.
+> 
+> Tests (TDD)
+> Frontend:
+> 
+> * Búsqueda exitosa con «Repuesto»: se apaga el cargando y se muestran resultados.
+> * Respuesta vacía: se apaga el cargando y aparece «sin resultados».
+> * Error HTTP: se apaga el cargando y aparece el mensaje de error.
+> * Sin dato obligatorio: no se dispara la búsqueda y se avisa. Backend (solo si la causa está ahí): test del caso que hoy falla, con su escenario negativo.
+> 
+> Criterios de aceptación
+> 
+> * CA-1: con «Repuesto», el botón rojo busca y muestra resultado o «sin resultados».
+> * CA-2: ningún camino deja la pantalla en «Buscando…» para siempre.
+> * CA-3: los errores se ven como mensaje, no como bloqueo.
+> * CA-4: tests nuevos en rojo antes y en verde después.
+> 
+> Cierre (B3)
+> 
+> 1. Compilar backend y frontend; correr los tests de lo tocado y la suite completa del backend si se tocó backend (pasar totales).
+> 2. Prueba manual guiada en `lacentral_demo` o `lacentral_test`, nunca `lacentral`: factura de venta con `1`, y Vincular catálogo con «Repuesto».
+> 3. Reportar a Javi: archivos modificados, tests agregados, resultados y lo que NO se pudo verificar. Esperar su OK antes de commit.
+> 4. Commits sugeridos (Conventional Commits), uno por bloque: `fix(ventas): buscar cliente por código con coincidencia exacta primero` y `fix(catalogo): el botón buscar de Vincular no queda trabado en Buscando`.
+> 5. PR chico desde la rama a `develop`. Es PR de Javi: lo aprueba Santi o Lauti.
+> 
+> Decisiones abiertas (preguntar a Javi si la causa las toca)
+> 
+> * D1: ¿La auto-selección del `1` aplica solo al Consumidor Final o a cualquier cliente con coincidencia exacta? Propuesta de esta spec: a cualquier coincidencia exacta única.
+> * D2: ¿Se confirma con Enter/blur o hay que autoseleccionar a los X ms de dejar de tipear? Propuesta: Enter/blur.
+
+**Plan:** 1. B0 lectura y reporte. 2. B1 cliente por código (TDD). 3. B2 Vincular (reproducir, TDD). 4. B3 cierre, con OK de Javi antes de commit.
+
+**Estado:** en curso
+
+- `develop` @ `cfe654e` (#245 a #255 presentes; #249 no figura en los merges). Rama `fix/ui-cliente-codigo-y-vincular-buscar`. El spec de auditoría sin trackear era idéntico al de `origin`: movido al scratchpad.
+- B0: `ClienteRepositorio.BuscarAsync` busca solo razón social o CUIT, nunca código. `Vinculacion.buscar()` apaga «Buscando…» en éxito y error; la causa del cuelgue no está reproducida.
+- **BLOQUEADO EN:** OK de Javi para empezar B1.
+- Corrección a la línea anterior: el #249 figura MERGEADO en GitHub (`gh pr view 249`). Los 35 renglones sin commitear de `docs/sprint07/BITACORA.md` (04/12) no van en los commits de estos fixes.
+- 14/12 · OK de Javi: propuestas de B1 aprobadas; autorización para commitear, pushear la rama y abrir el PR, sin merge. Sigo sin esperar OK entre bloques.
+- B1 hecho. Rojo: `BusquedaClientePorCodigo` esperaba `00001` y venía `X9`. Verde: filtro de clientes/terceros 139/139; front de terceros, factura de venta y ventas registradas 88/88.
+  - Decisiones: exacto → empiezan igual → razón social (palabras, luego parecido). Solo dígitos: sin ceros a la izquierda; con letras: tal cual, sin mayúsculas. Entre las parciales no se ordena por código (igual que Proveedores: similitud e Id). Sin índice nuevo (unos 2100 clientes).
+  - La auto-selección por Enter ya existía: sus tests de front nacen en verde (regresión). El único rojo de front es la ayuda de la pantalla de clientes, que ahora dice «Código, razón social…».
+  - Borde conocido: el Enter del front (`exactoProveedor`) quita ceros también a códigos con letras; si existieran `A1` y `0A1`, lista en vez de elegir.

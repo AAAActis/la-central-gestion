@@ -366,6 +366,50 @@ describe('FacturaVenta · HU-UI-10 (048)', () => {
     expect(raiz().textContent).toContain('Cliente C10');
   });
 
+  // Javi, 14/12: la API trae primero el código exacto y además los que empiezan igual.
+  function enterConClientes(texto: string, ...codigos: string[]) {
+    c.textoCliente = texto;
+    const campo = raiz().querySelector<HTMLInputElement>('input[name="textoCliente"]')!;
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    servidor.expectOne(r => r.url === '/api/clientes' && r.params.get('texto') === texto)
+      .flush({ items: codigos.map((codigo, i) => cliente(i + 1, codigo)), total: codigos.length, pagina: 1, tamanoPagina: 10 });
+    fixture.detectChanges();
+  }
+
+  it('Enter sobre «1» elige el 00001 aunque vengan 11, 111 y 12', () => {
+    enterConClientes('1', '00001', '11', '111', '12');
+
+    expect(c.cliente()?.codigo).toBe('00001');
+  });
+
+  it('escribir no elige ni consulta: recién con Enter', () => {
+    const campo = raiz().querySelector<HTMLInputElement>('input[name="textoCliente"]')!;
+    for (const texto of ['1', '11']) {
+      campo.value = texto;
+      campo.dispatchEvent(new Event('input'));
+      campo.dispatchEvent(new Event('blur'));
+    }
+
+    expect(c.cliente()).toBeNull();
+    servidor.expectNone(r => r.url === '/api/clientes');
+  });
+
+  it('con dos códigos equivalentes no elige: los lista', () => {
+    enterConClientes('1', '00001', '1');
+
+    expect(c.cliente()).toBeNull();
+    expect(raiz().querySelectorAll('button.opcion').length).toBe(2);
+  });
+
+  it('«Cambiar» después de elegir por Enter deja buscar otro cliente', () => {
+    enterConClientes('1', '00001', '11');
+    Array.from(raiz().querySelectorAll('button')).find(b => b.textContent?.trim() === 'Cambiar')!.click();
+    fixture.detectChanges();
+    enterConClientes('11', '11', '111');
+
+    expect(c.cliente()?.codigo).toBe('11');
+  });
+
   it('«Cargar otra factura» deja el formulario vacío', () => {
     completarCabecera();
     agregar(10, 'A10');

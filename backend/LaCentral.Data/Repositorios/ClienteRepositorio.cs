@@ -95,6 +95,21 @@ public class ClienteRepositorio : IClienteRepositorio
         }
         else
         {
+            // HU-FCO-06 en clientes (Javi, 14/12): el código exacto primero, después los que empiezan con lo
+            // escrito. Con solo dígitos no cuentan los ceros a la izquierda (1 encuentra 00001); con letras,
+            // tal cual, sin mayúsculas ni minúsculas.
+            var soloNumero = texto.All(char.IsAsciiDigit);
+            var codigo = soloNumero ? texto.TrimStart('0') : texto.ToUpper();
+            var exactos = soloNumero
+                ? query.Where(c => c.Codigo.TrimStart('0') == codigo)
+                : query.Where(c => c.Codigo.ToUpper() == codigo);
+            // Con «000» no queda nada que comparar: se empieza por lo escrito, no por todo el padrón.
+            var empiezan = !soloNumero ? query.Where(c => c.Codigo.ToUpper().StartsWith(codigo))
+                : codigo.Length > 0 ? query.Where(c => c.Codigo.TrimStart('0').StartsWith(codigo))
+                : query.Where(c => c.Codigo.StartsWith(texto));
+            var idsExactos = exactos.Select(c => c.Id);
+            var idsEmpiezan = empiezan.Select(c => c.Id);
+
             // Búsqueda difusa por Razón Social, usando el índice GIN
             // ix_cliente_razon_social_trgm ya existente en la base.
             // Fix D (Javi, 21/11): también la que contiene cada palabra escrita, sin acentos ni mayúsculas,
@@ -106,9 +121,9 @@ public class ClienteRepositorio : IClienteRepositorio
                     .Replace("Ó", "O").Replace("Ú", "U").Replace("Ü", "U").Contains(palabra));
             var ids = conPalabras.Select(c => c.Id);
             query = query
-                .Where(c => ids.Contains(c.Id) ||
+                .Where(c => idsExactos.Contains(c.Id) || idsEmpiezan.Contains(c.Id) || ids.Contains(c.Id) ||
                     EF.Functions.TrigramsSimilarity(c.RazonSocial, texto) > UmbralSimilitudRazonSocial)
-                .OrderBy(c => ids.Contains(c.Id) ? 0 : 1)
+                .OrderBy(c => idsExactos.Contains(c.Id) ? 0 : idsEmpiezan.Contains(c.Id) ? 1 : ids.Contains(c.Id) ? 2 : 3)
                 .ThenByDescending(c => EF.Functions.TrigramsSimilarity(c.RazonSocial, texto))
                 .ThenBy(c => c.Id);
         }

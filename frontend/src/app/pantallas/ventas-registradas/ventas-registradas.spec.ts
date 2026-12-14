@@ -71,6 +71,15 @@ describe('VentasRegistradas · HU-UI-10', () => {
   describe('consulta', () => {
     beforeEach(() => iniciar());
 
+    it('Enter sobre «1» filtra por el cliente 00001 aunque vengan 11 y 111', () => {
+      c.textoCliente = '1';
+      c.enterCliente();
+      servidor.expectOne(r => r.url === '/api/clientes').flush(pagina(
+        ['00001', '11', '111'].map((codigo, i) => ({ id: i + 1, codigo, razonSocial: `Cliente ${codigo}`, cuit: null, activo: true })) as never));
+
+      expect(c.cliente()?.codigo).toBe('00001');
+    });
+
     it('busca por cliente, número y fechas, y solo manda los criterios con valor', () => {
       c.textoCliente = '9';
       c.enterCliente();
