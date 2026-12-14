@@ -450,3 +450,6 @@
 - 14/12 · `verificador-tdd` ronda 3 sobre `b38d3cd`/`eb2f9c2`: **NO APTO**. Mueren las 2 de la ronda 2 y proveedores queda igual que en `develop`. Sobreviven 3 mutaciones en las regex de ceros: `(?=\d+$)`→`(?=\d$)` (no hay caso de cliente `00035`/`35`), `(?=\d+$)`→`(?=\d*$)` y `/^0+(?=.)/`→`/^0+/` (ambas solo con texto vacío y código todo ceros). No encontró error en producción.
 - 14/12 · Tres rondas sin APTO: **PARO** (regla de CLAUDE.md). Rondas: 1) límite de espera, parciales con letras, ayuda de proveedores y borde `A1`/`0A1`, arreglado en `351d250`/`3dabb65`; 2) `$` y `^` de la regla y efecto sobre proveedores, arreglado en `b38d3cd`/`eb2f9c2`; 3) las tres de arriba, sin arreglar.
 - **BLOQUEADO EN:** decisión de Javi sobre los 3 casos de test que faltan y una cuarta ronda.
+- 14/12 · OK de Javi: agregar los 3 casos y correr una cuarta ronda (excepción a las 3). Las 3 mutaciones de la ronda 3 ahora dan 1 FAILED de 14.
+- 14/12 · `verificador-tdd` ronda 4 sobre `50cd984`: **NO APTO**. Mueren las 3 de la ronda 3; sobrevive quitar `^` en la regex de proveedores (`625 SUCCESS`): faltaría el caso `exactoProveedor([p('105')], '15')` = null. Sin error de producción. No se agrega sin OK.
+- **BLOQUEADO EN:** decisión de Javi sobre ese caso de test.
