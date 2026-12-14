@@ -21,12 +21,15 @@
 1. Trigger manual y orquestador nocturno.
 2. **f)** ¿el proveedor está activo? Sin filas: se corta sin abrir nada.
 3. Login en el portal.
-4. **a)** abrir la corrida → guardar `id` como `corrida`. Sin filas: proveedor dado de baja, se corta. Error `23505`
-   en `ux_scrape_corrida_en_curso`: ya hay una corrida RUNNING de ese proveedor (otro disparo), se corta.
-5. Sondeo de 1 artículo para leer el total → **g)** (opcional).
-6. Por cada rubro, de a 500; por cada producto: **b)** → guardar `id` → **c)** con ese `id`. Un producto repetido (un
+4. **h)** cerrar en `FAILED` una corrida de ese proveedor que quedó en RUNNING hace más de 6 horas (una ejecución
+   anterior que se cortó sin llegar a **d)**). Devuelve cuántas cerró; 0 es lo normal.
+5. **a)** abrir la corrida → guardar `id` como `corrida`. Sin filas: proveedor dado de baja, se corta. Error `23505`
+   en `ux_scrape_corrida_en_curso`: ya hay una corrida RUNNING de ese proveedor de menos de 6 horas (otro disparo
+   que sigue corriendo), se corta.
+6. Sondeo de 1 artículo para leer el total → **g)** (opcional).
+7. Por cada rubro, de a 500; por cada producto: **b)** → guardar `id` → **c)** con ese `id`. Un producto repetido (un
    rubro bajado en los dos sentidos) actualiza la misma fila y el mismo historial: no duplica.
-7. **d)** con `SUCCESS` **solo si bajaron todos los rubros**, y después **e)**. Si algo falla en el medio, el workflow
+8. **d)** con `SUCCESS` **solo si bajaron todos los rubros**, y después **e)**. Si algo falla en el medio, el workflow
    de error corre **d)** con `FAILED` y el motivo, y **no** corre **e)**.
 
 **Por qué e) es aparte y solo después de un SUCCESS:** vence todo lo del proveedor que esta corrida no leyó. Una
@@ -65,6 +68,31 @@ SELECT p.id FROM proveedor p WHERE p.id = $1::integer AND p.activo;
 | `$1` | id del proveedor en La Central |
 
 Devuelve `id`. **Sin filas = el proveedor no existe o está dado de baja: se rechaza la corrida.**
+
+### h) Cerrar una corrida colgada (antes de a)
+
+```sql
+WITH x AS (UPDATE scrape_corrida c SET estado = 'FAILED', fin = now(), mensaje_error = 'Quedó en RUNNING más de 6 horas: la ejecución de n8n ' || COALESCE(c.ejecucion_n8n, '?') || ' se cortó sin cerrarla. La cerró la siguiente.', cantidad_items = (SELECT count(*) FROM proveedor_articulo_historial h WHERE h.corrida_id = c.id) WHERE c.proveedor_id = $1::integer AND c.estado = 'RUNNING' AND c.inicio < now() - interval '6 hours' AND NOT EXISTS (SELECT 1 FROM proveedor_articulo_historial h WHERE h.corrida_id = c.id AND h.fecha_lectura > now() - interval '30 minutes') RETURNING c.id) SELECT count(*) AS cerradas FROM x;
+```
+
+| Parámetro | Valor |
+|---|---|
+| `$1` | id del proveedor |
+
+Devuelve siempre una fila: `cerradas` (0 o 1). Una corrida de menos de 6 horas, o que registró algo en los últimos 30
+minutos, no se toca: puede ser otra ejecución que sigue viva, y a) la va a rechazar con `23505`. Lo que esa corrida
+alcanzó a leer queda guardado, y sin e) no vence nada. `lacentral_n8n` ya tiene lo que necesita (script 12: SELECT y
+UPDATE en `scrape_corrida` y `proveedor_articulo_historial`).
+
+**Cancelar a mano una corrida colgada de menos de 6 horas** (por ejemplo, después de cancelar la ejecución en n8n): es
+d) con `FAILED`, sobre el id de la corrida RUNNING de ese proveedor. Con el rol dueño de la base:
+
+```
+SELECT id, inicio, ejecucion_n8n FROM scrape_corrida WHERE proveedor_id = <proveedor> AND estado = 'RUNNING';
+UPDATE scrape_corrida SET estado = 'FAILED', fin = now(), mensaje_error = 'Cancelada a mano', cantidad_items = (SELECT count(*) FROM proveedor_articulo_historial h WHERE h.corrida_id = scrape_corrida.id) WHERE id = <id> AND estado = 'RUNNING';
+```
+
+Un proveedor dado de baja con una corrida colgada no llega a h) (f) corta antes): esa se cancela a mano así.
 
 ### a) Abrir una corrida
 
