@@ -389,3 +389,12 @@
   - Decisiones: exacto → empiezan igual → razón social (palabras, luego parecido). Solo dígitos: sin ceros a la izquierda; con letras: tal cual, sin mayúsculas. Entre las parciales no se ordena por código (igual que Proveedores: similitud e Id). Sin índice nuevo (unos 2100 clientes).
   - La auto-selección por Enter ya existía: sus tests de front nacen en verde (regresión). El único rojo de front es la ayuda de la pantalla de clientes, que ahora dice «Código, razón social…».
   - Borde conocido: el Enter del front (`exactoProveedor`) quita ceros también a códigos con letras; si existieran `A1` y `0A1`, lista en vez de elegir.
+- B2 reproducido contra `lacentral_demo` (230.092 filas en `proveedor_articulo`; `lacentral_test` tiene 0), API local en solo lectura y token firmado con clave efímera.
+  - Antes: 18,2 / 18,9 / 18,4 / 21,7 / 26,6 / 39,7 s (textos de 1 a 80 caracteres). La pantalla apagaba «Buscando…» solo cuando contestaba: no había cuelgue infinito, había demora.
+  - Causa: dos barridos completos (exactas ~15 s con `regexp_replace` en 4 columnas; aproximadas ~13 s con `similarity` fila por fila).
+  - Arreglo sin tocar esquema: aproximadas con `%` sobre `ix_proveedor_articulo_nombre_trgm`, sin filtro externo por umbral (PostgreSQL lo empujaba y calculaba las 230 mil filas); exactas en paralelo con `set_config` local a la transacción; pantalla con límite de 65 s y aviso con campo vacío.
+  - Después: 17,4 (1 carácter) / 11,7 / 11,0 / 11,3 / 13,9 / 16,4 s. Resultados idénticos a la consulta vieja (ids, parecido y orden) en 4 búsquedas.
+  - Descartado: prefiltro por regex (5 s, pero solo con 3+ caracteres) y `translate` en vez de `regexp_replace` (19 s).
+  - **Pendiente del equipo:** bajar de ~8 s las exactas pide índices de expresión (script SQL).
+  - No explica «sin resultados ni error» si Javi esperó minutos: con la consulta vieja, un texto largo daba 500 a los ~40 s con mensaje.
+  - Rojos: front 2/15 (campo vacío y límite de espera). El test de umbral 0,2 es guarda y nace en verde. Verdes: vinculación 15/15; catálogo 68/68; candidatos 24/24.

@@ -217,6 +217,19 @@ public class CandidatosApiPostgreSqlTests : IClassFixture<WebApplicationFactory<
     }
 
     [PostgreSqlFact]
+    public async Task D_S7_11_UnUmbralPorDebajoDelDePgTrgm_TambienSeRespeta()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var amplio = Cliente(fixture, "OPERADOR", umbral: "0.2");
+
+        var cuerpo = await OkAsync(await amplio.GetAsync("/api/catalogo/candidatos?texto=Termostato"));
+
+        var prima = Lista(cuerpo, "aproximadas").Single(f => f.GetProperty("id").GetInt32() == s.Filas["prima"]);
+        Assert.InRange(prima.GetProperty("parecido").GetDouble(), 0.2, 0.2999);
+    }
+
+    [PostgreSqlFact]
     public async Task SinTextoNiArticulo_Es400_YConArticuloInexistente_Es404()
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);

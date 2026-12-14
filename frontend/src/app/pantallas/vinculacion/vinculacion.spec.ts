@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { CandidatoCatalogo, ResultadoCandidatos } from '../../nucleo/api';
 import { Vinculacion } from './vinculacion';
 
@@ -73,6 +73,41 @@ describe('Vinculacion · HU-CMP-06 (053)', () => {
     raiz().querySelector<HTMLFormElement>('form.filtros')!.dispatchEvent(new Event('submit'));
     servidor.expectNone('/api/catalogo/candidatos');
   });
+
+  it('con el campo vacío avisa qué falta y no consulta', () => {
+    raiz().querySelector<HTMLFormElement>('form.filtros')!.dispatchEvent(new Event('submit'));
+    fixture.detectChanges();
+
+    servidor.expectNone('/api/catalogo/candidatos');
+    expect(raiz().querySelector('[role="alert"]')!.textContent).toContain('Escribí');
+  });
+
+  it('si la API no contesta, deja de decir «Buscando…», lo explica y se puede reintentar', fakeAsync(() => {
+    const boton = () => raiz().querySelector<HTMLButtonElement>('form.filtros button[type="submit"]')!;
+    const enviar = () => {
+      raiz().querySelector<HTMLFormElement>('form.filtros')!.dispatchEvent(new Event('submit'));
+      fixture.detectChanges();
+    };
+    fixture.componentInstance.texto = 'bomba';
+    enviar();
+    const colgado = servidor.expectOne(r => r.url === '/api/catalogo/candidatos');
+    expect(boton().textContent!.trim()).toBe('Buscando…');
+
+    tick(70_000);
+    fixture.detectChanges();
+
+    expect(colgado.cancelled).toBeTrue();
+    expect(boton().disabled).toBeFalse();
+    expect(boton().textContent!.trim()).toBe('Buscar');
+    expect(raiz().querySelector('[role="alert"]')!.textContent).toContain('tardó demasiado');
+
+    enviar();
+    servidor.expectOne(r => r.url === '/api/catalogo/candidatos')
+      .flush({ texto: 'bomba', exactas: [], aproximadas: [], mensaje: 'No hay candidatos para «bomba».' });
+    fixture.detectChanges();
+    expect(raiz().querySelector('[role="alert"]')).toBeNull();
+    expect(raiz().textContent).toContain('No hay candidatos');
+  }));
 
   it('el botón queda deshabilitado mientras busca, y un error se muestra como alerta', () => {
     fixture.componentInstance.texto = 'bomba';
