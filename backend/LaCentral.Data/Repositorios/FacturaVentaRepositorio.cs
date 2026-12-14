@@ -10,6 +10,7 @@ public class FacturaVentaRepositorio : IFacturaVentaRepositorio
 {
     // Valor del CHECK fv_estado_valido.
     private const string EstadoActiva = "ACTIVA";
+    private const string EstadoAnulada = "ANULADA";
     // stock.cantidad es NUMERIC(12,3): la parte entera tiene a lo sumo 9 dígitos.
     private const decimal LimiteStock = 1_000_000_000m;
 
@@ -81,5 +82,58 @@ public class FacturaVentaRepositorio : IFacturaVentaRepositorio
         }
 
         return Result<int>.Success(fila.Id);
+    }
+
+    public async Task<FacturaVentaParaAnular?> ObtenerParaAnularAsync(int id, CancellationToken ct = default)
+        => await _context.FacturaVenta.AsNoTracking()
+            .Where(f => f.Id == id)
+            .Select(f => new FacturaVentaParaAnular(f.Id, f.Numero, f.Estado == EstadoActiva))
+            .FirstOrDefaultAsync(ct);
+
+    /// <summary>
+    /// Como el registro, varias sentencias que son atómicas solo porque el caso de uso las ejecuta dentro de
+    /// IUnidadDeTrabajo.
+    /// </summary>
+    public async Task<Result> AnularConEfectosAsync(AnulacionFacturaVenta anulacion, CancellationToken ct = default)
+    {
+        // La cabecera primero y solo si sigue ACTIVA: la fila queda bloqueada, y una segunda anulación
+        // simultánea espera y después no la encuentra ACTIVA (CA-004): el stock no vuelve dos veces.
+        var marcadas = await _context.FacturaVenta
+            .Where(f => f.Id == anulacion.FacturaId && f.Estado == EstadoActiva)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(f => f.Estado, EstadoAnulada)
+                .SetProperty(f => f.MotivoAnulacion, anulacion.Motivo)
+                .SetProperty(f => f.FechaAnulacion, anulacion.Fecha)
+                .SetProperty(f => f.UsuarioAnulacionId, anulacion.UsuarioId), ct);
+        if (marcadas == 0)
+            return Result.Failure(TipoError.Conflicto, "La factura ya no está activa.");
+
+        var salida = await _context.FacturaVenta.AsNoTracking()
+            .Where(f => f.Id == anulacion.FacturaId).Select(f => f.SucursalId).SingleAsync(ct);
+        // En orden de artículo, como el registro: dos operaciones simultáneas sobre los mismos artículos
+        // toman los bloqueos de stock en el mismo orden y no se trancan (40P01).
+        var lineas = await _context.FacturaVentaDetalle.AsNoTracking()
+            .Where(d => d.FacturaVentaId == anulacion.FacturaId)
+            .OrderBy(d => d.ArticuloId)
+            .Select(d => new { d.ArticuloId, d.Cantidad })
+            .ToListAsync(ct);
+        foreach (var linea in lineas)
+        {
+            // CA-001: vuelve a la sucursal de salida, la misma de la que salió. Upsert, como el registro: si
+            // la fila no está (una corrección de datos a mano), se crea con lo devuelto y la anulación no se
+            // traba. Si la suma no entra en stock.cantidad, 0 filas: Invalido y la unidad de trabajo descarta
+            // también la marca (CA-005).
+            var filas = await _context.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO stock (articulo_id, sucursal_id, cantidad)
+                VALUES ({linea.ArticuloId}, {salida}, {linea.Cantidad})
+                ON CONFLICT (articulo_id, sucursal_id)
+                DO UPDATE SET cantidad = stock.cantidad + EXCLUDED.cantidad
+                WHERE stock.cantidad + EXCLUDED.cantidad < {LimiteStock}
+                """, ct);
+            if (filas == 0)
+                return Result.Failure(TipoError.Invalido,
+                    $"El stock del artículo {linea.ArticuloId} en la sucursal {salida} no se puede devolver.");
+        }
+        return Result.Success();
     }
 }

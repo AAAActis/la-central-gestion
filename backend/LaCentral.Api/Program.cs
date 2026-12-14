@@ -84,6 +84,7 @@ builder.Services.AddScoped<CalcularPreciosArticuloUseCase>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<RegistrarFacturaCompraUseCase>();
 builder.Services.AddScoped<RegistrarFacturaVentaUseCase>();
+builder.Services.AddScoped<AnularFacturaVentaUseCase>();
 builder.Services.AddScoped<ConsultarDisponibilidadVentaUseCase>();
 builder.Services.AddScoped<RegistrarTransferenciaUseCase>();
 builder.Services.AddScoped<ConsultarTotalesFacturaCompraUseCase>();
