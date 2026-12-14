@@ -5,6 +5,7 @@ import { ComprasRegistradas } from './pantallas/compras-registradas/compras-regi
 import { FacturaCompra } from './pantallas/factura-compra/factura-compra';
 import { FacturaVenta } from './pantallas/factura-venta/factura-venta';
 import { VentasRegistradas } from './pantallas/ventas-registradas/ventas-registradas';
+import { Transferencias } from './pantallas/transferencias/transferencias';
 import { NotaCreditoCompra } from './pantallas/nota-credito-compra/nota-credito-compra';
 import { NotasCreditoRegistradas } from './pantallas/notas-credito-registradas/notas-credito-registradas';
 import { Clientes, Proveedores } from './pantallas/terceros/terceros';
@@ -43,6 +44,11 @@ export const MODULOS_DEL_SISTEMA: readonly Modulo[] = [
   {
     ruta: 'ventas-registradas', icono: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6', titulo: 'Ventas registradas', bajada: 'Consultá las facturas de venta, corregí la salida, la OC o el móvil, o anulá una.',
     roles: ['ADMINISTRADOR', 'OPERADOR'], componente: VentasRegistradas,
+  },
+  // HU-UI-09 (047): [Authorize(Roles = "ADMINISTRADOR,OPERADOR")] en StockController.
+  {
+    ruta: 'transferencias', icono: 'M4 8h13l-3-3M20 16H7l3 3', titulo: 'Transferencia de stock', bajada: 'Pasá mercadería de una ubicación a otra; el origen tiene que tenerla.',
+    roles: ['ADMINISTRADOR', 'OPERADOR'], componente: Transferencias,
   },
   {
     ruta: 'vinculacion', icono: 'M10 14a4 4 0 0 0 6 .5l3-3a4 4 0 0 0-5.7-5.7L11.5 7.5M14 10a4 4 0 0 0-6-.5l-3 3a4 4 0 0 0 5.7 5.7l1.8-1.7', titulo: 'Vincular catálogo', bajada: 'Buscá un repuesto en los catálogos de los proveedores y vinculalo con un artículo propio.',
