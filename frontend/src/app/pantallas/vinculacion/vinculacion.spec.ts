@@ -79,7 +79,7 @@ describe('Vinculacion · HU-CMP-06 (053)', () => {
     fixture.detectChanges();
 
     servidor.expectNone('/api/catalogo/candidatos');
-    expect(raiz().querySelector('[role="alert"]')!.textContent).toContain('Escribí');
+    expect(raiz().querySelector('[role="alert"]')?.textContent ?? '').toContain('Escribí');
   });
 
   it('si la API no contesta, deja de decir «Buscando…», lo explica y se puede reintentar', fakeAsync(() => {
@@ -93,7 +93,13 @@ describe('Vinculacion · HU-CMP-06 (053)', () => {
     const colgado = servidor.expectOne(r => r.url === '/api/catalogo/candidatos');
     expect(boton().textContent!.trim()).toBe('Buscando…');
 
-    tick(70_000);
+    // La API tiene dos consultas de hasta 30 s: a los 60 s todavía puede contestar.
+    tick(60_000);
+    fixture.detectChanges();
+    expect(colgado.cancelled).toBeFalse();
+    expect(boton().textContent!.trim()).toBe('Buscando…');
+
+    tick(10_000);
     fixture.detectChanges();
 
     expect(colgado.cancelled).toBeTrue();

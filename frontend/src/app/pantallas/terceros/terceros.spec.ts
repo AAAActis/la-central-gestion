@@ -262,6 +262,12 @@ describe('Clientes (045)', () => {
 
 describe('Proveedores (045)', () => {
   const h = preparar(Proveedores);
+
+  it('la ayuda no promete buscar por código: acá la pantalla busca por razón social o CUIT', () => {
+    expect(h.raiz().textContent).toContain('Razón social (aproximada) o CUIT exacto.');
+    expect(h.raiz().textContent).not.toContain('Código, razón social');
+  });
+
   const FICHA: FichaTercero = {
     codigo: 'PRV-001', razonSocial: 'Autopartes del Centro', cuit: '30-11111111-1',
     urlReferencia: 'https://autopartes.example/catalogo', activo: true, motivoBaja: null,

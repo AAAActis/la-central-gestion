@@ -33,6 +33,12 @@ describe('Código exacto · HU-FCO-06 CA-002, CA-003 y CA-009', () => {
     expect(exactoProveedor([p('AB12')], 'ab12')).toEqual(p('AB12'));
   });
 
+  it('con letras no se quitan ceros: «A1» y «0A1» son códigos distintos, como en la API', () => {
+    expect(exactoProveedor([p('0A1'), p('A1')], 'a1')).toEqual(p('A1'));
+    expect(exactoProveedor([p('A1'), p('0A1')], '0a1')).toEqual(p('0A1'));
+    expect(exactoProveedor([p('0A1')], 'A1')).toBeNull();
+  });
+
   it('sin código interno exacto no elige artículo', () => {
     expect(exactoArticulo([a('A-1000')], 'A-100')).toBeNull();
   });

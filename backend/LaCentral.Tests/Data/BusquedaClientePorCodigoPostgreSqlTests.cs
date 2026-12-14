@@ -28,6 +28,7 @@ public class BusquedaClientePorCodigoPostgreSqlTests
         ("A1", "Eta Wqyz", true),
         ("001", "Theta Wqyz de baja", false),
         ("00001", "Consumidor Final", true),
+        ("A15", "Iota Wqyz", true),
     };
 
     [PostgreSqlFact]
@@ -65,7 +66,8 @@ public class BusquedaClientePorCodigoPostgreSqlTests
         Assert.Equal("00001", (await Buscar("0001"))[0]);
         Assert.Equal("00012", (await Buscar("12"))[0]);
 
-        Assert.Equal(new[] { "A1" }, await Buscar("a1"));
+        // Con letras también hay parciales: el exacto primero.
+        Assert.Equal(new[] { "A1", "A15" }, await Buscar("a1"));
         Assert.Equal(new[] { "0A1" }, await Buscar("0a1"));
 
         // Solo ceros: no coincide con todo el padrón.
