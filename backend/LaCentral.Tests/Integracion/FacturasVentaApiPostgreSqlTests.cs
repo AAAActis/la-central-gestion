@@ -17,7 +17,7 @@ using Xunit.Abstractions;
 namespace LaCentral.Tests.Integracion;
 
 /// <summary>
-/// POST /api/facturas-venta (HU-FVE-01) y POST /api/facturas-venta/{id}/anulacion (HU-FVE-04) de punta a punta: JWT real, controlador, caso de uso,
+/// POST /api/facturas-venta (HU-FVE-01) POST /api/facturas-venta/{id}/anulacion (HU-FVE-04) y las consultas GET (HU-FVE-02) de punta a punta: JWT real, controlador, caso de uso,
 /// repositorio y PostgreSQL en un esquema aislado. El usuario sale del token.
 /// </summary>
 [Trait("Proveedor", "PostgreSQL")]
@@ -271,5 +271,78 @@ public class FacturasVentaApiPostgreSqlTests : IClassFixture<WebApplicationFacto
 
         Assert.Equal(HttpStatusCode.Unauthorized, respuesta.StatusCode);
         Assert.Equal(("ACTIVA", 6m), await EstadoYStockAsync(fixture, s, id));
+    }
+
+    // ---- HU-FVE-02 (022): consulta ----
+
+    [PostgreSqlFact]
+    public async Task Get_ElLocationDelAlta_DevuelveLaFacturaConSusLineas()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var cliente = Cliente(fixture, "OPERADOR", s.UsuarioId);
+        var alta = await cliente.PostAsJsonAsync("/api/facturas-venta", Cuerpo(s));
+
+        var respuesta = await cliente.GetAsync(alta.Headers.Location);
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var json = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(("0003-00000045", "Cliente API", 502m, false),
+            (json.GetProperty("numero").GetString(), json.GetProperty("cliente").GetString(),
+             json.GetProperty("total").GetDecimal(), json.GetProperty("anulada").GetBoolean()));
+        var linea = Assert.Single(json.GetProperty("lineas").EnumerateArray());
+        Assert.Equal(("API-FVE-1", 4m, 502m),
+            (linea.GetProperty("codigo").GetString(), linea.GetProperty("cantidad").GetDecimal(), linea.GetProperty("subtotal").GetDecimal()));
+    }
+
+    [PostgreSqlFact]
+    public async Task Get_Inexistente_404()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var cliente = Cliente(fixture, "OPERADOR", s.UsuarioId);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync("/api/facturas-venta/999999")).StatusCode);
+    }
+
+    [PostgreSqlFact]
+    public async Task Listado_FiltraPorClienteYNumero_YMarcaLaAnulada()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var cliente = Cliente(fixture, "ADMINISTRADOR", s.UsuarioId);
+        var id = await VenderAsync(cliente, s);
+        await cliente.PostAsJsonAsync($"/api/facturas-venta/{id}/anulacion", new { motivo = "No retiró" });
+        await cliente.PostAsJsonAsync("/api/facturas-venta", Cuerpo(s, "0003-00000046"));
+
+        var respuesta = await cliente.GetAsync($"/api/facturas-venta?clienteId={s.ClienteId}&numero=0003-00000045&desde=2026-12-01&hasta=2026-12-01");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var json = await respuesta.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(1, json.GetProperty("total").GetInt32());
+        var fila = Assert.Single(json.GetProperty("items").EnumerateArray());
+        Assert.Equal((id, true), (fila.GetProperty("id").GetInt32(), fila.GetProperty("anulada").GetBoolean()));
+    }
+
+    [PostgreSqlFact]
+    public async Task Listado_RangoInvertido_400()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var s = await SembrarAsync(fixture);
+        using var cliente = Cliente(fixture, "OPERADOR", s.UsuarioId);
+
+        var respuesta = await cliente.GetAsync("/api/facturas-venta?desde=2026-12-31&hasta=2026-12-01");
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+    }
+
+    [PostgreSqlFact]
+    public async Task Consultas_SinSesion_401()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        using var cliente = Cliente(fixture, rol: null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/facturas-venta")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await cliente.GetAsync("/api/facturas-venta/1")).StatusCode);
     }
 }

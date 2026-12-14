@@ -36,4 +36,14 @@ public interface IFacturaVentaRepositorio
     /// devolución no entra en el stock, Invalido y la unidad descarta todo (CA-005).
     /// </summary>
     Task<Result> AnularConEfectosAsync(AnulacionFacturaVenta anulacion, CancellationToken ct = default);
+
+    /// <summary>
+    /// HU-FVE-02 (022): las facturas que cumplen el filtro (activas y anuladas), de la fecha más reciente a la
+    /// más antigua, una página.
+    /// </summary>
+    Task<(IReadOnlyList<FacturaVentaResumen> Items, int Total)> BuscarAsync(
+        FiltroFacturasVenta filtro, int pagina, int tamanoPagina, CancellationToken ct = default);
+
+    /// <summary>HU-FVE-02 (022): la factura con sus líneas en orden de artículo, o null si no existe.</summary>
+    Task<FacturaVentaDetalleDto?> ObtenerDetalleAsync(int id, CancellationToken ct = default);
 }

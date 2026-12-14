@@ -136,4 +136,53 @@ public class FacturaVentaRepositorio : IFacturaVentaRepositorio
         }
         return Result.Success();
     }
+
+    public async Task<(IReadOnlyList<FacturaVentaResumen> Items, int Total)> BuscarAsync(
+        FiltroFacturasVenta filtro, int pagina, int tamanoPagina, CancellationToken ct = default)
+    {
+        var consulta = _context.FacturaVenta.AsNoTracking();
+        if (filtro.ClienteId is { } cliente) consulta = consulta.Where(f => f.ClienteId == cliente);
+        if (filtro.Numero is { } numero) consulta = consulta.Where(f => f.Numero == numero);
+        if (filtro.Desde is { } desde) consulta = consulta.Where(f => f.Fecha >= desde);
+        if (filtro.Hasta is { } hasta) consulta = consulta.Where(f => f.Fecha <= hasta);
+
+        var total = await consulta.CountAsync(ct);
+        // El total es la suma de los subtotales redondeados a 2, como lo calcula la entidad al registrar.
+        // round(numeric, 2) de PostgreSQL redondea alejándose del cero, igual que MidpointRounding.AwayFromZero.
+        var items = await consulta
+            .OrderByDescending(f => f.Fecha).ThenByDescending(f => f.Id)
+            .Skip((pagina - 1) * tamanoPagina).Take(tamanoPagina)
+            .Select(f => new FacturaVentaResumen(f.Id, f.ClienteId, f.Cliente.RazonSocial, f.Numero, f.Fecha,
+                f.SucursalId, f.Sucursal.Nombre, f.MedioCobro,
+                f.FacturaVentaDetalle.Sum(d => Math.Round(d.Cantidad * d.PrecioUnitario, 2)),
+                f.Estado != EstadoActiva))
+            .ToListAsync(ct);
+        return (items, total);
+    }
+
+    public async Task<FacturaVentaDetalleDto?> ObtenerDetalleAsync(int id, CancellationToken ct = default)
+    {
+        var factura = await _context.FacturaVenta.AsNoTracking()
+            .Where(f => f.Id == id)
+            .Select(f => new
+            {
+                f.Id, f.ClienteId, Cliente = f.Cliente.RazonSocial, f.Numero, f.Fecha, f.SucursalId, Sucursal = f.Sucursal.Nombre,
+                f.MedioCobro, f.OrdenCompra, f.Movil, f.ConComprobanteFiscal, Anulada = f.Estado != EstadoActiva,
+                f.MotivoAnulacion, f.FechaAnulacion,
+                Lineas = f.FacturaVentaDetalle.OrderBy(d => d.ArticuloId)
+                    .Select(d => new { d.ArticuloId, d.Articulo.CodigoInterno, d.Articulo.Nombre, d.Cantidad, d.PrecioUnitario })
+                    .ToList()
+            })
+            .FirstOrDefaultAsync(ct);
+        if (factura is null)
+            return null;
+
+        // El subtotal con la misma regla que la entidad del registro (FacturaVentaDetalle.Subtotal).
+        var lineas = factura.Lineas.Select(l => new LineaFacturaVentaDto(l.ArticuloId, l.CodigoInterno, l.Nombre, l.Cantidad,
+            l.PrecioUnitario, Math.Round(l.Cantidad * l.PrecioUnitario, 2, MidpointRounding.AwayFromZero))).ToList();
+        return new FacturaVentaDetalleDto(factura.Id, factura.ClienteId, factura.Cliente, factura.Numero, factura.Fecha,
+            factura.SucursalId, factura.Sucursal, factura.MedioCobro, factura.OrdenCompra, factura.Movil,
+            factura.ConComprobanteFiscal, lineas.Sum(l => l.Subtotal), factura.Anulada, factura.MotivoAnulacion,
+            factura.FechaAnulacion, lineas);
+    }
 }

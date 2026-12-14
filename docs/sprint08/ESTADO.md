@@ -16,7 +16,7 @@ falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo rot
 |---|---|---|---|---|
 | #28 | 021 · HU-FVE-01 · registro de factura de venta (pide `medio_cobro`, D-S5-01) | 8 | P8-01, P8-03 (provisorias) | **API lista** en `feature/021-registro-factura-venta` (`POST /api/facturas-venta`): suite 1264/1264 sobre `a4829b0`, verificador-tdd APTO, auditor-persistencia APTO. PR sin abrir. La pantalla va en la 048 |
 | #26 | 019 · HU-STK-03 · descuento de stock por factura de venta | 5 | 021 | CA-001, 002, 004 y 005 entran con la 021 (#245). CA-003: `GET /api/stock/disponibilidad` en `feature/019-disponibilidad-otra-sucursal`, apilada sobre el #245; suite 1289/1289 sobre `96d8eac`, verificador-tdd APTO (ronda 2), auditor APTO |
-| #29 | 022 · HU-FVE-02 · consulta de facturas de venta | 3 | 021 | Pendiente |
+| #29 | 022 · HU-FVE-02 · consulta de facturas de venta | 3 | 021 | PR apilado sobre el #248 (`GET /api/facturas-venta` y `/{id}`) |
 | #31 | 024 · HU-FVE-04 · anulación | 5 | 021, P8-04 | PR apilado sobre el #247 (P8-04 provisoria: solo ADMINISTRADOR) |
 | #30 | 023 · HU-FVE-03 · modificación acotada | 2 | 021, P8-02 | Pendiente |
 | #50 | 048 · HU-UI-10 · pantallas de facturas (venta; CA-005 también compra) | 5 | 021, 024 | Pendiente |
@@ -115,3 +115,4 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
 - 12/12 · 019 (CA-003, disponibilidad) lista; PR apilado sobre el #245 (#246).
 - 12/12 · 020 (transferencia) lista; PR apilado sobre el #246. Sigue la 024.
 - 13/12 · 024 (anulación de venta) lista; PR apilado sobre el #247. CA-004 «modificarla» queda para la 023. Sigue la 022.
+- 13/12 · 022 (consulta) lista; PR apilado sobre el #248. Sigue la 023.
