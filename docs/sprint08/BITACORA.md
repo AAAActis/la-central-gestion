@@ -405,3 +405,39 @@
 - Abierto: verificadores; índices de expresión para las exactas (script, decide el equipo); 2 procesos en paralelo por búsqueda en la netbook; choque de imports con el #258 en `vinculacion.ts`.
 - 14/12 · PR #261 abierto contra `develop`, sin mergear.
 - **BLOQUEADO EN:** verificadores del #261, por los worktrees de otras sesiones; decide Javi.
+
+## 14/12/2026 · Review del #261 y espera del #260
+
+**Instrucción recibida (verbatim):**
+> Revisé el diff completo del #261. Mi opinión: APROBABLE, con 3 observaciones que no bloquean. Como es tu PR no lo puedo aprobar formalmente en GitHub, lo aprueba Santi o Lauti. Dejé la review acá para que no se pierda y, si querés, la posteo como comentario.
+> Revisado, Javi.
+> 
+> 1. [CÓDIGO] Cliente por código (B1), correcto. Orden exacto → empiezan igual → razón social. Los ceros se ignoran solo con códigos numéricos, y con letras se compara tal cual. El test fuerza que la exacta tenga el Id más alto, así que el desempate por Id no puede subirla. Cubre `000`, bajas, `A1` contra `0A1` y paginación de tamaño 1. Con unos 2100 clientes, las subconsultas con `OR` no preocupan. La capa está bien: la lógica está en el repositorio y el componente solo aplica Enter sobre lo que devuelve la API.
+> 2. [CÓDIGO] Vincular catálogo (B2), cambio de fondo sano. La causa que reprodujo es plausible: eran dos barridos completos de 230 mil filas y la pantalla esperaba 18 a 40 s. Que las aproximadas usen el índice trigram y que las dos consultas den lo mismo que antes, con el mismo orden, es buena evidencia. El límite de espera de 65 s cancela el pedido y el aviso con el campo vacío también está probado.
+> 3. [CÓDIGO] Observaciones, no bloquean:
+>    * MEDIO. Cada búsqueda del catálogo fuerza paralelismo (`parallel_setup_cost = 0`) y toma 2 procesos de PostgreSQL. En la netbook, con un scrape de n8n corriendo en el mismo servidor, esto puede competir. Lo declaró y es fácil de sacar, pero conviene decidirlo con Santi.
+>    * BAJO. El operador `%` usa `>`, mientras que la consulta vieja usaba `>= umbral`. Solo cambia un parecido exactamente igual al umbral, pero conviene saberlo.
+>    * BAJO. El umbral ahora va a `set_config('pg_trgm.similarity_threshold')`, que falla si el valor está fuera de 0 a 1. Antes un valor mal puesto no rompía. Vale verificar que la configuración lo valide.
+> 4. [CÓDIGO] No cumple el requisito de velocidad. Bajó de 18–40 s a 11–17 s, y el RNF-002 pide 2 s. Para llegar hace falta un script con índices de expresión, y eso lo decide el equipo. Quedó declarado en el PR; que no se dé por cerrado.
+> 5. [DOCS] Bitácora. Quedó pegada la spec entera (unas 100 líneas) y dos líneas «BLOQUEADO EN» contradictorias dentro de la misma entrada. Es un nit, pero en el ESTADO conviene dejar solo la última.
+> 
+> Sobre «Buscando…» infinito. No lo pudieron reproducir: era demora, no cuelgue. Si Javi lo vio quedarse minutos, la causa podría ser otra, así que habrá que volver a probarlo en la demo cuando esté mergeado.
+> Tu pregunta: ¿esperamos al #260? Sí.
+> 
+> * El único test que falla es `CA003`, el que arregla el #260. No es de este cambio.
+> * Pasale a la sesión del #260 que terminó: que cierre y remueva su worktree con `git worktree remove`. Probablemente una de las dos sesiones que traban los verificadores sea esa.
+> * Después, que mergeen `develop` en #261, corran la suite completa y lancen los verificadores.
+> * No hace falta frenar la review de Santi por eso: puede revisar #261 ahora y los verificadores se corren antes del merge.
+> 
+> Orden de merge sugerido: #260 primero, #261 después, y #258/#259 resolviendo los imports de `vinculacion.ts` y `BITACORA.md`.
+
+**Plan:** 1. Estado del #260. 2. Comprobar las observaciones BAJO. 3. Avisar a la sesión del #260. 4. Cuando entre: merge de `develop`, suite completa y verificadores.
+
+**Estado:** en curso
+
+- #260 abierto (falta review). `develop` sin commits nuevos.
+- BAJO `%`: descartada. Con el umbral igual al parecido (1, 0.625 y 0.42857143) `%` da verdadero: es `>=`, como antes. Solo lectura en la demo.
+- BAJO umbral fuera de rango: descartada. `BuscarCandidatosUseCase` rechaza <= 0 o > 1 al construirse (`ConOpcionesFueraDeRango_NoSeConstruye`).
+- MEDIO paralelismo: sin cambio, a decidir con Santi.
+- Aviso enviado a la sesión dueña de `cool-mayer-49258e` para que saque su worktree. `intelligent-swanson-420bc7` no tiene sesión asociada: no se tocó.
+- **BLOQUEADO EN:** merge del #260 (review de Santi o Lauti) y los dos worktrees.
