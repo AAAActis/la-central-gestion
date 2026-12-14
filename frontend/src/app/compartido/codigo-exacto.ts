@@ -16,5 +16,6 @@ export function exactoArticulo<T extends { codigoInterno: string }>(articulos: T
 
 /** CA-003: 35 y 00035 son el mismo código. */
 function sinCeros(codigo: string) {
-  return codigo.trim().toUpperCase().replace(/^0+(?=.)/, '');
+  // Como la API de clientes: los ceros a la izquierda solo se ignoran si el código es un número.
+  return codigo.trim().toUpperCase().replace(/^0+(?=\d+$)/, '');
 }
