@@ -370,6 +370,28 @@ export class ApiLaCentral {
     return this.http.get<DisponibilidadVenta>('/api/stock/disponibilidad', { params });
   }
 
+  /** HU-FVE-02 (022): solo viajan los criterios que tienen valor. */
+  facturasVenta(filtro: FiltroFacturasVenta, pagina: number, tamanoPagina: number): Observable<Pagina<FacturaVentaResumen>> {
+    let params = new HttpParams().set('pagina', pagina).set('tamanoPagina', tamanoPagina);
+    for (const [clave, valor] of Object.entries(filtro))
+      if (valor !== null && valor !== undefined && String(valor).trim() !== '') params = params.set(clave, String(valor).trim());
+    return this.http.get<Pagina<FacturaVentaResumen>>('/api/facturas-venta', { params });
+  }
+
+  facturaVenta(id: number): Observable<FacturaVentaDetalle> {
+    return this.http.get<FacturaVentaDetalle>(`/api/facturas-venta/${id}`);
+  }
+
+  /** HU-FVE-03 (023): salida, OC y móvil. */
+  modificarFacturaVenta(id: number, cambios: ModificacionFacturaVenta): Observable<void> {
+    return this.http.put<void>(`/api/facturas-venta/${id}`, cambios);
+  }
+
+  /** HU-FVE-04 (024): solo ADMINISTRADOR (P8-04); devuelve el stock a la salida. */
+  anularFacturaVenta(id: number, anulacion: { motivo: string }): Observable<void> {
+    return this.http.post<void>(`/api/facturas-venta/${id}/anulacion`, anulacion);
+  }
+
   /** HU-FCO-02: solo viajan los criterios que tienen valor. */
   facturasCompra(filtro: FiltroFacturasCompra, pagina: number, tamanoPagina: number): Observable<Pagina<FacturaCompraResumen>> {
     let params = new HttpParams().set('pagina', pagina).set('tamanoPagina', tamanoPagina);
@@ -586,6 +608,45 @@ export interface DisponibilidadVenta {
   otrasQueCubren: { sucursalId: number; sucursal: string; existencia: number }[];
   aviso: string | null;
   cubre: boolean;
+}
+
+/** HU-FVE-02 (022): criterios de `GET /api/facturas-venta`; las fechas en ISO (aaaa-mm-dd). */
+export interface FiltroFacturasVenta {
+  clienteId?: number | null;
+  numero?: string;
+  desde?: string;
+  hasta?: string;
+}
+
+/** HU-FVE-02 (022): una fila del listado; las anuladas vienen marcadas. */
+export interface FacturaVentaResumen {
+  id: number;
+  clienteId: number;
+  cliente: string;
+  numero: string;
+  fecha: string;
+  sucursalId: number;
+  sucursal: string;
+  medioCobro: string;
+  total: number;
+  anulada: boolean;
+}
+
+/** HU-FVE-02 (022): la factura completa, con sus líneas y su anulación si la tiene. */
+export interface FacturaVentaDetalle extends FacturaVentaResumen {
+  ordenCompra: string | null;
+  movil: string | null;
+  conComprobanteFiscal: boolean;
+  motivoAnulacion: string | null;
+  fechaAnulacion: string | null;
+  lineas: { articuloId: number; codigo: string; articulo: string; cantidad: number; precioUnitario: number; subtotal: number }[];
+}
+
+/** HU-FVE-03 (023): solo la salida, la OC y el móvil. Una OC o un móvil vacíos se borran. */
+export interface ModificacionFacturaVenta {
+  sucursalId: number;
+  ordenCompra: string;
+  movil: string;
 }
 
 /** El detalle de un ProblemDetails, o un texto genérico según el código. */

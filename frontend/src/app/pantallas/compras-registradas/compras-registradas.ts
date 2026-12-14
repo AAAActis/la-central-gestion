@@ -14,6 +14,19 @@ import { CampoFormulario, Formulario, ValoresFormulario } from '../../compartido
 
 const TAMANO_PAGINA = 20;
 
+interface PrecioRevertido {
+  articuloId: number; codigoInterno: string; nombre: string;
+  cargando: boolean; costo: number | null; lista: number | null; error: string | null;
+}
+
+/** HU-UI-10 (048) CA-005: el resultado de la reversión de existencias y precios al anular. */
+interface ReversionCompra {
+  facturaId: number;
+  numero: string;
+  lineas: { articuloId: number; codigoInterno: string; nombre: string; cantidad: number; sucursal: string }[];
+  precios: PrecioRevertido[];
+}
+
 /**
  * HU-FCO-02 (026) · Consulta de facturas de compra registradas: por proveedor, número y
  * rangos de emisión y de vencimiento. Las anuladas se muestran marcadas (CA-005).
@@ -21,6 +34,7 @@ const TAMANO_PAGINA = 20;
  * (CA-006 y CA-007 v1.2, D-S7-04); a un OPERADOR la API le responde 403 y se muestra su mensaje.
  * HU-FCO-03 (027) · Un ADMINISTRADOR corrige la sucursal de destino de una factura activa,
  * de toda la factura o línea por línea (D-S7-26). Solo el destino: nada más es editable (CA-002).
+ * HU-UI-10 (048) CA-005 · Al anular, el ADMINISTRADOR ve qué salió del stock y el costo y la Lista que quedaron.
  */
 const CAMPOS_ANULACION: CampoFormulario[] = [
   { nombre: 'motivo', etiqueta: 'Motivo', obligatorio: true },
@@ -59,6 +73,32 @@ const CAMPOS_ANULACION: CampoFormulario[] = [
     </section>
 
     @if (aviso()) { <p class="aviso ok" role="status">{{ aviso() }}</p> }
+    @if (reversion(); as rv) {
+      <section class="tarjeta" data-reversion>
+        <h2>Stock y precios después de anular la factura {{ rv.numero }}</h2>
+        <ul>
+          @for (l of rv.lineas; track l.articuloId + '-' + l.sucursal) {
+            <li><span class="mono">{{ l.codigoInterno }}</span> {{ l.nombre }}: −{{ l.cantidad | number: '1.0-3' }} en {{ l.sucursal }}</li>
+          }
+        </ul>
+        <table class="sin-seleccion" data-precios>
+          <thead><tr><th>Artículo</th><th>Costo vigente</th><th>Lista</th></tr></thead>
+          <tbody>
+            @for (pr of rv.precios; track pr.articuloId) {
+              <tr><td><span class="mono">{{ pr.codigoInterno }}</span> {{ pr.nombre }}</td>
+                @if (pr.error) { <td colspan="2" class="error">{{ pr.error }}</td> }
+                @else if (pr.cargando) { <td colspan="2" class="tenue">Consultando…</td> }
+                @else {
+                  <td>{{ pr.costo === null ? 'sin costo' : '$ ' + (pr.costo | number: '1.2-2') }}</td>
+                  <td>{{ pr.lista === null ? 'sin precio' : '$ ' + (pr.lista | number: '1.2-2') }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+        <p class="tenue">Los precios se recalcularon con el costo que quedó vigente.</p>
+      </section>
+    }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
     } @else if (resultado(); as r) {
@@ -222,6 +262,7 @@ export class ComprasRegistradas {
 
   buscar() {
     this.aviso.set(null);
+    this.reversion.set(null);
     this.buscado = {
       proveedorId: this.proveedor()?.id ?? null, numero: this.numero,
       emisionDesde: this.emisionDesde, emisionHasta: this.emisionHasta,
@@ -259,6 +300,20 @@ export class ComprasRegistradas {
   }
 
   abrirAnulacion(f: FacturaCompraResumen) {
+    // CA-005 (048): las líneas antes de anular, para mostrar qué salió del stock. `/destino` es solo para
+    // ADMINISTRADOR, igual que anular: a un OPERADOR no se le pide (la anulación le da 403 de todos modos).
+    // Al ADMINISTRADOR el diálogo se abre cuando llegaron (o fallaron): así no se anula sin ellas.
+    this.lineasAAnular = null;
+    this.errorLineas = null;
+    this.pedidoLineas?.unsubscribe();
+    if (!this.esAdministrador()) { this.mostrarAnulacion(f); return; }
+    this.pedidoLineas = this.api.destinoFacturaCompra(f.id).subscribe({
+      next: d => { this.lineasAAnular = d; this.mostrarAnulacion(f); },
+      error: e => { this.errorLineas = mensajeDeError(e); this.mostrarAnulacion(f); },
+    });
+  }
+
+  private mostrarAnulacion(f: FacturaCompraResumen) {
     this.aAnular.set(f);
     this.valoresAnulacion.set({});
     this.errorAnulacion.set(null);
@@ -267,6 +322,9 @@ export class ComprasRegistradas {
 
   anular(v: ValoresFormulario) {
     const f = this.aAnular()!;
+    // Las líneas de ESTA anulación: si mientras viaja se abre otra, la reversión no toma las de la otra.
+    const lineas = this.lineasAAnular;
+    const errorLineas = this.errorLineas;
     this.enviando.set(true);
     this.api.anularFacturaCompra(f.id, {
       motivo: v['motivo'] as string,
@@ -274,11 +332,44 @@ export class ComprasRegistradas {
       next: () => {
         this.enviando.set(false);
         this.anulacionAbierta.set(false);
-        this.aviso.set(`Factura ${f.numero} anulada.`);
+        this.aviso.set(errorLineas === null ? `Factura ${f.numero} anulada.`
+          : `Factura ${f.numero} anulada. No se pudo leer qué salió del stock: ${errorLineas}`);
+        this.mostrarReversion(f, lineas);
         this.irA(this.resultado()?.pagina ?? 1);
       },
       error: e => { this.enviando.set(false); this.errorAnulacion.set(mensajeDeError(e)); },
     });
+  }
+
+  // ---- 048 CA-005 · el resultado de la reversión ----
+  readonly reversion = signal<ReversionCompra | null>(null);
+  private lineasAAnular: DestinoFacturaCompra | null = null;
+  private errorLineas: string | null = null;
+  private pedidoLineas?: Subscription;
+
+  /** Lo que salió del stock y, de cada artículo, el costo y la Lista que quedaron (la ficha, ya recalculada). */
+  private mostrarReversion(f: FacturaCompraResumen, d: DestinoFacturaCompra | null) {
+    if (!d) { this.reversion.set(null); return; }
+    const nombreSucursal = (id: number) => d.sucursales.find(s => s.id === id)?.nombre ?? `sucursal ${id}`;
+    const articulos = [...new Map(d.lineas.map(l => [l.articuloId, l])).values()];
+    this.reversion.set({
+      facturaId: f.id, numero: f.numero,
+      lineas: d.lineas.map(l => ({ articuloId: l.articuloId, codigoInterno: l.codigoInterno, nombre: l.nombre, cantidad: l.cantidad, sucursal: nombreSucursal(l.sucursalId) })),
+      precios: articulos.map(l => ({ articuloId: l.articuloId, codigoInterno: l.codigoInterno, nombre: l.nombre, cargando: true, costo: null, lista: null, error: null })),
+    });
+    for (const a of articulos)
+      this.api.ficha(a.articuloId).subscribe({
+        next: ficha => this.fijarPrecio(f.id, a.articuloId, {
+          cargando: false, costo: ficha.costoVigente, lista: ficha.precios.find(p => p.modalidad === 'Lista')?.precio ?? null,
+        }),
+        error: e => this.fijarPrecio(f.id, a.articuloId, { cargando: false, error: mensajeDeError(e) }),
+      });
+  }
+
+  /** Por id: el número de una compra se repite entre proveedores, y una ficha tardía no entra en otra reversión. */
+  private fijarPrecio(facturaId: number, articuloId: number, cambios: Partial<PrecioRevertido>) {
+    this.reversion.update(r => r?.facturaId !== facturaId ? r
+      : { ...r, precios: r.precios.map(p => p.articuloId === articuloId ? { ...p, ...cambios } : p) });
   }
 
   // ---- 027 · corregir el destino ----
