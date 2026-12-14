@@ -41,7 +41,7 @@ function sinRespuesta(error: unknown): boolean {
  * nada y la pantalla no pierde lo escrito. Una escritura no se repite sola: pudo haberse guardado.
  */
 export const vigilarConexion: HttpInterceptorFn = (peticion, siguiente) => {
-  if (!peticion.url.startsWith('/api/') || peticion.url.endsWith('/api/acceso/login')) return siguiente(peticion);
+  if (peticion.url.endsWith('/api/acceso/login')) return siguiente(peticion);
   const conexion = inject(Conexion);
   const lectura = peticion.method === 'GET';
   // El tiempo de espera es el del propio pedido: un temporizador de RxJS deja la aplicación sin estabilizar.
