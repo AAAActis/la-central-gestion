@@ -378,7 +378,7 @@
 
 **Plan:** 1. B0 lectura y reporte. 2. B1 cliente por código (TDD). 3. B2 Vincular (reproducir, TDD). 4. B3 cierre, con OK de Javi antes de commit.
 
-**Estado:** en curso
+**Estado:** terminada
 
 - `develop` @ `cfe654e` (#245 a #255 presentes; #249 no figura en los merges). Rama `fix/ui-cliente-codigo-y-vincular-buscar`. El spec de auditoría sin trackear era idéntico al de `origin`: movido al scratchpad.
 - B0: `ClienteRepositorio.BuscarAsync` busca solo razón social o CUIT, nunca código. `Vinculacion.buscar()` apaga «Buscando…» en éxito y error; la causa del cuelgue no está reproducida.
@@ -398,3 +398,8 @@
   - **Pendiente del equipo:** bajar de ~8 s las exactas pide índices de expresión (script SQL).
   - No explica «sin resultados ni error» si Javi esperó minutos: con la consulta vieja, un texto largo daba 500 a los ~40 s con mensaje.
   - Rojos: front 2/15 (campo vacío y límite de espera). El test de umbral 0,2 es guarda y nace en verde. Verdes: vinculación 15/15; catálogo 68/68; candidatos 24/24.
+- 14/12 · `develop` avanzó (#249, solo docs): mergeado en la rama (`c5a81e1`), sin solapamiento. Las líneas sin commitear de `docs/sprint07/BITACORA.md` siguen fuera.
+- 14/12 · Suites sobre `8ea6391`: front `TOTAL: 617 SUCCESS`; backend `Con error: 1, Superado: 1443, Total: 1444`. El que falla es `CA003_DosAltasSimultaneasConElMismoNumero` (no toca este cambio; lo arregla el #260): con el test del #260 aplicado a mano y revertido, 1/1.
+- 14/12 · Recorrido en navegador, solo lectura. `lacentral_test`: factura de venta `1` + Enter elige el código 1 sin listar, escribir no elige, `11` lista primero el 11; ventas registradas igual; Clientes lista 1 y después los que empiezan en 1, con la ayuda nueva. El Consumidor Final tiene código `1`, y `00001`/`0001` también lo traen primero. `lacentral_demo`: Vincular avisa con el campo vacío; «bomba de agua» muestra «Buscando…» y a los 16,6 s 50 filas.
+- 14/12 · Verificadores NO corridos: su regla R1 aborta con otros worktrees, y hay dos de otras sesiones que no se borraron.
+- Abierto: verificadores; índices de expresión para las exactas (script, decide el equipo); 2 procesos en paralelo por búsqueda en la netbook; choque de imports con el #258 en `vinculacion.ts`.
