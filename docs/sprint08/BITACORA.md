@@ -404,3 +404,4 @@
 - 14/12 · Verificadores NO corridos: su regla R1 aborta con otros worktrees, y hay dos de otras sesiones que no se borraron.
 - Abierto: verificadores; índices de expresión para las exactas (script, decide el equipo); 2 procesos en paralelo por búsqueda en la netbook; choque de imports con el #258 en `vinculacion.ts`.
 - 14/12 · PR #261 abierto contra `develop`, sin mergear.
+- **BLOQUEADO EN:** verificadores del #261, por los worktrees de otras sesiones; decide Javi.
