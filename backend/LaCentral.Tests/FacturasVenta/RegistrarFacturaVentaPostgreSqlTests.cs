@@ -293,7 +293,17 @@ public class RegistrarFacturaVentaPostgreSqlTests
 
         await using var segunda = fixture.CrearContexto();
         var carrera = Caso(segunda, e).EjecutarAsync(Venta(e));
-        await Task.Delay(300);
+        // Confirmar recién cuando la segunda está frenada por esta transacción: una pausa fija no alcanza
+        // con la base remota. pg_blocking_pids se lee en vivo (pg_stat_activity queda fija en la transacción).
+        var reloj = System.Diagnostics.Stopwatch.StartNew();
+        while (!await primera.Database.SqlQueryRaw<bool>(
+            "SELECT EXISTS (SELECT 1 FROM pg_locks l WHERE NOT l.granted AND pg_backend_pid() = ANY(pg_blocking_pids(l.pid))) AS \"Value\"")
+            .SingleAsync())
+        {
+            Assert.False(carrera.IsCompleted, "La segunda alta terminó sin esperar a la primera.");
+            Assert.True(reloj.Elapsed < TimeSpan.FromSeconds(15), "La segunda alta nunca quedó bloqueada.");
+            await Task.Delay(50);
+        }
         await transaccion.CommitAsync();
 
         var error = await Assert.ThrowsAnyAsync<Exception>(() => carrera);
