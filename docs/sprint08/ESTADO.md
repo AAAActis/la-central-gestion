@@ -211,4 +211,4 @@ en `docs/sprint08/BITACORA.md`. Este ESTADO se actualiza antes de cada push.
   (`1` encuentra `00001`), y la búsqueda de Vincular catálogo baja de 18–40 s a 11–17 s con 230 mil filas en la demo, con límite de espera.
   Deuda que queda: las coincidencias exactas tardan ~8 s hasta tener índices de expresión (script SQL, decide el equipo); esas búsquedas usan 2
   procesos en paralelo de la netbook. El #258 (051) toca el mismo `vinculacion.ts`: el que entre segundo junta los imports.
-  Verificadores del #261 pendientes (abortan con los worktrees de otras sesiones).
+  Verificadores del #261: persistencia verificada; `verificador-tdd` NO APTO tras 3 rondas (faltan 3 casos de test sobre la regla de ceros de `codigo-exacto.ts`, sin error de producción). Decide Javi.

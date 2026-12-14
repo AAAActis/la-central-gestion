@@ -441,3 +441,12 @@
 - MEDIO paralelismo: sin cambio, a decidir con Santi.
 - Aviso enviado a la sesión dueña de `cool-mayer-49258e` para que saque su worktree. `intelligent-swanson-420bc7` no tiene sesión asociada: no se tocó.
 - **BLOQUEADO EN:** merge del #260 (review de Santi o Lauti) y los dos worktrees.
+- 14/12 · OK de Javi: se sacaron los worktrees `cool-mayer` e `intelligent-swanson` (copias de `.codex/`, `AGENTS.md` y `settings.local.json` en `Documents`). Ramas intactas.
+- 14/12 · `verificador-tdd` ronda 1 sobre `cfe654e..8ea6391`: **NO APTO**. Sobrevivían 3 mutaciones (piso del límite de espera, parciales de códigos con letras, ayuda de proveedores) y el borde `A1`/`0A1` del cuerpo del PR estaba mal descripto.
+- 14/12 · Arreglo: `351d250` (tests y rojo del borde, 1 FAILED de 10) y `3dabb65` (ceros solo en códigos numéricos). Las 3 mutaciones ahora ponen un test en rojo.
+- 14/12 · `verificador-tdd` ronda 2 sobre `351d250`/`3dabb65`: **NO APTO** (sobrevivían quitar `$` y quitar `^` en la regla de ceros) y mostró que el arreglo cambiaba también a proveedores.
+- 14/12 · Arreglo: `b38d3cd` (rojo de proveedores) y el commit siguiente (`exactoCliente` aparte; `exactoProveedor` como en `develop`). Front `TOTAL: 623 SUCCESS`.
+- 14/12 · `auditor-persistencia` sobre `cfe654e..3dabb65`: persistencia **verificada**, sin bloqueantes. Avisa de 3 esquemas huérfanos `pr110_test_*` en la base de test (dueño `lacentral_santi`, sin tocar).
+- 14/12 · `verificador-tdd` ronda 3 sobre `b38d3cd`/`eb2f9c2`: **NO APTO**. Mueren las 2 de la ronda 2 y proveedores queda igual que en `develop`. Sobreviven 3 mutaciones en las regex de ceros: `(?=\d+$)`→`(?=\d$)` (no hay caso de cliente `00035`/`35`), `(?=\d+$)`→`(?=\d*$)` y `/^0+(?=.)/`→`/^0+/` (ambas solo con texto vacío y código todo ceros). No encontró error en producción.
+- 14/12 · Tres rondas sin APTO: **PARO** (regla de CLAUDE.md). Rondas: 1) límite de espera, parciales con letras, ayuda de proveedores y borde `A1`/`0A1`, arreglado en `351d250`/`3dabb65`; 2) `$` y `^` de la regla y efecto sobre proveedores, arreglado en `b38d3cd`/`eb2f9c2`; 3) las tres de arriba, sin arreglar.
+- **BLOQUEADO EN:** decisión de Javi sobre los 3 casos de test que faltan y una cuarta ronda.
