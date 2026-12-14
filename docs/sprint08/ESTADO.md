@@ -20,7 +20,7 @@ falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo rot
 | #31 | 024 · HU-FVE-04 · anulación | 5 | 021, P8-04 | Pendiente |
 | #30 | 023 · HU-FVE-03 · modificación acotada | 2 | 021, P8-02 | Pendiente |
 | #50 | 048 · HU-UI-10 · pantallas de facturas (venta; CA-005 también compra) | 5 | 021, 024 | Pendiente |
-| #27 | 020 · HU-STK-04 · transferencia entre ubicaciones | 8 | P8-05 | Pendiente |
+| #27 | 020 · HU-STK-04 · transferencia entre ubicaciones | 8 | P8-05 (provisoria) | `POST /api/stock/transferencias` en `feature/020-transferencia-sucursales`, apilada sobre el #246; suite 1320/1320 sobre `cf74f81`, verificador-tdd APTO (ronda 2), auditor APTO |
 | #49 | 047 · HU-UI-09 · pantalla de stock y transferencias | 3 | 020 | Pendiente |
 | #47 | 046 · HU-UI-08 · pantalla de artículos (existe) | 5 | **C4** | Pendiente |
 | #41 | 040 · HU-UI-02 · inicio de sesión (existe; CA sin verificar) | 2 | — | Pendiente |
@@ -112,4 +112,5 @@ Si P8-01 a P8-04 piden columnas en `factura_venta` (por ejemplo, la modalidad de
   provisorias (D-S8-03), se revisan al final del sprint.
 - 12/12 · 021 (API) lista en `feature/021-registro-factura-venta`, sobre esta misma rama de docs: falta abrir el PR contra
   `develop` (lo pide Santi). PR #245 abierto.
-- 12/12 · 019 (CA-003, disponibilidad) lista; PR apilado sobre el #245. Sigue la 020.
+- 12/12 · 019 (CA-003, disponibilidad) lista; PR apilado sobre el #245 (#246).
+- 12/12 · 020 (transferencia) lista; PR apilado sobre el #246. Sigue la 024.
