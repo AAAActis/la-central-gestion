@@ -273,3 +273,40 @@
 - **BLOQUEADO EN:** nada técnico. El sprint sigue cuando Javi lo retome; las provisorias P8-01 y P8-03 dependen de Sergio, y P8-02, P8-04, P8-05 y los supuestos de la 023 y la 046a, del equipo.
 - PR #255 abierto (base `feature/047-pantalla-stock`), reviewers Javi y Lauti.
 - 13/12 23:56 · Santi aplicó el script 19 en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup antes), con `curl … | ssh atiz@arch docker exec -i lacentral_db psql …`; las tres terminaron en `19: TODO OK.` (informado por Santi). ESTADO actualizado: Javi no tiene que aplicar nada.
+
+## 2026-12-13 22:16 · Test inestable de concurrencia de la 021
+
+**Instrucción recibida (verbatim):**
+> En `backend/LaCentral.Tests/FacturasVenta/RegistrarFacturaVentaPostgreSqlTests.cs`, el test `CA003_DosAltasSimultaneasConElMismoNumero_DecideElIndice_YLaSegundaNoDescuentaStock` falla contra la base de test remota: abre una transacción con la primera alta, lanza la segunda y espera `Task.Delay(300)` antes del commit. Con latencia, la segunda no llega a hacer su validación previa antes del commit y no toca el índice (`No exception was thrown`). Con 3000 ms pasa. Reemplazá la pausa fija por una espera a que la segunda conexión quede bloqueada en PostgreSQL (por ejemplo consultando `pg_stat_activity` / `pg_locks`, con un tope). No toques producción ni el esquema. Trabajá sobre la rama que tenga el test (llegó con `feature/021-registro-factura-venta`, PR #245; puede estar ya en `develop`), en una rama nueva. Las pruebas solo contra la base de test de `LACENTRAL_TEST_PG` (no la imprimas; nunca `lacentral`). Hecho = el test pasa de forma repetida, y sacando el índice `ux_factura_venta_numero_activa` del esquema de prueba falla. No commitees ni pushees sin OK del usuario. Respondé en español rioplatense.
+
+**Plan:** 1) reproducir; 2) esperar el bloqueo real en vez de la pausa; 3) repetir en verde; 4) rojo sin el índice.
+
+**Estado:** terminada
+
+- Rama `fix/021-test-concurrencia-numero` desde `origin/feature/021-registro-factura-venta` (`92fe4b8`). Antes del cambio: `No exception was thrown`.
+- La pausa se reemplazó por una consulta a `pg_blocking_pids` desde la primera conexión, con tope de 15 s. Solo cambia el test.
+- 8 corridas seguidas en verde. Con `DROP INDEX` temporal en el esquema aislado: rojo (`No exception was thrown`); revertido.
+- Clase completa: `Correctas! - Con error:     0, Superado:    12, Omitido:     0, Total:    12, Duración: 4 m 20 s - LaCentral.Tests.dll (net10.0)`
+- Abierto: sin commit ni push (falta el OK); suite completa sin correr.
+**BLOQUEADO EN:** OK para commitear (y decidir si va a `feature/021` / PR #245 o a un PR propio).
+
+## 2026-12-14 · Llevar el arreglo de CA003 a una rama desde develop (Javi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> 1. Mostrame `git status` y `git diff` de `fix/021-test-concurrencia-numero`. Quiero ver que el cambio sea solo el test de `CA003_DosAltasSimultaneas…` y nada más.
+> 2. Corré la suite completa del backend con ese cambio aplicado, no solo la clase. Pasame el total (passed/failed). Verificá también que el test siga en rojo si se saca el índice, como informaste.
+> 3. Si el diff y la suite están bien, y recién ahí: `git stash`, `git checkout develop`, `git pull`, `git checkout -b fix/test-concurrencia-numero-factura-venta`, `git stash pop`. Resolvé conflictos si los hay, sin pisar nada que no sea tuyo.
+> 4. Corré de nuevo ese test y la suite sobre esa rama.
+> 5. Mostrame el diff final y esperá mi OK. No hagas commit ni push antes.
+
+**Plan:** los cinco pasos de arriba. El 3 se hace desde el worktree con `git checkout -b … origin/develop`, porque `develop` está abierta en la carpeta principal y ahí hay cambios sin commitear.
+
+**Estado:** terminada
+
+- Pasos 1 y 2: el diff era el test y esta bitácora. Suite sobre `92fe4b8` + arreglo: 1264/1264. Sin el índice: rojo (`No exception was thrown`).
+- Paso 3: rama `fix/test-concurrencia-numero-factura-venta` desde `origin/develop` `cfe654e` (el #245 y el #255 ya están mergeados). Conflicto solo en esta bitácora: queda la de `develop` entera y los bloques agregados al final.
+- Paso 4: CA003 3/3 en verde en la rama nueva. Primera suite: el proceso de tests se cayó a los 1016 de 1442 (no vale, aunque imprime `Passed!`). Segunda corrida, con `--blame`: `Passed!  - Failed:     0, Passed:  1442, Skipped:     0, Total:  1442, Duration: 35 m 16 s - LaCentral.Tests.dll (net10.0)`.
+- Paso 5: diff mostrado, sin commit ni push.
+
+**BLOQUEADO EN:** OK de Javi para commitear y abrir el PR.
+- Segunda instrucción (verbatim): «Dale: commiteá los dos archivos […], pusheá `fix/test-concurrencia-numero-factura-venta` y abrí el PR contra `develop`. Sin `--force`.» Antes: bitácora concisa y sin conflicto con `develop` (sin commits nuevos sobre `cfe654e`); el #259 no toca este test. Commit, push y PR contra `develop`.
