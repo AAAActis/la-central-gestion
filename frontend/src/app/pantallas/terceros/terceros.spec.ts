@@ -83,6 +83,18 @@ describe('Clientes (045)', () => {
     h.fixture.detectChanges();
   }
 
+  it('buscar por código: avisa que se puede y lista en el orden de la API', () => {
+    expect(h.raiz().textContent).toContain('Código, razón social');
+
+    h.buscar('1');
+    const pedido = h.servidor.expectOne(r => r.url === '/api/clientes');
+    pedido.flush(pagina([{ ...FILA, id: 1, codigo: '00001' }, { ...FILA, id: 2, codigo: '11' }]));
+    h.fixture.detectChanges();
+
+    const codigos = Array.from(h.raiz().querySelectorAll('tbody tr')).map(tr => tr.querySelector('td')!.textContent!.trim());
+    expect(codigos).toEqual(['00001', '11']);
+  });
+
   it('CA-001 · consulta en /api/clientes paginado y lista código, razón social y CUIT', () => {
     h.buscar('taller');
     const pedido = h.servidor.expectOne(r => r.url === '/api/clientes');
@@ -250,6 +262,12 @@ describe('Clientes (045)', () => {
 
 describe('Proveedores (045)', () => {
   const h = preparar(Proveedores);
+
+  it('la ayuda no promete buscar por código: acá la pantalla busca por razón social o CUIT', () => {
+    expect(h.raiz().textContent).toContain('Razón social (aproximada) o CUIT exacto.');
+    expect(h.raiz().textContent).not.toContain('Código, razón social');
+  });
+
   const FICHA: FichaTercero = {
     codigo: 'PRV-001', razonSocial: 'Autopartes del Centro', cuit: '30-11111111-1',
     urlReferencia: 'https://autopartes.example/catalogo', activo: true, motivoBaja: null,

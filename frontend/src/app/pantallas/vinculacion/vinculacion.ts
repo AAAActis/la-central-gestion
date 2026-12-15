@@ -1,7 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { TimeoutError, timeout } from 'rxjs';
 import { ApiLaCentral, ArticuloResultado, CandidatoCatalogo, ResultadoCandidatos, mensajeDeError } from '../../nucleo/api';
+
+/** La API corta cada una de sus dos consultas a los 30 s: pasado esto, ya no va a contestar. */
+const ESPERA_MAXIMA_MS = 65_000;
 
 /**
  * 053 · HU-CMP-06 · Candidatos de vinculación: entre los catálogos de todos los proveedores, primero
@@ -130,12 +134,20 @@ export class Vinculacion {
 
   buscar() {
     const texto = this.texto.trim();
-    if (texto === '') return;
+    if (texto === '') {
+      this.error.set('Escribí un código, número original o nombre para buscar.');
+      return;
+    }
     this.error.set(null);
     this.buscando.set(true);
-    this.api.candidatos(texto).subscribe({
+    this.api.candidatos(texto).pipe(timeout(ESPERA_MAXIMA_MS)).subscribe({
       next: r => { this.resultado.set(r); this.buscando.set(false); },
-      error: e => { this.resultado.set(null); this.error.set(mensajeDeError(e)); this.buscando.set(false); },
+      error: e => {
+        this.buscando.set(false);
+        this.resultado.set(null);
+        this.error.set(e instanceof TimeoutError
+          ? 'La búsqueda tardó demasiado. Probá de nuevo o con un texto más preciso.' : mensajeDeError(e));
+      },
     });
   }
 

@@ -4,7 +4,7 @@ using LaCentral.UseCases.Comun;
 
 namespace LaCentral.UseCases.Clientes;
 
-/// <summary>HU-CLI-02: búsqueda de clientes por Razón Social o CUIT/CUIL.</summary>
+/// <summary>HU-CLI-02: búsqueda de clientes por código, Razón Social o CUIT/CUIL.</summary>
 public class ConsultarClientesUseCase
 {
     private readonly IClienteRepositorio _clienteRepositorio;
@@ -21,7 +21,7 @@ public class ConsultarClientesUseCase
         if (string.IsNullOrWhiteSpace(texto))
         {
             return Result<PaginaDto<ClienteResumenDto>>.Failure(
-                TipoError.Invalido, "Ingresá una razón social o un CUIT/CUIL para buscar.");
+                TipoError.Invalido, "Ingresá un código, una razón social o un CUIT/CUIL para buscar.");
         }
 
         if (pagina < 1 || tamanoPagina is < 1 or > 100 || (long)(pagina - 1) * tamanoPagina > int.MaxValue)

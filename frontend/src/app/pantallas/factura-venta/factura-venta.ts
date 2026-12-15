@@ -8,7 +8,7 @@ import {
 } from '../../nucleo/api';
 import { SesionActual } from '../../nucleo/sesion';
 import { RELOJ, aTextoFecha, hoyIso, interpretarFecha } from '../../compartido/fecha-abreviada';
-import { exactoArticulo, exactoProveedor } from '../../compartido/codigo-exacto';
+import { exactoArticulo, exactoCliente } from '../../compartido/codigo-exacto';
 
 export interface LineaVentaEnCarga {
   articulo: ArticuloResultado;
@@ -231,7 +231,7 @@ export class FacturaVenta {
   enterCliente() {
     const texto = this.textoCliente;
     this.buscarCliente(c => {
-      const exacto = exactoProveedor(c, texto);
+      const exacto = exactoCliente(c, texto);
       if (exacto) this.elegirCliente(exacto);
       return !!exacto;
     });

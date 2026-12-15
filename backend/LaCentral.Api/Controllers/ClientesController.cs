@@ -65,7 +65,7 @@ public class ClientesController : ControllerBase
     }
 
     /// <summary>
-    /// Búsqueda de clientes por Razón Social (coincidencia difusa, puede devolver
+    /// Búsqueda de clientes por código (el exacto primero), Razón Social (coincidencia difusa, puede devolver
     /// varios) o por CUIT/CUIL (coincidencia exacta, devuelve a lo sumo uno). HU-CLI-02.
     /// </summary>
     [HttpGet]

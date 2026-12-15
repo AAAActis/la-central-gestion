@@ -1,3 +1,4 @@
+using System.Globalization;
 using LaCentral.Data.Models;
 using LaCentral.UseCases.Catalogo;
 using LaCentral.UseCases.Puertos;
@@ -48,14 +49,23 @@ public class CatalogoCandidatosRepositorio : ICatalogoCandidatosRepositorio
              LIMIT 200
             """;
 
+    // El % usa ix_proveedor_articulo_nombre_trgm (su umbral se fija en la transacción); similarity() fila
+    // por fila sobre todo el catálogo tardaba 13 s con 230 mil filas. numero_original no tiene índice.
+    // Afuera no se vuelve a filtrar por umbral: PostgreSQL empujaría ese filtro y calcularía el parecido en todas.
     private static readonly string SqlAproximadas = $"""
+            WITH cercanas AS (
+                SELECT n.id FROM unnest(@textos) AS t JOIN proveedor_articulo n ON n.nombre % t
+                 UNION
+                SELECT n.id FROM proveedor_articulo n, unnest(@textos) AS t
+                 WHERE n.numero_original IS NOT NULL AND similarity(n.numero_original, t) >= @umbral
+            )
             SELECT * FROM (
                 {Columnas},
                        (SELECT max(greatest(similarity(pa.nombre, t), coalesce(similarity(pa.numero_original, t), 0)))
                           FROM unnest(@textos) AS t)::float8 AS "Parecido"
                 {Desde}
+                   AND pa.id IN (SELECT id FROM cercanas)
             ) c
-             WHERE c."Parecido" >= @umbral
              ORDER BY c."Parecido" DESC, c."Id"
              LIMIT @limite
             """;
@@ -71,20 +81,35 @@ public class CatalogoCandidatosRepositorio : ICatalogoCandidatosRepositorio
 
     public async Task<IReadOnlyList<CandidatoCatalogoDto>> BuscarExactasAsync(string clave, CancellationToken ct = default)
     {
-        var filas = await _context.Database.SqlQueryRaw<Fila>(SqlExactas, new NpgsqlParameter("clave", clave)).ToListAsync(ct);
-        return filas.Select(f => f.ADto()).ToList();
+        return await ConsultarCatalogoAsync(SqlExactas, null, ct, new NpgsqlParameter("clave", clave));
     }
 
     public async Task<IReadOnlyList<CandidatoCatalogoDto>> BuscarAproximadasAsync(
         IReadOnlyList<string> textos, double umbral, int limite, CancellationToken ct = default)
     {
         if (textos.Count == 0) return [];
-        // shortcut: similarity() sobre cada fila no usa el índice gin_trgm (el operador % ataría el umbral
-        // a pg_trgm.similarity_threshold); alcanza con ~100 mil filas. Si pasa de 2 s (RNF-002), usar %.
-        var filas = await _context.Database.SqlQueryRaw<Fila>(SqlAproximadas,
+        return await ConsultarCatalogoAsync(SqlAproximadas, umbral, ct,
             new NpgsqlParameter("textos", textos.ToArray()),
             new NpgsqlParameter("umbral", umbral),
-            new NpgsqlParameter("limite", limite)).ToListAsync(ct);
+            new NpgsqlParameter("limite", limite));
+    }
+
+    /// <summary>
+    /// Las dos consultas leen el catálogo entero: se deja que PostgreSQL las reparta en paralelo (de 15 s a
+    /// 8 s las exactas). Los ajustes son locales a la transacción, no quedan en la conexión del pool.
+    /// </summary>
+    // shortcut: las exactas normalizan 4 columnas fila por fila; bajar de ahí pide índices de expresión
+    // (script SQL, decisión del equipo).
+    private async Task<IReadOnlyList<CandidatoCatalogoDto>> ConsultarCatalogoAsync(
+        string sql, double? umbral, CancellationToken ct, params NpgsqlParameter[] parametros)
+    {
+        await using var transaccion = await _context.Database.BeginTransactionAsync(ct);
+        await _context.Database.ExecuteSqlRawAsync(
+            "SELECT set_config('parallel_setup_cost', '0', true), set_config('parallel_tuple_cost', '0', true)", ct);
+        if (umbral is double u)
+            await _context.Database.ExecuteSqlRawAsync("SELECT set_config('pg_trgm.similarity_threshold', {0}, true)",
+                [u.ToString(CultureInfo.InvariantCulture)], ct);
+        var filas = await _context.Database.SqlQueryRaw<Fila>(sql, parametros).ToListAsync(ct);
         return filas.Select(f => f.ADto()).ToList();
     }
 
