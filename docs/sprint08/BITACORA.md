@@ -394,3 +394,5 @@
 - 15/12 · Suite backend sobre `ac94a77`: `Con error: 1, Superado: 1440, Total: 1441` (`CA003`, conocido, #260).
 - 15/12 · Recorrido en navegador sin hacer: la demo pide login y la clave no está en esta máquina.
 - 15/12 · `auditor-persistencia` sobre `f97a736..ac94a77`: sin hallazgos.
+- 15/12 · PR #262 abierto contra `feature/046b-pantalla-articulos-original-marca`, sin mergear.
+- **BLOQUEADO EN:** recorrido en `lacentral_demo`: Javi tiene que iniciar sesión (`admin.demo`) en el panel del navegador. Después, devolver `stash@{0}` en `fix/ui-cliente-codigo-y-vincular-buscar`.

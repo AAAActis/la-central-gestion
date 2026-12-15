@@ -208,7 +208,7 @@ en `docs/sprint08/BITACORA.md`. Este ESTADO se actualiza antes de cada push.
   Javi con la 046b y el resto (ver «PARA JAVI»).
 - 13/12 · Script 19 aplicado por Santi en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup): `19: TODO OK.` en las tres.
 - 13/12 · 046b lista; PR apilado sobre el #255. Sigue la 040, apilada sobre la 046b (Javi, con Claude).
-- 15/12 · Fix pedido por Javi (rama `fix/ui-articulo-proveedor-por-codigo`, apilada sobre la 046b / #256): en el alta y la
+- 15/12 · Fix pedido por Javi (rama `fix/ui-articulo-proveedor-por-codigo`, apilada sobre la 046b / #256, PR #262): en el alta y la
   edición de artículo el proveedor se elige por código o nombre (antes se escribía el Id interno: `00003` caía en otro
   proveedor) y Proveedores busca por código. Backend 1440/1441 (falla `CA003`, lo arregla el #260) y front 644/644 sobre
   `ac94a77`; verificador-tdd APTO en la ronda 3. **Pendiente:** recorrido en `lacentral_demo` y corregir a mano el código
