@@ -214,6 +214,6 @@ en `docs/sprint08/BITACORA.md`. Este ESTADO se actualiza antes de cada push.
 - 15/12 · Fix pedido por Javi (rama `fix/ui-articulo-proveedor-por-codigo`, apilada sobre la 046b / #256, PR #262): en el alta y la
   edición de artículo el proveedor se elige por código o nombre (antes se escribía el Id interno: `00003` caía en otro
   proveedor) y Proveedores busca por código. Backend 1440/1441 (falla `CA003`, lo arregla el #260) y front 644/644 sobre
-  `ac94a77`; verificador-tdd APTO en la ronda 3. **Pendiente:** recorrido en `lacentral_demo` y corregir a mano el código
+  `ac94a77`; verificador-tdd APTO en la ronda 3. Recorrido a mano en `lacentral_demo` hecho el 15/12 (Proveedores por `3`, `03`, `00003` y `00035`; alta con `00035` y `00003`; artículo de prueba LC-000038 dado de baja). **Pendiente:** corregir a mano el código
   `342I142` de `LC-000034` (quedó en DEMO-03 y es de AUTOCOR; lo decide Javi). **Al mergear con el #261:** su test
   «la ayuda no promete buscar por código» (Proveedores) queda al revés: hay que borrarlo.

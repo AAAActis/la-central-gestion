@@ -382,7 +382,7 @@
 
 **Plan:** 1. Rama sobre la 046b. 2. Reproducir en la demo. 3. Tests en rojo. 4. Producción (selector y búsqueda). 5. Suites y recorrido. 6. Datos mal cargados (solo lectura). 7. Verificadores, ESTADO, push y PR.
 
-**Estado:** en curso
+**Estado:** terminada
 - 14/12 · Rama `fix/ui-articulo-proveedor-por-codigo` sobre `f97a736` (#256, sin mergear). Las 35 líneas sin commitear de la bitácora del sprint 7 quedaron en `stash@{0}` (copia en el scratchpad); se devuelven al final en `fix/ui-cliente-codigo-y-vincular-buscar`.
 - 14/12 · Problema 2 reproducido en `lacentral_demo` (solo lectura): con `porCuit=true` (lo que manda la pantalla) `3`, `00003` y `35` daban 0 resultados; con `porCuit=false` encontraban. Problema 1: en la demo el Id 3 es DEMO-03, AUTOCOR es el 10.
 - 14/12 · Datos mal cargados (no se corrigió nada): LC-000034, código `342I142` (está en el catálogo de AUTOCOR) asociado a DEMO-03. Dudoso: LC-000017, código `000017` cargado a mano en DEMO-01. `lacentral_test.public`: ninguno.
@@ -396,3 +396,6 @@
 - 15/12 · `auditor-persistencia` sobre `f97a736..ac94a77`: sin hallazgos.
 - 15/12 · PR #262 abierto contra `feature/046b-pantalla-articulos-original-marca`, sin mergear.
 - **BLOQUEADO EN:** recorrido en `lacentral_demo`: Javi tiene que iniciar sesión (`admin.demo`) en el panel del navegador. Después, devolver `stash@{0}` en `fix/ui-cliente-codigo-y-vincular-buscar`.
+- 15/12 · Recorrido hecho en el navegador contra `lacentral_demo` (API y `ng serve` locales sobre la rama del PR; sesión `admin.demo` abierta por Javi, sin credenciales en archivos). Proveedores: `3`, `03` y `00003` traen solo AUTOCOR SRL (00003); `00035` trae Expoyer; la ayuda dice «Código, razón social (aproximada) o CUIT exacto.». Alta de artículo: `00035` + Enter elige Expoyer (00035); `99999` muestra «No hay proveedores activos para «99999».»; `00003` + Enter elige AUTOCOR SRL (00003). Guardado con los dos proveedores: LC-000038 con `PR262-EXP` en Expoyer y `PR262-AUT` en AUTOCOR.
+- 15/12 · LC-000038 «PRUEBA PR262 borrar» dado de baja por la pantalla (motivo «Artículo de prueba del recorrido del PR 262»): queda inactivo en la demo con su historial de baja. Sin recorrer a mano: edición de artículo, búsqueda con letras, Firefox y Safari.
+- 15/12 · `stash@{0}` devuelto: las 35 líneas de `docs/sprint07/BITACORA.md` de Javi volvieron a `fix/ui-cliente-codigo-y-vincular-buscar`.
