@@ -97,7 +97,7 @@ public class ModificarArticuloUseCase
         {
             var proveedor = await _proveedores.ObtenerDetallePorIdAsync(codigo.ProveedorId, ct);
             if (proveedor is null)
-                return Result.Failure(TipoError.Invalido, $"El proveedor {codigo.ProveedorId} no existe.");
+                return Result.Failure(TipoError.Invalido, "El proveedor elegido no existe: volvé a buscarlo y elegilo de la lista.");
             if (!proveedor.Activo)
                 return Result.Failure(TipoError.Invalido,
                     $"El proveedor {proveedor.RazonSocial} está inactivo: no se le pueden asignar códigos.");
