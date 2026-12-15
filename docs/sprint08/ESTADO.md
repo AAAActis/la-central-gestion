@@ -175,6 +175,9 @@ Cada PR dice en su cuerpo los CA uno por uno, la corrida de pruebas y qué qued�
   factura de venta se copia del comprobante fiscal o lo genera La Central.
 - **P8-02, P8-04 y P8-05, para el equipo:** confirmar o cambiar las provisorias.
 - **Los supuestos de la 023 y la 046a** de arriba: confirmarlos (sobre todo «sin unicidad» del original).
+- **Búsqueda de proveedores (#262), ¿«empiezan igual»?** La spec de Javi del 14/12 pide exacto → empiezan igual →
+  razón social, como el cliente del #261; HU-FCO-06 CA-003 dice que `35` no trae al `350`. Quedó sin el nivel
+  «empiezan igual» (manda el CA vigente). Además, `proveedor.codigo` admite `A1` y `a1` a la vez (cambiarlo es de esquema).
 - **Carga de los 2644 originales desde el código de barras (riesgo R2):** fuera del sprint; decidir si y cuándo.
 - **Hallazgos del code review de la 046a que no se arreglaron**, a decidir:
   - (preexistente) el alta y la modificación de artículo todavía rechazan un segundo código del **mismo**
