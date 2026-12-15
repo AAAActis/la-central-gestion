@@ -127,6 +127,16 @@ public class ModificarArticuloUseCaseTests
 
     // ---- Validaciones compartidas con el alta ----
 
+    // El usuario no ve Ids: el mensaje no puede nombrar uno.
+    [Fact]
+    public async Task ProveedorInexistente_MensajeSinElIdInterno()
+    {
+        var resultado = await Caso().EjecutarAsync(Id, Request(null, (987, "NGK-1")));
+
+        Assert.Equal(TipoError.Invalido, resultado.Tipo);
+        Assert.Equal("El proveedor elegido no existe: volvé a buscarlo y elegilo de la lista.", resultado.Error);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]
