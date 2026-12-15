@@ -215,6 +215,32 @@ describe('Articulos · proveedor de cada código', () => {
     expect(raiz().textContent).toContain('No se pudo buscar.');
   }));
 
+  it('cada búsqueda limpia lo anterior: el aviso, las opciones al fallar y la lista al elegir', fakeAsync(() => {
+    abrirAltaConUnCodigo();
+    const buscar = (texto: string) => {
+      escribir(buscadores()[0], texto);
+      enter(buscadores()[0]);
+    };
+    buscar('zzz');
+    responder('zzz', []);
+    buscar('ex');
+    responder('ex', [EXPOYER]);
+    expect(raiz().textContent).not.toContain('No hay proveedores activos');
+
+    buscar('x');
+    servidor.expectOne(r => r.url === '/api/proveedores').flush(null, { status: 500, statusText: 'Error' });
+    estable();
+    expect(opciones()).toEqual([]);
+
+    buscar('ex');
+    responder('ex', [EXPOYER]);
+    raiz().querySelector<HTMLButtonElement>('button.opcion')!.click();
+    estable();
+    boton('Cambiar').click();
+    estable();
+    expect(opciones()).toEqual([]);
+  }));
+
   it('una búsqueda nueva cancela la anterior: la respuesta vieja no pisa a la nueva', fakeAsync(() => {
     abrirAltaConUnCodigo();
     escribir(buscadores()[0], 'ex');
