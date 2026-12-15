@@ -399,3 +399,14 @@
 - 15/12 · Recorrido hecho en el navegador contra `lacentral_demo` (API y `ng serve` locales sobre la rama del PR; sesión `admin.demo` abierta por Javi, sin credenciales en archivos). Proveedores: `3`, `03` y `00003` traen solo AUTOCOR SRL (00003); `00035` trae Expoyer; la ayuda dice «Código, razón social (aproximada) o CUIT exacto.». Alta de artículo: `00035` + Enter elige Expoyer (00035); `99999` muestra «No hay proveedores activos para «99999».»; `00003` + Enter elige AUTOCOR SRL (00003). Guardado con los dos proveedores: LC-000038 con `PR262-EXP` en Expoyer y `PR262-AUT` en AUTOCOR.
 - 15/12 · LC-000038 «PRUEBA PR262 borrar» dado de baja por la pantalla (motivo «Artículo de prueba del recorrido del PR 262»): queda inactivo en la demo con su historial de baja. Sin recorrer a mano: edición de artículo, búsqueda con letras, Firefox y Safari.
 - 15/12 · `stash@{0}` devuelto: las 35 líneas de `docs/sprint07/BITACORA.md` de Javi volvieron a `fix/ui-cliente-codigo-y-vincular-buscar`.
+
+## 15/12 · Corregir LC-000034 (código `342I142` en el proveedor equivocado)
+
+**Instrucción recibida (verbatim):**
+> Corregir LC-000034
+
+**Plan:** 1. Cargar `342I142` con AUTOCOR por el selector. 2. Retirar el de Casa del Rodamiento Sur. 3. Releer lo guardado.
+
+**Estado:** terminada
+- 15/12 · Paso 1 rechazado con 409: «El código 342I142 ya pertenece al artículo LC-000035 (AARTICULO DE PRUEBA)». No se movió nada. Javi decidió retirar el código.
+- 15/12 · Retirado `342I142` de Casa del Rodamiento Sur en `LC-000034`, por la pantalla, sesión `admin.demo`. Recargado y vuelto a buscar: el artículo figura sin códigos de proveedor. Queda abierto: `LC-000017` (`000017` en DEMO-01).
