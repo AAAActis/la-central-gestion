@@ -68,7 +68,7 @@ describe('Articulos · proveedor de cada código', () => {
     estable();
   }
 
-  const codigo = (nombre: string) => raiz().querySelector<HTMLInputElement>(`input[name="${nombre}"]`)!;
+  const codigo = () => raiz().querySelector<HTMLInputElement>('label.ancho input')!;
 
   function guardar(texto: string) {
     boton(texto).click();
@@ -105,7 +105,7 @@ describe('Articulos · proveedor de cada código', () => {
       expect(raiz().textContent).toContain(`${elegido.razonSocial} (${elegido.codigo})`);
       expect(opciones()).toEqual([]);
 
-      escribir(codigo('cod0'), 'AB-1');
+      escribir(codigo(), 'AB-1');
       guardar('Guardar');
       const alta = servidor.expectOne(r => r.method === 'POST' && r.url === '/api/articulos');
       expect(alta.request.body.codigosProveedor).toEqual([{ proveedorId: elegido.id, codigo: 'AB-1' }]);
@@ -151,7 +151,7 @@ describe('Articulos · proveedor de cada código', () => {
   it('alta: sin proveedor elegido no se guarda, avisa', fakeAsync(() => {
     abrirAltaConUnCodigo();
     escribir(buscadores()[0], '00003');
-    escribir(codigo('cod0'), 'AB-1');
+    escribir(codigo(), 'AB-1');
     guardar('Guardar');
 
     servidor.expectNone(r => r.method === 'POST');
@@ -165,7 +165,7 @@ describe('Articulos · proveedor de cada código', () => {
     responder('00003', [AUTOCOR]);
     expect(raiz().textContent).toContain('AUTOCOR SRL (00003)');
 
-    escribir(codigo('mCod0'), 'AB-1');
+    escribir(codigo(), 'AB-1');
     guardar('Guardar cambios');
     const cambio = servidor.expectOne(r => r.method === 'PUT');
     expect(cambio.request.body.codigosProveedor).toEqual([{ proveedorId: 10, codigo: 'AB-1' }]);
@@ -175,7 +175,7 @@ describe('Articulos · proveedor de cada código', () => {
 
   it('edición: sin proveedor elegido no se guarda, avisa', fakeAsync(() => {
     abrirEdicionConUnCodigo();
-    escribir(codigo('mCod0'), 'AB-1');
+    escribir(codigo(), 'AB-1');
     guardar('Guardar cambios');
 
     servidor.expectNone(r => r.method === 'PUT');
