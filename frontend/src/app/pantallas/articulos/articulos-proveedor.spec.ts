@@ -196,4 +196,58 @@ describe('Articulos · proveedor de cada código', () => {
     expect(buscadores()[0].value).toBe('');
     expect(opciones()).toEqual([]);
   }));
+
+  it('Enter en el buscador no envía el formulario', fakeAsync(() => {
+    abrirAltaConUnCodigo();
+    const evento = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+    buscadores()[0].dispatchEvent(evento);
+    expect(evento.defaultPrevented).toBeTrue();
+    responder('', []);
+  }));
+
+  it('si la búsqueda falla, muestra el mensaje de la API', fakeAsync(() => {
+    abrirAltaConUnCodigo();
+    escribir(buscadores()[0], 'ex');
+    enter(buscadores()[0]);
+    servidor.expectOne(r => r.url === '/api/proveedores')
+      .flush({ status: 400, detail: 'No se pudo buscar.' }, { status: 400, statusText: 'Bad Request' });
+    estable();
+    expect(raiz().textContent).toContain('No se pudo buscar.');
+  }));
+
+  it('una búsqueda nueva cancela la anterior: la respuesta vieja no pisa a la nueva', fakeAsync(() => {
+    abrirAltaConUnCodigo();
+    escribir(buscadores()[0], 'ex');
+    enter(buscadores()[0]);
+    const vieja = servidor.expectOne(r => r.url === '/api/proveedores');
+    escribir(buscadores()[0], 'auto');
+    enter(buscadores()[0]);
+    expect(vieja.cancelled).toBeTrue();
+    responder('auto', [AUTOCOR]);
+    expect(opciones()).toEqual(['00003 AUTOCOR SRL']);
+  }));
+
+  it('un renglón sin código no frena el guardado ni viaja', fakeAsync(() => {
+    abrirAltaConUnCodigo();
+    guardar('Guardar');
+    const alta = servidor.expectOne(r => r.method === 'POST');
+    expect(alta.request.body.codigosProveedor).toEqual([]);
+    alta.flush({ id: 7, codigoInterno: 'LC-000007' });
+    servidor.expectOne('/api/articulos/7').flush(FICHA);
+  }));
+
+  it('el alta nueva arranca sin los renglones de la anterior', fakeAsync(() => {
+    abrirAltaConUnCodigo();
+    fixture.componentInstance.abrirAlta();
+    estable();
+    expect(buscadores().length).toBe(0);
+  }));
+
+  it('abrir otra ficha no arrastra los renglones sin guardar de la anterior', fakeAsync(() => {
+    abrirEdicionConUnCodigo();
+    fixture.componentInstance.verFicha({ id: 8 } as ArticuloResultado);
+    servidor.expectOne('/api/articulos/8').flush({ ...FICHA, id: 8 });
+    estable();
+    expect(buscadores().length).toBe(0);
+  }));
 });

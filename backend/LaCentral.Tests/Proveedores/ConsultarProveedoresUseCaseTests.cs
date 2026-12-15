@@ -75,6 +75,7 @@ public class ConsultarProveedoresUseCaseTests
         // Assert
         Assert.True(resultado.IsFailure);
         Assert.Equal(TipoError.Invalido, resultado.Tipo);
+        Assert.Equal("Ingresá un código, una razón social o un CUIT para buscar.", resultado.Error);
         _mockRepo.Verify(
             r => r.BuscarAsync(It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()),
             Times.Never);

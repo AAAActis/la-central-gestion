@@ -26,6 +26,7 @@ public class BusquedaProveedorPorCodigoPostgreSqlTests
         ("0A1", "Zeta Wqyz", true, null),
         ("A15", "Iota Wqyz", true, null),
         ("A1", "Eta Wqyz", true, null),
+        ("b7", "Kappa Wqyz", true, null),
         ("003", "Theta Wqyz de baja", false, null),
         ("00003", "Autocor", true, null),
     };
@@ -69,6 +70,8 @@ public class BusquedaProveedorPorCodigoPostgreSqlTests
             // Con letras el código vale tal cual, sin distinguir mayúsculas.
             Assert.Equal(new[] { "A1" }, await Buscar("a1"));
             Assert.Equal(new[] { "0A1" }, await Buscar("0a1"));
+            // El alta guarda el código como se escribió: uno en minúsculas también se encuentra.
+            Assert.Equal(new[] { "b7" }, await Buscar("B7"));
 
             // Solo ceros: no coincide con todo el padrón.
             Assert.Empty(await Buscar("000"));
