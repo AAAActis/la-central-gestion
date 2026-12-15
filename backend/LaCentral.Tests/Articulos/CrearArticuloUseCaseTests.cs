@@ -96,17 +96,6 @@ public class CrearArticuloUseCaseTests
         NoSeEscribioNada();
     }
 
-    // El usuario no ve Ids: el mensaje no puede nombrar uno.
-    [Fact]
-    public async Task ProveedorInexistente_MensajeSinElIdInterno()
-    {
-        var resultado = await Caso().EjecutarAsync(Request((987, "GN-01")));
-
-        Assert.Equal(TipoError.Invalido, resultado.Tipo);
-        Assert.Equal("El proveedor elegido no existe: volvé a buscarlo y elegilo de la lista.", resultado.Error);
-        NoSeEscribioNada();
-    }
-
     // ---- D2 y unicidad global ----
 
     [Fact]
@@ -165,7 +154,8 @@ public class CrearArticuloUseCaseTests
         var resultado = await Caso().EjecutarAsync(Request((99, "GN-01")));
 
         Assert.Equal(TipoError.Invalido, resultado.Tipo);
-        Assert.Contains("99", resultado.Error);
+        // El usuario no ve Ids: el mensaje no puede nombrar uno.
+        Assert.Equal("El proveedor elegido no existe: volvé a buscarlo y elegilo de la lista.", resultado.Error);
         NoSeEscribioNada();
     }
 

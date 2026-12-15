@@ -7,8 +7,8 @@ namespace LaCentral.Tests.Data;
 
 /// <summary>
 /// Javi, 14/12: el proveedor se busca por código también en su pantalla (porCuit=true, el valor por
-/// defecto de la API). Mismo criterio que el cliente: el código exacto primero, después los que empiezan
-/// con lo escrito y después las razones sociales. Con letras, tal cual, sin distinguir mayúsculas.
+/// defecto de la API): el código exacto primero y después las razones sociales. Con solo dígitos no cuentan
+/// los ceros a la izquierda; con letras, tal cual, sin distinguir mayúsculas.
 /// </summary>
 [Trait("Base", "PostgreSQL")]
 public class BusquedaProveedorPorCodigoPostgreSqlTests
@@ -31,7 +31,7 @@ public class BusquedaProveedorPorCodigoPostgreSqlTests
     };
 
     [PostgreSqlFact]
-    public async Task ElCodigoExactoVaPrimero_LuegoLosQueEmpiezanIgual_YDespuesLaRazonSocial()
+    public async Task ElCodigoExactoVaPrimero_YDespuesLaRazonSocial()
     {
         await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
         await using (var setup = fixture.CrearContexto())
@@ -61,17 +61,17 @@ public class BusquedaProveedorPorCodigoPostgreSqlTests
             foreach (var texto in new[] { "3", "03", "00003" })
                 Assert.Equal("00003", (await Buscar(texto))[0]);
 
-            var tres = await Buscar("3");
-            Assert.Equal(new[] { "333", "35" }, tres.Skip(1).Take(2).Order().ToArray());
-            Assert.Equal("X9", Assert.Single(tres.Skip(3)));
+            // El código exacto y después la razón social: «35» y «333» no entran por empezar con 3 (HU-FCO-06 CA-003).
+            Assert.Equal(new[] { "00003", "X9" }, await Buscar("3"));
             Assert.Equal(new[] { "00003" }, await Buscar("3", tamano: 1));
-            Assert.Equal("35", (await Buscar("00035"))[0]);
+            Assert.Equal(new[] { "35" }, await Buscar("00035"));
 
-            Assert.Equal(new[] { "A1", "A15" }, await Buscar("a1"));
+            // Con letras el código vale tal cual, sin distinguir mayúsculas.
+            Assert.Equal(new[] { "A1" }, await Buscar("a1"));
             Assert.Equal(new[] { "0A1" }, await Buscar("0a1"));
 
             // Solo ceros: no coincide con todo el padrón.
-            Assert.Equal(new[] { "00003" }, await Buscar("000"));
+            Assert.Empty(await Buscar("000"));
             Assert.Empty(await Buscar("zzzz"));
             Assert.Equal(new[] { "00003" }, await Buscar("autocor"));
 
