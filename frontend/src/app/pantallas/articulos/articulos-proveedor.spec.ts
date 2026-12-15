@@ -236,6 +236,19 @@ describe('Articulos · proveedor de cada código', () => {
     servidor.expectOne('/api/articulos/7').flush(FICHA);
   }));
 
+  it('un renglón con proveedor elegido y código en blanco no viaja', fakeAsync(() => {
+    abrirAltaConUnCodigo();
+    escribir(buscadores()[0], '3');
+    enter(buscadores()[0]);
+    responder('3', [AUTOCOR]);
+    escribir(codigo(), '   ');
+    guardar('Guardar');
+    const alta = servidor.expectOne(r => r.method === 'POST');
+    expect(alta.request.body.codigosProveedor).toEqual([]);
+    alta.flush({ id: 7, codigoInterno: 'LC-000007' });
+    servidor.expectOne('/api/articulos/7').flush(FICHA);
+  }));
+
   it('el alta nueva arranca sin los renglones de la anterior', fakeAsync(() => {
     abrirAltaConUnCodigo();
     fixture.componentInstance.abrirAlta();
