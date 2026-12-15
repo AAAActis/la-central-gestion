@@ -305,3 +305,92 @@
 - B1 · `/code-review`: 1 hallazgo (la ayuda del buscador no nombraba original ni marca), arreglado test primero (`3c9c976`, `346ab02`). Suite 623/623.
 - B1 · verificador-tdd (Sonnet) sobre `21ba275..346ab02`: **NO APTO**, 1 mutante vivo de 17 (marca en blanco en el alta sin test). `e487e62` (solo test): con la mutación `1 FAILED, 13 SUCCESS`, restaurado suite 623/623. Ronda 2 sobre `346ab02..e487e62`: **APTO**. Auditor no aplica (solo frontend).
 - B1 · queda sin verificar: el recorrido manual en `lacentral_demo`.
+
+## 14/12/2026 · Proveedor por código en el alta de artículo y búsqueda de proveedores por código
+
+**Instrucción recibida (verbatim):**
+> SPEC · Alta de artículo: proveedor por código, y búsqueda de proveedores por código
+> Para Claude Code. Repo `la-central-gestion`.
+> Cómo trabajar
+>
+> * Trabajá solo, sin pedirme permisos entre bloques. Podés crear la rama (`git checkout -b`, no `git switch`), commitear (Conventional Commits, test en rojo antes de la producción), pushear tu rama y abrir el PR. Un bloque a la vez.
+> * Base de la rama: la pantalla de Artículos la está cambiando el PR #256 (046b, original y marca, todavía sin mergear) en el mismo formulario. Apilá tu rama sobre `feature/046b-pantalla-articulos-original-marca` (`git checkout feature/046b-pantalla-articulos-original-marca`, `git pull`, `git checkout -b fix/ui-articulo-proveedor-por-codigo`) y aclará la base en el cuerpo del PR. Si al empezar el #256 ya está mergeado en `develop`, salí de `develop`.
+> * Límites que siguen valiendo: no mergear nada, nada de `--force`, no probar contra `lacentral` (la real), sin connection strings ni secretos en archivos, commits ni mensajes, sin tocar el modelo de datos (si algo pide script SQL o índice, no lo apliques: dejalo escrito en el PR como decisión pendiente). Core-Driven (UseCases no depende de nada), Database First, Result<T>, sin MediatR.
+> * Antes de editar: `git status`, estructura, archivos relacionados, implementaciones parecidas. No pises cambios locales que no sean tuyos (hay 35 líneas sin commitear de `docs/sprint07/BITACORA.md`: no van en tus commits).
+> * Anotá la tarea en `docs/sprint08/BITACORA.md` y actualizá `ESTADO.md` antes de cada push.
+> * Al terminar, avisame con el link del PR en el formato de siempre: qué hiciste, evidencia (tests y totales de backend y front, recorrido a mano) y qué no se verificó.
+>
+> Problema 1 · Alta (y edición) de artículo: el proveedor se pide por ID, no por código
+> Lo que vio Javi probando en `lacentral_demo`, en «Códigos de proveedor» del formulario de artículo:
+>
+> * Puso `00035`, que es el código de Expoyer, y la pantalla dijo que el ID del proveedor no existe.
+> * Puso `00003`, que es el código de Autocor, y el artículo quedó asociado a OTRO proveedor.
+>
+> Causa más probable (a verificar leyendo el código): el campo de proveedor del formulario es el ID numérico de la tabla (`proveedorId: Number(c.proveedorId)` en `articulos.ts`), no el código de negocio. `00003` se convierte en el número 3 y coincide con el proveedor que tiene ese ID, que no es Autocor; `00035` pasa a 35 y no existe. Esto es grave porque asocia un código de proveedor al proveedor equivocado sin avisar.
+> Qué se espera
+>
+> 1. El usuario elige el proveedor buscándolo (por código, por razón social), no escribiendo un ID. Un selector con búsqueda (como el de cliente en factura de venta), que muestre código y razón social de cada opción y mande el `proveedorId` correcto a la API. El usuario no debería ver ni escribir nunca el ID interno.
+> 2. Buscar `3`, `03`, `00003` o `Autocor` encuentra a Autocor; buscar `35`, `00035` o `Expoyer` encuentra a Expoyer. Con coincidencia exacta de código (ignorando ceros a la izquierda cuando es numérico) primero, igual que el cliente en #261.
+> 3. Que el proveedor elegido se vea (código y razón social) antes de guardar, y que en la ficha se siga viendo por su razón social como hoy.
+> 4. En la API: si llega un `proveedorId` que no existe, el mensaje tiene que ser claro (hoy dice «el ID del proveedor no existe», que nombra un concepto que el usuario no ve). No cambiar el contrato de la API salvo que sea imprescindible; si lo es, parar y avisarme.
+> 5. Aplica al alta y a la edición («Agregar códigos de proveedor»), que usan el mismo patrón.
+>
+> Dónde va cada cosa
+>
+> * La búsqueda de proveedores por código ya existe en el servidor para la pantalla de Proveedores (primero el código exacto ignorando ceros, según la lectura de #261). Reutilizala; no dupliques la lógica en el componente. Si el selector necesita un endpoint de lista liviano que hoy no existe, proponelo en el PR; no agregues tablas ni índices.
+> * Componente reutilizable si ya hay uno parecido (selector de cliente en factura de venta, `app-listado`); no inventes una segunda forma de elegir un tercero.
+>
+> Tests (en rojo primero)
+> Frontend:
+>
+> * Elegir el proveedor desde el selector manda el `proveedorId` correcto, no el número escrito.
+> * Buscar por `00003` y por `3` ofrece a Autocor; por `00035`, a Expoyer.
+> * Sin proveedor elegido no se puede agregar el código, con un aviso.
+> * El mismo comportamiento en la edición. Backend (solo si lo tocás): `proveedorId` inexistente → 400/404 con mensaje claro; un proveedor existente se asocia al que corresponde.
+>
+> Criterios de aceptación
+>
+> * CA-1: poner el código de Expoyer (`00035`) o buscarlo por nombre asocia el código de proveedor a Expoyer.
+> * CA-2: poner el de Autocor (`00003`) lo asocia a Autocor y a nadie más.
+> * CA-3: nadie escribe un ID interno; no queda posibilidad de asociar al proveedor equivocado por un número.
+> * CA-4: tests nuevos en rojo antes y en verde después; sin regresiones.
+>
+> Datos ya cargados mal
+> Revisá (solo lectura, `lacentral_demo`/`lacentral_test`, nunca `lacentral`) si quedaron códigos de proveedor asociados al proveedor equivocado por este error (los que Javi creó probando `00003`). No los corrijas por tu cuenta: listá los artículos afectados en el PR y decidimos.
+> Problema 2 · Buscar proveedores por código
+> En la búsqueda de proveedores (pantalla de Proveedores, y el selector del Problema 1) tiene que poder buscarse por código, no solo por razón social o CUIT.
+> Qué se espera
+>
+> 1. Verificá primero qué hace hoy: la lectura de #261 indicó que el servidor de proveedores ya prioriza el código exacto ignorando ceros. Si es así, el problema puede ser solo de la pantalla (ayuda que dice «Razón social (aproximada) o CUIT exacto», o la pantalla que no deja buscar con ese texto). Reproducilo contra la demo antes de cambiar nada y reportá qué encontraste.
+> 2. Si el servidor ya lo hace: corregí la pantalla (ayuda, y que el texto llegue a la API). Si no lo hace: copiá el criterio de #261 para clientes (exacto → empiezan igual → razón social), sin índice nuevo.
+> 3. Buscar `3`, `03` y `00003` trae primero a Autocor; códigos con letras, tal cual, sin distinguir mayúsculas.
+>
+> Tests
+> Backend/Front según donde esté la causa, con el mismo estilo de `BusquedaClientePorCodigoPostgreSqlTests` y los tests de la pantalla de terceros de #261.
+> Criterios de aceptación
+>
+> * CA-1: en la pantalla de Proveedores, buscar por código encuentra al proveedor, con el exacto primero.
+> * CA-2: la ayuda de la pantalla dice que se puede buscar por código.
+> * CA-3: el selector del Problema 1 usa la misma búsqueda.
+>
+> Cierre
+>
+> 1. Compilar; correr tests de lo tocado; suite completa del backend si se tocó backend, y del front. Pasar totales.
+> 2. Recorrido en el navegador contra `lacentral_demo` (solo lectura donde se pueda): alta de artículo con `00035` y `00003` a mano, y búsqueda de proveedores. Decime qué usuario y clave de prueba usaste sin escribir credenciales en archivos.
+> 3. Verificadores (verificador-tdd, y auditor-persistencia si tocaste backend) sobre el commit final. Si abortan por worktrees de otras sesiones, avisame.
+> 4. PR contra su base (aclará cuál). Lo aprueba Santi o Lauti; no lo mergees.
+
+**Plan:** 1. Rama sobre la 046b. 2. Reproducir en la demo. 3. Tests en rojo. 4. Producción (selector y búsqueda). 5. Suites y recorrido. 6. Datos mal cargados (solo lectura). 7. Verificadores, ESTADO, push y PR.
+
+**Estado:** en curso
+- 14/12 · Rama `fix/ui-articulo-proveedor-por-codigo` sobre `f97a736` (#256, sin mergear). Las 35 líneas sin commitear de la bitácora del sprint 7 quedaron en `stash@{0}` (copia en el scratchpad); se devuelven al final en `fix/ui-cliente-codigo-y-vincular-buscar`.
+- 14/12 · Problema 2 reproducido en `lacentral_demo` (solo lectura): con `porCuit=true` (lo que manda la pantalla) `3`, `00003` y `35` daban 0 resultados; con `porCuit=false` encontraban. Problema 1: en la demo el Id 3 es DEMO-03, AUTOCOR es el 10.
+- 14/12 · Datos mal cargados (no se corrigió nada): LC-000034, código `342I142` (está en el catálogo de AUTOCOR) asociado a DEMO-03. Dudoso: LC-000017, código `000017` cargado a mano en DEMO-01. `lacentral_test.public`: ninguno.
+- 14/12 · Rojo `019ad1e` (front `13 FAILED, 623 SUCCESS`; backend 3 de 104) y `bf916df`. Producción `238fce9`: front `636 SUCCESS`. Suite backend: `Con error: 5, Superado: 1438, Total: 1443` (2 tests viejos exigían el Id en el mensaje; 2 de FCO-06 caían porque agregué «empiezan igual»; `CA003` conocido, lo arregla el #260).
+- 14/12 · Corregido: sin nivel «empiezan igual» (HU-FCO-06 CA-003) y los 2 tests viejos con el mensaje nuevo. Filtrado Proveedor/Artículos/BusquedaPor: `332/332`. `graphify update` hecho.
+- 15/12 · `verificador-tdd` ronda 1 sobre `f97a736..52d24ce`: **NO APTO** (7 mutaciones vivas, sin error de producción). Arreglo `54e52d9` (solo tests).
+- 15/12 · Ronda 2 sobre `54e52d9`: **NO APTO** (1 viva: filtrar por proveedor en vez de por código). Arreglo `819c828` y `ac94a77` (solo tests).
+- 15/12 · Ronda 3 sobre `819c828..ac94a77`: **APTO** (front `644 SUCCESS`).
+- 15/12 · Suite backend sobre `ac94a77`: `Con error: 1, Superado: 1440, Total: 1441` (`CA003`, conocido, #260).
+- 15/12 · Recorrido en navegador sin hacer: la demo pide login y la clave no está en esta máquina.
+- 15/12 · `auditor-persistencia` sobre `f97a736..ac94a77`: sin hallazgos.
