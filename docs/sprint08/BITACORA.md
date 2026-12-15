@@ -453,3 +453,4 @@
 - 14/12 · OK de Javi: agregar los 3 casos y correr una cuarta ronda (excepción a las 3). Las 3 mutaciones de la ronda 3 ahora dan 1 FAILED de 14.
 - 14/12 · `verificador-tdd` ronda 4 sobre `50cd984`: **NO APTO**. Mueren las 3 de la ronda 3; sobrevive quitar `^` en la regex de proveedores (`625 SUCCESS`): faltaría el caso `exactoProveedor([p('105')], '15')` = null. Sin error de producción. No se agrega sin OK.
 - **BLOQUEADO EN:** decisión de Javi sobre ese caso de test.
+- 14/12 · OK de Javi: sumar el caso «15 no elige al 105» y declararlo en el PR, sin otra ronda. `98258e2`: con la mutación da 1 FAILED de 15; front `TOTAL: 626 SUCCESS`.
