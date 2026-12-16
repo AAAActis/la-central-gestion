@@ -330,3 +330,5 @@
 **Estado:** en curso
 - Entorno: clon nuevo en un contenedor de la nube (sin checkout local de Javi, así que las 35 líneas sin commitear de `docs/sprint07/BITACORA.md` no existen acá y no se tocan). Sin `dotnet` ni acceso a las bases (`lacentral_test`, `lacentral_demo`): lo de backend y de bases no se puede correr desde esta sesión.
 - GitHub (solo lectura, REST): #256 a #262 abiertos y sin mergear; #245 a #255 mergeados. Bloque 2 no tiene nada que hacer todavía.
+- 1.1 · Reproducido: la API manda solo `ultimoProveedorId` (`FichaArticulo`, `ObtenerArticuloDetalleUseCase`); la ficha no lo mostraba en ningún lado. Pero la pantalla ya tiene el nombre: `codigos[].razonSocial` de la ficha y `historial[].proveedor`; el código del proveedor (PR-…) solo está en `GET /api/proveedores`. Se resuelve sin tocar la API.
+- 1.1 · Rojo `cf55330`: `TOTAL: 6 FAILED, 0 SUCCESS` (por aserción). Producción: `ultimoProveedor` en `articulos.ts`; `articulos-historial.spec.ts` ajustado (su `afterEach` ignora el pedido a la lista de proveedores). Frontend completo: `TOTAL: 672 SUCCESS`; `ng build` verde.

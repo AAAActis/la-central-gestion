@@ -87,6 +87,12 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
         <h2><span class="mono">{{ f.codigoInterno }}</span> · {{ f.nombre }}
           @if (!f.activo) { <span class="etiqueta">inactivo</span> }</h2>
         <p class="dato-clave">Costo vigente: @if (f.costoVigente !== null) { $ {{ f.costoVigente | number: '1.2-2' }} } @else { <span class="tenue">sin costo</span> }</p>
+        <p data-ultimo-proveedor>Último proveedor:
+          @if (f.ultimoProveedorId === null) { <span class="tenue">sin compras</span> }
+          @else if (ultimoProveedor(); as p) {
+            @if (p.codigo) { <span class="mono">{{ p.codigo }}</span> · }
+            @if (p.razonSocial) { {{ p.razonSocial }} } @else { <span class="tenue">proveedor n.º {{ f.ultimoProveedorId }} (no figura en la lista)</span> }
+          } @else { <span class="tenue">…</span> }</p>
         <p data-original-marca>Código original: @if (f.codigoOriginal) { <span class="mono">{{ f.codigoOriginal }}</span> } @else { <span class="tenue">sin cargar</span> }
           · Marca: @if (f.marca) { {{ f.marca }} } @else { <span class="tenue">sin cargar</span> }</p>
         <div class="fila">
@@ -276,21 +282,53 @@ export class Articulos {
   /** Ficha e historial del artículo abierto: abrir otro los cancela, así no quedan de artículos distintos. */
   private pedidoFicha?: Subscription;
 
+  /**
+   * HU-ART-02 CA-005 · la API solo manda el Id del último proveedor: la razón social sale de los códigos
+   * de la ficha o del historial de compras, y el código del proveedor, de la lista de proveedores.
+   * `undefined` = todavía se está resolviendo; sin razón social ni código = no figura.
+   */
+  readonly ultimoProveedor = signal<{ codigo: string | null; razonSocial: string | null } | undefined>(undefined);
+  private historialListo = false;
+  private proveedorConsultado = false;
+
+  private resolverUltimoProveedor() {
+    const f = this.ficha();
+    if (!f || f.ultimoProveedorId === null || this.proveedorConsultado) return;
+    const id = f.ultimoProveedorId;
+    const nombre = f.codigos.find(c => c.proveedorId === id)?.razonSocial
+      ?? this.historial().find(h => h.proveedorId === id)?.proveedor ?? null;
+    // Sin nombre se espera al historial; si tampoco lo trae, se busca el Id en la primera página de la lista.
+    if (nombre === null && !this.historialListo) return;
+    this.proveedorConsultado = true;
+    this.ultimoProveedor.set(nombre === null ? undefined : { codigo: null, razonSocial: nombre });
+    this.pedidoFicha?.add(this.api.proveedores(nombre ?? '').subscribe({
+      next: lista => {
+        const p = lista.find(x => x.id === id);
+        this.ultimoProveedor.set({ codigo: p?.codigo ?? null, razonSocial: p?.razonSocial ?? nombre });
+      },
+      error: () => this.ultimoProveedor.set({ codigo: null, razonSocial: nombre }),
+    }));
+  }
+
   private cargarFicha(id: number) {
     this.pedidoFicha?.unsubscribe();
     this.pedidoFicha = new Subscription();
+    this.ultimoProveedor.set(undefined);
+    this.historialListo = false;
+    this.proveedorConsultado = false;
     this.errorFicha.set(null);
     this.alicuotas.set(null);
     this.errorAlicuota.set(null);
     this.historial.set([]);
     this.errorHistorial.set(null);
     this.pedidoFicha.add(this.api.historialCompras(id).subscribe({
-      next: h => this.historial.set(h),
-      error: e => this.errorHistorial.set(mensajeDeError(e)),
+      next: h => { this.historial.set(h); this.historialListo = true; this.resolverUltimoProveedor(); },
+      error: e => { this.errorHistorial.set(mensajeDeError(e)); this.historialListo = true; this.resolverUltimoProveedor(); },
     }));
     this.pedidoFicha.add(this.api.ficha(id).subscribe({
       next: f => {
         this.ficha.set(f);
+        this.resolverUltimoProveedor();
         this.edicion = Articulos.edicionDe(f);
         this.ubicaciones = Object.fromEntries(f.existencias.map(e => [e.sucursalId, e.ubicacionDeposito ?? '']));
         this.errorUbicacion.set(null);
