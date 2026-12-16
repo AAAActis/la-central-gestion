@@ -266,7 +266,8 @@ public class ModificarArticuloUseCaseTests
         var resultado = await Caso().EjecutarAsync(Id, Request(null, (999, "X-1")));
 
         Assert.Equal(TipoError.Invalido, resultado.Tipo);
-        Assert.Contains("999", resultado.Error);
+        // El usuario no ve Ids: el mensaje no puede nombrar uno.
+        Assert.Equal("El proveedor elegido no existe: volvé a buscarlo y elegilo de la lista.", resultado.Error);
         NoSeEscribioNada();
     }
 

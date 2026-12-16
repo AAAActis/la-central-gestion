@@ -3,10 +3,11 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { map, Subscription } from 'rxjs';
 import { ConfirmacionMotivo } from '../../compartido/confirmacion-motivo';
+import { SelectorProveedor } from '../../compartido/selector-proveedor';
 import { Consulta, Listado } from '../../compartido/listado';
 import {
   AltaArticulo, ApiLaCentral, ArticuloResultado, FichaArticulo, Modalidad, ModificacionArticulo,
-  RazonAusencia, RegistroHistorialCompra, mensajeDeError, textoAlicuota,
+  ProveedorResumen, RazonAusencia, RegistroHistorialCompra, mensajeDeError, textoAlicuota,
 } from '../../nucleo/api';
 import { SesionActual } from '../../nucleo/sesion';
 
@@ -26,9 +27,17 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
   TasaSinDefinir: 'tasa sin definir',
 };
 
+/** Un renglón del formulario: el proveedor se elige buscándolo, y a la API viaja su Id. */
+interface FilaCodigo { proveedor: ProveedorResumen | null; codigo: string; }
+
+const SIN_PROVEEDOR = 'Elegí el proveedor de cada código: buscalo por código o nombre.';
+const faltaProveedor = (filas: FilaCodigo[]) => filas.some(c => c.codigo.trim() !== '' && !c.proveedor);
+const codigosDe = (filas: FilaCodigo[]) =>
+  filas.filter(c => c.codigo.trim() !== '').map(c => ({ proveedorId: c.proveedor!.id, codigo: c.codigo }));
+
 @Component({
   selector: 'app-articulos',
-  imports: [FormsModule, DatePipe, DecimalPipe, Listado, ConfirmacionMotivo],
+  imports: [FormsModule, DatePipe, DecimalPipe, Listado, ConfirmacionMotivo, SelectorProveedor],
   template: `
     <app-listado [consultar]="consultar" [columnas]="['Código interno', 'Nombre', 'Original', 'Marca', 'Códigos de proveedor', '']"
       etiqueta="Buscar artículos" nombrePlural="artículos"
@@ -60,10 +69,9 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
           </div>
           <fieldset>
             <legend>Códigos de proveedor</legend>
-            @for (c of nuevo.codigosProveedor; track $index; let i = $index) {
+            @for (c of filasAlta; track c; let i = $index) {
               <div class="fila de-campos">
-                <label>Id proveedor
-                  <input type="number" min="1" [name]="'prov' + i" [(ngModel)]="c.proveedorId" class="corto" /></label>
+                <app-selector-proveedor [(proveedor)]="c.proveedor" />
                 <label class="ancho">Código
                   <input [name]="'cod' + i" [(ngModel)]="c.codigo" maxlength="60" /></label>
                 <button type="button" class="secundario" (click)="quitarCodigo(i)">Quitar</button>
@@ -210,16 +218,15 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
             </div>
             <fieldset>
               <legend>Agregar códigos de proveedor (los existentes se conservan)</legend>
-              @for (c of edicion.codigosProveedor; track $index; let i = $index) {
+              @for (c of filasEdicion; track c; let i = $index) {
                 <div class="fila de-campos">
-                  <label>Id proveedor
-                    <input type="number" min="1" [name]="'mProv' + i" [(ngModel)]="c.proveedorId" class="corto" /></label>
+                  <app-selector-proveedor [(proveedor)]="c.proveedor" />
                   <label class="ancho">Código
                     <input [name]="'mCod' + i" [(ngModel)]="c.codigo" maxlength="60" /></label>
-                  <button type="button" class="secundario" (click)="edicion.codigosProveedor.splice(i, 1)">Quitar</button>
+                  <button type="button" class="secundario" (click)="filasEdicion.splice(i, 1)">Quitar</button>
                 </div>
               }
-              <button type="button" class="secundario" (click)="edicion.codigosProveedor.push({ proveedorId: $any(null), codigo: '' })">+ Código</button>
+              <button type="button" class="secundario" (click)="filasEdicion.push({ proveedor: null, codigo: '' })">+ Código</button>
             </fieldset>
             @if (errorModificacion()) { <p class="error">{{ errorModificacion() }}</p> }
             <button type="submit">Guardar cambios</button>
@@ -260,6 +267,7 @@ export class Articulos {
   readonly alta = signal(false);
   readonly errorAlta = signal<string | null>(null);
   nuevo: AltaArticulo = Articulos.altaVacia();
+  filasAlta: FilaCodigo[] = [];
 
   verFicha(articulo: ArticuloResultado) {
     this.cargarFicha(articulo.id);
@@ -284,6 +292,7 @@ export class Articulos {
       next: f => {
         this.ficha.set(f);
         this.edicion = Articulos.edicionDe(f);
+        this.filasEdicion = [];
         this.ubicaciones = Object.fromEntries(f.existencias.map(e => [e.sucursalId, e.ubicacionDeposito ?? '']));
         this.errorUbicacion.set(null);
         this.errorModificacion.set(null);
@@ -307,25 +316,25 @@ export class Articulos {
 
   abrirAlta() {
     this.nuevo = Articulos.altaVacia();
+    this.filasAlta = [];
     this.errorAlta.set(null);
     this.alta.set(true);
   }
 
   agregarCodigo() {
-    this.nuevo.codigosProveedor.push({ proveedorId: null as unknown as number, codigo: '' });
+    this.filasAlta.push({ proveedor: null, codigo: '' });
   }
 
   quitarCodigo(i: number) {
-    this.nuevo.codigosProveedor.splice(i, 1);
+    this.filasAlta.splice(i, 1);
   }
 
   crear() {
     this.errorAlta.set(null);
+    if (faltaProveedor(this.filasAlta)) return this.errorAlta.set(SIN_PROVEEDOR);
     const alta: AltaArticulo = {
       nombre: this.nuevo.nombre,
-      codigosProveedor: this.nuevo.codigosProveedor
-        .filter(c => c.codigo.trim() !== '')
-        .map(c => ({ proveedorId: Number(c.proveedorId), codigo: c.codigo })),
+      codigosProveedor: codigosDe(this.filasAlta),
     };
     if (this.nuevo.codigoOriginal?.trim()) alta.codigoOriginal = this.nuevo.codigoOriginal;
     if (this.nuevo.marca?.trim()) alta.marca = this.nuevo.marca;
@@ -349,6 +358,7 @@ export class Articulos {
   readonly esAdministrador = computed(() => this.sesion.sesion()?.rol === 'ADMINISTRADOR');
 
   edicion: ModificacionArticulo = { nombre: '', codigoInterno: null, codigosProveedor: [] };
+  filasEdicion: FilaCodigo[] = [];
   /** N-9 · lo que se escribe en la ubicación de cada sucursal, por Id de sucursal. */
   ubicaciones: Record<number, string> = {};
   readonly errorUbicacion = signal<string | null>(null);
@@ -407,13 +417,12 @@ export class Articulos {
 
   modificar(f: FichaArticulo) {
     this.errorModificacion.set(null);
+    if (faltaProveedor(this.filasEdicion)) return this.errorModificacion.set(SIN_PROVEEDOR);
     const cambios: ModificacionArticulo = {
       nombre: this.edicion.nombre,
       // Un operador no lo puede cambiar: se manda null y la API conserva el actual.
       codigoInterno: this.esAdministrador() ? this.edicion.codigoInterno : null,
-      codigosProveedor: this.edicion.codigosProveedor
-        .filter(c => c.codigo.trim() !== '')
-        .map(c => ({ proveedorId: Number(c.proveedorId), codigo: c.codigo })),
+      codigosProveedor: codigosDe(this.filasEdicion),
       codigoOriginal: Articulos.cambio(this.edicion.codigoOriginal, f.codigoOriginal),
       marca: Articulos.cambio(this.edicion.marca, f.marca),
     };

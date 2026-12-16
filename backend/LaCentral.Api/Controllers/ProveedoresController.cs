@@ -56,9 +56,9 @@ public class ProveedoresController : ControllerBase
     }
 
     /// <summary>
-    /// Búsqueda de proveedores por Razón Social (coincidencia difusa, puede
-    /// devolver varios) o por CUIT (coincidencia exacta, devuelve a lo sumo
-    /// uno). HU-PRO-02.
+    /// Búsqueda de proveedores por código (el exacto primero), Razón Social
+    /// (coincidencia difusa, puede devolver varios) o por CUIT (coincidencia
+    /// exacta, devuelve a lo sumo uno). HU-PRO-02.
     /// </summary>
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]

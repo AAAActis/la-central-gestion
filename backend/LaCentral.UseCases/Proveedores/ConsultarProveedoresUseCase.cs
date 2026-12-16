@@ -4,7 +4,7 @@ using LaCentral.UseCases.Comun;
 
 namespace LaCentral.UseCases.Proveedores;
 
-/// <summary>HU-PRO-02: búsqueda de proveedores por Razón Social o CUIT. Mismo patrón que ConsultarClientesUseCase.</summary>
+/// <summary>HU-PRO-02: búsqueda de proveedores por código, Razón Social o CUIT. Mismo patrón que ConsultarClientesUseCase.</summary>
 public class ConsultarProveedoresUseCase
 {
     private readonly IProveedorRepositorio _proveedorRepositorio;
@@ -22,7 +22,7 @@ public class ConsultarProveedoresUseCase
         if (string.IsNullOrWhiteSpace(texto))
         {
             return Result<PaginaDto<ProveedorResumenDto>>.Failure(
-                TipoError.Invalido, "Ingresá una razón social o un CUIT para buscar.");
+                TipoError.Invalido, "Ingresá un código, una razón social o un CUIT para buscar.");
         }
 
         if (pagina < 1 || tamanoPagina is < 1 or > 100 || (long)(pagina - 1) * tamanoPagina > int.MaxValue)

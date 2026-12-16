@@ -175,6 +175,9 @@ Cada PR dice en su cuerpo los CA uno por uno, la corrida de pruebas y qué qued�
   factura de venta se copia del comprobante fiscal o lo genera La Central.
 - **P8-02, P8-04 y P8-05, para el equipo:** confirmar o cambiar las provisorias.
 - **Los supuestos de la 023 y la 046a** de arriba: confirmarlos (sobre todo «sin unicidad» del original).
+- **Búsqueda de proveedores (#262), ¿«empiezan igual»?** La spec de Javi del 14/12 pide exacto → empiezan igual →
+  razón social, como el cliente del #261; HU-FCO-06 CA-003 dice que `35` no trae al `350`. Quedó sin el nivel
+  «empiezan igual» (manda el CA vigente). Además, `proveedor.codigo` admite `A1` y `a1` a la vez (cambiarlo es de esquema).
 - **Carga de los 2644 originales desde el código de barras (riesgo R2):** fuera del sprint; decidir si y cuándo.
 - **Hallazgos del code review de la 046a que no se arreglaron**, a decidir:
   - (preexistente) el alta y la modificación de artículo todavía rechazan un segundo código del **mismo**
@@ -208,3 +211,8 @@ en `docs/sprint08/BITACORA.md`. Este ESTADO se actualiza antes de cada push.
   Javi con la 046b y el resto (ver «PARA JAVI»).
 - 13/12 · Script 19 aplicado por Santi en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup): `19: TODO OK.` en las tres.
 - 13/12 · 046b lista; PR apilado sobre el #255. Sigue la 040, apilada sobre la 046b (Javi, con Claude).
+- 15/12 · Fix pedido por Javi (rama `fix/ui-articulo-proveedor-por-codigo`, apilada sobre la 046b / #256, PR #262): en el alta y la
+  edición de artículo el proveedor se elige por código o nombre (antes se escribía el Id interno: `00003` caía en otro
+  proveedor) y Proveedores busca por código. Backend 1440/1441 (falla `CA003`, lo arregla el #260) y front 644/644 sobre
+  `ac94a77`; verificador-tdd APTO en la ronda 3. Recorrido a mano en `lacentral_demo` hecho el 15/12 (Proveedores por `3`, `03`, `00003` y `00035`; alta con `00035` y `00003`; artículo de prueba LC-000038 dado de baja). Resuelto el 15/12: el código `342I142` de `LC-000034` se retiró por la pantalla; AUTOCOR ya lo tiene en `LC-000035`, así que no se pudo mover, y `LC-000034` quedó sin códigos de proveedor. Sigue dudoso `LC-000017`. **Al mergear con el #261:** su test
+  «la ayuda no promete buscar por código» (Proveedores) queda al revés: hay que borrarlo.

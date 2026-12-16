@@ -80,26 +80,21 @@ public class ProveedorRepositorio : IProveedorRepositorio
             var cuit = $"{soloDigitos[..2]}-{soloDigitos[2..10]}-{soloDigitos[10..]}";
             query = query.Where(p => p.Cuit == cuit).OrderBy(p => p.Id);
         }
-        else if (!porCuit)
-        {
-            // HU-FCO-06 CA-001 a CA-003: código (sin ceros a la izquierda: 35 encuentra 00035)
-            // o razón social; el código exacto primero. Sin CUIT.
-            var codigo = texto.TrimStart('0');
-            var conPalabras = ConTodasLasPalabras(query, texto).Select(p => p.Id);
-            query = query
-                .Where(p => p.Codigo.TrimStart('0') == codigo || conPalabras.Contains(p.Id) ||
-                    EF.Functions.TrigramsSimilarity(p.RazonSocial, texto) > UmbralSimilitudRazonSocial)
-                .OrderBy(p => p.Codigo.TrimStart('0') == codigo ? 0 : conPalabras.Contains(p.Id) ? 1 : 2)
-                .ThenByDescending(p => EF.Functions.TrigramsSimilarity(p.RazonSocial, texto))
-                .ThenBy(p => p.Id);
-        }
         else
         {
+            // HU-FCO-06: el código exacto primero, después la razón social. Con solo dígitos no cuentan los
+            // ceros a la izquierda (35 encuentra 00035); con letras, tal cual, sin mayúsculas ni minúsculas.
+            var soloNumero = texto.All(char.IsAsciiDigit);
+            var codigo = soloNumero ? texto.TrimStart('0') : texto.ToUpper();
+            var exactos = soloNumero
+                ? query.Where(p => p.Codigo.TrimStart('0') == codigo)
+                : query.Where(p => p.Codigo.ToUpper() == codigo);
+            var idsExactos = exactos.Select(p => p.Id);
             var conPalabras = ConTodasLasPalabras(query, texto).Select(p => p.Id);
             query = query
-                .Where(p => conPalabras.Contains(p.Id) ||
+                .Where(p => idsExactos.Contains(p.Id) || conPalabras.Contains(p.Id) ||
                     EF.Functions.TrigramsSimilarity(p.RazonSocial, texto) > UmbralSimilitudRazonSocial)
-                .OrderBy(p => conPalabras.Contains(p.Id) ? 0 : 1)
+                .OrderBy(p => idsExactos.Contains(p.Id) ? 0 : conPalabras.Contains(p.Id) ? 1 : 2)
                 .ThenByDescending(p => EF.Functions.TrigramsSimilarity(p.RazonSocial, texto))
                 .ThenBy(p => p.Id);
         }
