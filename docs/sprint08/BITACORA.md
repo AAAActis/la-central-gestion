@@ -285,3 +285,7 @@
 **Estado:** terminada
 - 1.2 · `RECORRIDO-DOD10.md`: 7 áreas, con P8-01 a P8-05 mapeadas. Verificado contra el código/spec: número repetido solo entre activas (409), la venta sin stock se registra y queda negativo (R6 de la spec), anular dos veces y modificar una anulada dan 409. No ejecutado.
 - 1.3 · `PROPUESTA-INDICES-VINCULAR.md`: **sin `EXPLAIN` medido**: esta sesión no tiene acceso a ninguna base. Se dejó el procedimiento en solo lectura y la tabla vacía. Borrador de índices de expresión (4) + trigramas en `numero_original`; la rama aproximada necesita cambiar `similarity(...) >= umbral` por `%`. Nada se agregó a `backend/db/rescaffold/`.
+- 1.4 · **No hecho: sin acceso a `lacentral_test`.** Esta sesión (contenedor de la nube) no tiene conexión ni credenciales a ninguna base; no se listaron ni se borraron los esquemas `pr110_test_*`. Sin guardas verificables no se borra nada. Queda para quien tenga acceso.
+- 1.5 · Comentarios dejados en #258 (doble aviso a los 60 s y 65 s probado en una fusión local descartable; propuesta: el interceptor deja pasar `/api/catalogo/candidatos`), #259 (qué corregir en su bitácora) y #261 y #262 (el test «la ayuda no promete buscar por código» lo borra el que entra segundo).
+- 1.1 · PR #263 (base `feature/012-tests-consulta-articulos`). 1.2 y 1.3 · PR #264 (base `develop`).
+- Bloque 2: nada que hacer, #256 a #262 siguen abiertos. Bloque 3 (052): no se empieza, las pantallas del Sprint 8 no están mergeadas.
