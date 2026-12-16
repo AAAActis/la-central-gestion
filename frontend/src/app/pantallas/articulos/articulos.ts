@@ -30,14 +30,16 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
   selector: 'app-articulos',
   imports: [FormsModule, DatePipe, DecimalPipe, Listado, ConfirmacionMotivo],
   template: `
-    <app-listado [consultar]="consultar" [columnas]="['Código interno', 'Nombre', 'Códigos de proveedor', '']"
+    <app-listado [consultar]="consultar" [columnas]="['Código interno', 'Nombre', 'Original', 'Marca', 'Códigos de proveedor', '']"
       etiqueta="Buscar artículos" nombrePlural="artículos"
-      ayuda="Código interno, código de proveedor o nombre. Usá * para buscar alternativas: filtro * correa"
+      ayuda="Código interno, código de proveedor, código original, marca o nombre. Usá * para buscar alternativas: filtro * correa"
       inicial="Buscá un artículo para consultar su ficha.">
       <button type="button" (click)="abrirAlta()">Nuevo artículo</button>
       <ng-template #fila let-a>
         <td class="mono">{{ a.codigoInterno }}</td>
         <td>{{ a.nombre }}</td>
+        <td class="mono">{{ a.codigoOriginal ?? '—' }}</td>
+        <td>{{ a.marca ?? '—' }}</td>
         <td>
           @for (c of a.codigosProveedor; track c.proveedorId) {
             <span class="codigo" [title]="c.razonSocial">{{ c.codigo }}</span>
@@ -52,6 +54,10 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
         <h2>Nuevo artículo</h2>
         <form (ngSubmit)="crear()">
           <label>Nombre <input name="nombre" [(ngModel)]="nuevo.nombre" maxlength="200" required /></label>
+          <div class="fila de-campos">
+            <label>Código original <input name="codigoOriginal" [(ngModel)]="nuevo.codigoOriginal" maxlength="60" /></label>
+            <label>Marca <input name="marca" [(ngModel)]="nuevo.marca" maxlength="60" /></label>
+          </div>
           <fieldset>
             <legend>Códigos de proveedor</legend>
             @for (c of nuevo.codigosProveedor; track $index; let i = $index) {
@@ -80,6 +86,8 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
         <h2><span class="mono">{{ f.codigoInterno }}</span> · {{ f.nombre }}
           @if (!f.activo) { <span class="etiqueta">inactivo</span> }</h2>
         <p class="dato-clave">Costo vigente: @if (f.costoVigente !== null) { $ {{ f.costoVigente | number: '1.2-2' }} } @else { <span class="tenue">sin costo</span> }</p>
+        <p data-original-marca>Código original: @if (f.codigoOriginal) { <span class="mono">{{ f.codigoOriginal }}</span> } @else { <span class="tenue">sin cargar</span> }
+          · Marca: @if (f.marca) { {{ f.marca }} } @else { <span class="tenue">sin cargar</span> }</p>
         <div class="fila">
           <p data-alicuota>Alícuota de IVA: {{ textoAlicuota(f.alicuotaIva ?? 21) }}</p>
           @if (alicuotas(); as opciones) {
@@ -196,6 +204,10 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
               <input name="mCodigoInterno" [(ngModel)]="edicion.codigoInterno" maxlength="40" [disabled]="!esAdministrador()" />
               @if (!esAdministrador()) { <span class="tenue">solo un administrador lo cambia</span> }
             </label>
+            <div class="fila de-campos">
+              <label>Código original <input name="mCodigoOriginal" [(ngModel)]="edicion.codigoOriginal" maxlength="60" /></label>
+              <label>Marca <input name="mMarca" [(ngModel)]="edicion.marca" maxlength="60" /></label>
+            </div>
             <fieldset>
               <legend>Agregar códigos de proveedor (los existentes se conservan)</legend>
               @for (c of edicion.codigosProveedor; track $index; let i = $index) {
@@ -315,6 +327,8 @@ export class Articulos {
         .filter(c => c.codigo.trim() !== '')
         .map(c => ({ proveedorId: Number(c.proveedorId), codigo: c.codigo })),
     };
+    if (this.nuevo.codigoOriginal?.trim()) alta.codigoOriginal = this.nuevo.codigoOriginal;
+    if (this.nuevo.marca?.trim()) alta.marca = this.nuevo.marca;
     this.api.crear(alta).subscribe({
       next: creado => {
         this.alta.set(false);
@@ -325,7 +339,7 @@ export class Articulos {
   }
 
   private static altaVacia(): AltaArticulo {
-    return { nombre: '', codigosProveedor: [] };
+    return { nombre: '', codigosProveedor: [], codigoOriginal: '', marca: '' };
   }
 
   // ---- HU-ART-03 ----
@@ -345,8 +359,16 @@ export class Articulos {
   readonly errorCodigos = signal<string | null>(null);
   readonly errorEstado = signal<string | null>(null);
 
+  /** null = no se tocó; "" = se vació a propósito. */
+  private static cambio(escrito?: string | null, actual?: string | null): string | null {
+    return (escrito ?? '') === (actual ?? '') ? null : (escrito ?? '');
+  }
+
   private static edicionDe(f: FichaArticulo): ModificacionArticulo {
-    return { nombre: f.nombre, codigoInterno: f.codigoInterno, codigosProveedor: [] };
+    return {
+      nombre: f.nombre, codigoInterno: f.codigoInterno, codigosProveedor: [],
+      codigoOriginal: f.codigoOriginal ?? '', marca: f.marca ?? '',
+    };
   }
 
   /** 058 CA-002: la alícuota por defecto del artículo; las que se ofrecen salen de la configuración. */
@@ -392,6 +414,8 @@ export class Articulos {
       codigosProveedor: this.edicion.codigosProveedor
         .filter(c => c.codigo.trim() !== '')
         .map(c => ({ proveedorId: Number(c.proveedorId), codigo: c.codigo })),
+      codigoOriginal: Articulos.cambio(this.edicion.codigoOriginal, f.codigoOriginal),
+      marca: Articulos.cambio(this.edicion.marca, f.marca),
     };
     this.api.modificar(f.id, cambios).subscribe({
       next: () => this.cargarFicha(f.id),

@@ -16,6 +16,9 @@ export interface ArticuloResultado {
   nombre: string;
   activo: boolean;
   codigosProveedor: CodigoProveedorResumen[];
+  /** C4 (D-S8-01): null = no cargado. */
+  codigoOriginal?: string | null;
+  marca?: string | null;
 }
 
 export interface PaginaArticulos {
@@ -56,6 +59,8 @@ export interface FichaArticulo {
   motivoBaja: string | null;
   /** 058 CA-002: la alícuota de IVA por defecto, en porcentaje; sin dato, 21 (D-S7-29). */
   alicuotaIva?: number;
+  codigoOriginal?: string | null;
+  marca?: string | null;
 }
 
 /** 016 · un registro del historial de compras (solo lectura: lo escribe la factura de compra). */
@@ -73,6 +78,8 @@ export interface RegistroHistorialCompra {
 export interface AltaArticulo {
   nombre: string;
   codigosProveedor: { proveedorId: number; codigo: string }[];
+  codigoOriginal?: string;
+  marca?: string;
 }
 
 /** PUT /api/articulos/{id}. codigoInterno null = no se cambia; los códigos omitidos NO se retiran. */
@@ -80,6 +87,9 @@ export interface ModificacionArticulo {
   nombre: string;
   codigoInterno: string | null;
   codigosProveedor: { proveedorId: number; codigo: string }[];
+  /** null = no se cambia; "" = se borra. */
+  codigoOriginal?: string | null;
+  marca?: string | null;
 }
 
 export interface ProveedorResumen {
