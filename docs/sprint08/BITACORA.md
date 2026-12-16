@@ -411,3 +411,20 @@
 - 15/12 · Paso 1 rechazado con 409: «El código 342I142 ya pertenece al artículo LC-000035 (AARTICULO DE PRUEBA)». No se movió nada. Javi decidió retirar el código.
 - 15/12 · Retirado `342I142` de Casa del Rodamiento Sur en `LC-000034`, por la pantalla, sesión `admin.demo`. Recargado y vuelto a buscar: el artículo figura sin códigos de proveedor. Queda abierto: `LC-000017` (`000017` en DEMO-01).
 - 16/12 · `LC-000017` revisado (solo lectura): `000017` en DEMO-01 es el número interno del artículo y no sigue el formato `AC-…` del proveedor. Javi aprobó retirarlo; **no se hizo**: la base (máquina `arch`) estaba offline. Cuerpo del PR #262 actualizado.
+
+## 16/12 · Base del #256 a `develop` y notas de base
+
+**Instrucción recibida (verbatim):**
+> Sí, cambiá la base del #256 a `develop`. Después:
+>
+> 1. Verificá que el diff del #256 quede solo con lo suyo (046b), sin arrastrar commits de la 046a, que ya está en `develop`.
+> 2. Dejá #257, #258, #259 y #262 apilados como están: cada uno cambia su base a `develop` recién cuando el anterior se mergee.
+> 3. En el cuerpo del #256, #257, #258 y #262, corregí la nota de la base («apilado sobre…») para que no confunda a Santi.
+> 4. No mergees ni apruebes nada.
+>
+> Cuando termines, pasame el orden final de merge que le vas a dar a Santi.
+
+**Plan:** 1. Cambiar la base. 2. Verificar el diff. 3. Corregir las notas. 4. Pasar el orden.
+
+**Estado:** terminada
+- 16/12 · #256 con base `develop`: 6 commits de la 046b y 5 archivos, mergeable; sin chequeos de CI. Notas de base corregidas en #256, #257, #258 y #262. Nada mergeado ni aprobado.
