@@ -273,3 +273,15 @@
 - **BLOQUEADO EN:** nada técnico. El sprint sigue cuando Javi lo retome; las provisorias P8-01 y P8-03 dependen de Sergio, y P8-02, P8-04, P8-05 y los supuestos de la 023 y la 046a, del equipo.
 - PR #255 abierto (base `feature/047-pantalla-stock`), reviewers Javi y Lauti.
 - 13/12 23:56 · Santi aplicó el script 19 en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup antes), con `curl … | ssh atiz@arch docker exec -i lacentral_db psql …`; las tres terminaron en `19: TODO OK.` (informado por Santi). ESTADO actualizado: Javi no tiene que aplicar nada.
+
+## 16/12/2026 · Documentos 1.2 y 1.3 del cierre del Sprint 8 (Javi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> 1.2 · Guion del recorrido DoD 10 del Sprint 8 (para que lo haga Javi con Sergio): `docs/sprint08/RECORRIDO-DOD10.md`, paso a paso contra `lacentral_demo`, con datos de ejemplo, resultado esperado y una columna para anotar. No lo ejecutes.
+> 1.3 · Propuesta de índices para Vincular (solo documento, NO aplicar): `docs/sprint08/PROPUESTA-INDICES-VINCULAR.md`, con `EXPLAIN` antes/después medido en `lacentral_demo` en solo lectura (si no podés medir sin escribir, no midas y decilo). No lo agregues a `backend/db/rescaffold/` ni lo apliques.
+
+**Plan:** 1. Leer las pantallas y la spec para que los resultados esperados sean reales. 2. Escribir los dos documentos. 3. PR de docs desde `develop`.
+
+**Estado:** terminada
+- 1.2 · `RECORRIDO-DOD10.md`: 7 áreas, con P8-01 a P8-05 mapeadas. Verificado contra el código/spec: número repetido solo entre activas (409), la venta sin stock se registra y queda negativo (R6 de la spec), anular dos veces y modificar una anulada dan 409. No ejecutado.
+- 1.3 · `PROPUESTA-INDICES-VINCULAR.md`: **sin `EXPLAIN` medido**: esta sesión no tiene acceso a ninguna base. Se dejó el procedimiento en solo lectura y la tabla vacía. Borrador de índices de expresión (4) + trigramas en `numero_original`; la rama aproximada necesita cambiar `similarity(...) >= umbral` por `%`. Nada se agregó a `backend/db/rescaffold/`.
