@@ -410,3 +410,4 @@
 **Estado:** terminada
 - 15/12 · Paso 1 rechazado con 409: «El código 342I142 ya pertenece al artículo LC-000035 (AARTICULO DE PRUEBA)». No se movió nada. Javi decidió retirar el código.
 - 15/12 · Retirado `342I142` de Casa del Rodamiento Sur en `LC-000034`, por la pantalla, sesión `admin.demo`. Recargado y vuelto a buscar: el artículo figura sin códigos de proveedor. Queda abierto: `LC-000017` (`000017` en DEMO-01).
+- 16/12 · `LC-000017` revisado (solo lectura): `000017` en DEMO-01 es el número interno del artículo y no sigue el formato `AC-…` del proveedor. Javi aprobó retirarlo; **no se hizo**: la base (máquina `arch`) estaba offline. Cuerpo del PR #262 actualizado.
