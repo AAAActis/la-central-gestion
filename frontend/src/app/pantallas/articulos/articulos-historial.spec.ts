@@ -41,9 +41,9 @@ describe('Articulos · historial de compras (016)', () => {
     fixture.detectChanges();
   });
 
-  // La ficha busca el código del último proveedor en la lista (HU-ART-02 CA-005): no es lo que se prueba acá.
+  // La ficha pide el último proveedor por su Id (HU-ART-02 CA-005): no es lo que se prueba acá.
   afterEach(() => {
-    servidor.match(r => r.url === '/api/proveedores');
+    servidor.match(r => r.url.startsWith('/api/proveedores/'));
     servidor.verify();
   });
 
