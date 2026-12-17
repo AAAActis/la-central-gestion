@@ -105,6 +105,16 @@ describe('Login · pantalla de acceso (HU-UI-03)', () => {
     }));
   }
 
+  // Con la API levantada, un 500 trae su ProblemDetails: no es «sin conexión» y el motivo se muestra.
+  it('un 500 de la API con su explicación la muestra, no dice que no hay conexión', fakeAsync(() => {
+    montar();
+    intentar();
+    responder(500, { detail: 'Ocurrió un error inesperado. Si persiste, informá al administrador.' });
+    escrito();
+    expect(aviso()?.textContent?.trim()).toBe('Ocurrió un error inesperado. Si persiste, informá al administrador.');
+    expect(ingresar().disabled).toBeFalse();
+  }));
+
   // 040 · CA-004: cada campo vacío bloquea el envío y se señala; el otro, no.
   for (const [vacio, usuario, contrasena] of [['Usuario', '', 'clave'], ['Contraseña', 'admin', '']] as const) {
     it(`040 CA-004 · sin ${vacio} no envía y señala ese campo`, fakeAsync(() => {
