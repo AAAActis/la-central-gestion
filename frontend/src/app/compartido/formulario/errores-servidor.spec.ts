@@ -55,4 +55,20 @@ describe('erroresDelServidor', () => {
       general: null,
     });
   });
+
+  // ASP.NET acompaña el «$.campo» con un «el cuerpo es obligatorio» del parámetro, también en inglés.
+  it('lo que acompaña a un dato ilegible y no es de ningún campo tampoco sale en inglés', () => {
+    const respuesta = new HttpErrorResponse({
+      status: 400,
+      error: { errors: {
+        '$.nombre': ['The JSON value could not be converted to System.String. Path: $.nombre'],
+        request: ['The request field is required.'],
+      } },
+    });
+
+    expect(erroresDelServidor(respuesta, CAMPOS)).toEqual({
+      porCampo: { nombre: 'Algún dato no tiene el formato correcto. Revisalo y probá de nuevo.' },
+      general: 'Algún dato no tiene el formato correcto. Revisalo y probá de nuevo.',
+    });
+  });
 });
