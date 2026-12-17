@@ -92,6 +92,16 @@ describe('vigilarConexion · HU-UI-13', () => {
     expect(errores[0].error).toBeNull();
   });
 
+  // Vincular catálogo tiene su propio límite (65 s: la API corta cada una de sus dos consultas a los 30 s) y su mensaje.
+  it('la búsqueda de candidatos de Vincular no pasa por acá: sin tiempo de espera global ni «Reintentar»', () => {
+    http.get('/api/catalogo/candidatos', { params: { texto: 'bomba' } }).subscribe(observador);
+    const pedido = servidor.expectOne(r => r.url === '/api/catalogo/candidatos');
+    expect(pedido.request.timeout).toBeNull();
+    pedido.flush(null, { status: 0, statusText: 'x' });
+    expect(conexion.caida()).toBeFalse();
+    expect(errores.map(e => e.status)).toEqual([0]);
+  });
+
   it('CA-001 · un error de validación de un campo conserva su motivo', () => {
     const error = new HttpErrorResponse({ status: 400, error: { errors: { Marca: ['La marca es muy larga.'] } } });
     expect(mensajeDeError(error)).toBe('La marca es muy larga.');
