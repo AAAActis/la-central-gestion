@@ -207,3 +207,4 @@ en `docs/sprint08/BITACORA.md`. Este ESTADO se actualiza antes de cada push.
 - 13/12 · 046a (script 19 + API de código original y marca) lista; PR apilado sobre el #254. **Santi frenó acá:** sigue
   Javi con la 046b y el resto (ver «PARA JAVI»).
 - 13/12 · Script 19 aplicado por Santi en `lacentral_test`, `lacentral_demo` y `lacentral` (con backup): `19: TODO OK.` en las tres.
+- 16/12 · 1.2 y 1.3 · `RECORRIDO-DOD10.md` (guion para Javi y Sergio, sin ejecutar) y `PROPUESTA-INDICES-VINCULAR.md` (sin medir, sin aplicar). PR de docs desde `develop`.
