@@ -142,6 +142,39 @@ public class RegistrarFacturaCompraPostgreSqlTests
         Assert.Equal((13m, 10m), (stock[(e.Comprado1, e.Sucursal1)], stock[(e.Comprado1, e.Sucursal2)]));
     }
 
+    /// <summary>
+    /// HU-ART-02 CA-005: después de comprar, la ficha releída de la base trae los códigos con su proveedor,
+    /// el último proveedor comprado, el costo vigente y el precio de venta estimado.
+    /// </summary>
+    [PostgreSqlFact]
+    public async Task Ficha_DespuesDeComprar_TraeCodigosUltimoProveedorCostoYPrecios()
+    {
+        await using var fixture = await PostgreSqlPruebas.CrearAsync(_salida);
+        var e = await SembrarAsync(fixture);
+        await using (var contexto = fixture.CrearContexto())
+        {
+            contexto.ArticuloCodigoAlternativo.Add(new() { ArticuloId = e.Comprado1, ProveedorId = e.ProveedorAnterior, Codigo = "ANT-9" });
+            await contexto.SaveChangesAsync();
+        }
+        await using (var contexto = fixture.CrearContexto())
+        {
+            var compra = await Caso(contexto, e).EjecutarAsync(Compra(e));
+            Assert.True(compra.IsSuccess, compra.Error);
+        }
+
+        await using var relectura = fixture.CrearContexto();
+        var ficha = (await new ObtenerArticuloDetalleUseCase(new ArticuloRepositorio(relectura))
+            .EjecutarAsync(e.Comprado1)).Value!;
+
+        var codigo = Assert.Single(ficha.Codigos);
+        Assert.Equal(("ANT-9", "Proveedor anterior", e.ProveedorAnterior), (codigo.CodigoOriginal, codigo.RazonSocial, codigo.ProveedorId));
+        Assert.Equal((int?)e.Proveedor, ficha.UltimoProveedorId);
+        Assert.Equal(180m, ficha.CostoVigente);
+        // D13 y D14: Lista = costo × 1,50 y Efectivo = lista × 0,90.
+        Assert.Equal(270m, ficha.Precios.Single(p => p.Modalidad == LaCentral.UseCases.Entidades.Modalidad.Lista).Precio);
+        Assert.Equal(243m, ficha.Precios.Single(p => p.Modalidad == LaCentral.UseCases.Entidades.Modalidad.EfectivoTransferencia).Precio);
+    }
+
     [PostgreSqlFact]
     public async Task Registrar_EscribeFacturaStockCostoUltimoProveedorEHistorial_SoloDeLosComprados()
     {

@@ -300,7 +300,7 @@
 2. Por bloque: tests en rojo, producción, suite completa, `/code-review`, verificadores, ESTADO, push y PR.
 3. Se trabaja en un clon aparte: el checkout principal tiene cambios sin commitear y worktrees de otras sesiones (R1 de los verificadores), y no se tocan.
 
-**Estado:** en curso
+**Estado:** terminada
 - B1 · rama `feature/046b-pantalla-articulos-original-marca`. Rojo `8fd7c80` (tests y esqueleto: tipos, inputs y campos de edición): `TOTAL: 9 FAILED, 32 SUCCESS` en las specs de Artículos, por aserción. Producción `ec45a00`: 41/41, suite 622/622, `ng build` verde (avisos previos: presupuesto 582,6 kB y NG8102 en `transferencias.ts`).
 - B1 · `/code-review`: 1 hallazgo (la ayuda del buscador no nombraba original ni marca), arreglado test primero (`3c9c976`, `346ab02`). Suite 623/623.
 - B1 · verificador-tdd (Sonnet) sobre `21ba275..346ab02`: **NO APTO**, 1 mutante vivo de 17 (marca en blanco en el alta sin test). `e487e62` (solo test): con la mutación `1 FAILED, 13 SUCCESS`, restaurado suite 623/623. Ronda 2 sobre `346ab02..e487e62`: **APTO**. Auditor no aplica (solo frontend).
@@ -309,3 +309,8 @@
 - B2 · revisión del diff: sin hallazgos nuevos. verificador-tdd (Sonnet) sobre `f97a736..1eab557`: **NO APTO**, 5 mutantes vivos en `mensajeDeError`. `dcd22f2` (solo test). Ronda 2: **APTO** (9 mutantes, 9 muertos). Suite de frontend sobre `dcd22f2`: 637/637. Auditor no aplica.
 - B3 · rama `feature/051-errores-avisos` sobre la 040. Interceptor de conexión (tiempo de espera y «Reintentar» en las lecturas), aviso de éxito global, confirmaciones en Artículos y Vinculación. Rojos `6df4645` (21 fallos) y `cfd96a0`; producción `289d56d`. El primer intento usaba `timeout` de RxJS y colgaba los tests de carga de PDF (temporizador en la zona de Angular): se usa `request.timeout`.
 - B3 · verificador-tdd (Sonnet) ronda 1: **NO APTO**, 4 mutantes vivos. Arreglo `ca47d48` y `e932bf6` (se borra la guarda de rutas fuera de `/api/`). Ronda 2: **APTO**. Observó que faltaba el test de la guarda borrada: agregado en `d5cf7b2` (con una URL mutada falla), posterior a la verificación. Suite de frontend: 665/665. Auditor no aplica.
+- B4 · rama `feature/012-tests-consulta-articulos` sobre la 051. `efa416d`: CA-002 y CA-005 en PostgreSQL y CA-004 en la pantalla (test de componente, la opción recomendada en `docs/sprint03/ESTADO.md`). Sin cambios de producción: son tests de caracterización, sin rojo previo. Frontend 666/666 sobre `16b6788`. Backend completa sobre `efa416d` (mismo `backend/`): `Failed: 1, Passed: 1441, Skipped: 0, Total: 1442` en 38 min.
+- B4 · verificador-tdd (Sonnet): **APTO**, 14 mutaciones, 14 muertas. auditor-persistencia (Sonnet): **sin hallazgos**.
+- B4 · el rojo es `RegistrarFacturaVentaPostgreSqlTests.CA003_DosAltasSimultaneas…` (de la 021): no es de este diff. Es por latencia a la base: con `Task.Delay(3000)` en vez de 300 pasa (lo probó el auditor, revertido). Queda sin arreglar.
+- B4 · hallazgo: la ficha de Artículos no muestra el último proveedor (HU-ART-02 CA-005); la API solo manda su Id. #15 no se cierra.
+- Resumen: PR #256 (046b), #257 (040), #258 (051) y el de la #15, apilados en ese orden sobre #255. Recorridos manuales en `lacentral_demo`, sin hacer.
