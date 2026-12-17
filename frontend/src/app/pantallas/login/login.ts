@@ -9,6 +9,11 @@ import { SesionActual } from '../../nucleo/sesion';
 
 /** Un ingreso fallido no dice cuál de los dos datos falló: no se confirma que un usuario existe. */
 const CREDENCIALES = 'Usuario o contraseña incorrectos.';
+/**
+ * CA-003: un 5xx sin explicación también es «no responde»: el proxy de `ng serve` contesta 500 sin cuerpo con la
+ * API caída. Un 5xx con su ProblemDetails viene de la API levantada: su `detail` se muestra (mensajeDeError).
+ */
+const SIN_CONEXION = 'No hay conexión con el servidor. Probá de nuevo.';
 
 const CAMPOS: CampoFormulario[] = [
   { nombre: 'nombreUsuario', etiqueta: 'Usuario', obligatorio: true, autocompletar: 'username' },
@@ -96,7 +101,11 @@ export class Login {
     this.api.login(String(valores['nombreUsuario']), String(valores['contrasena'])).subscribe({
       next: s => this.sesion.iniciar(s),
       error: e => {
-        this.aviso.set({ texto: e instanceof HttpErrorResponse && e.status === 401 ? CREDENCIALES : mensajeDeError(e) });
+        const estado = e instanceof HttpErrorResponse ? e.status : null;
+        const explicado = e instanceof HttpErrorResponse && !!e.error?.detail;
+        const texto = estado === 401 ? CREDENCIALES
+          : estado !== null && estado >= 500 && !explicado ? SIN_CONEXION : mensajeDeError(e);
+        this.aviso.set({ texto });
         this.enviando.set(false);
       },
     });

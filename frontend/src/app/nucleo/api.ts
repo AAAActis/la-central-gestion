@@ -679,10 +679,12 @@ export function mensajeDeError(error: unknown): string {
   if (cuerpo?.detail) return cuerpo.detail;
   if (cuerpo?.errors) return Object.values(cuerpo.errors as Record<string, string[]>).flat().join(' ');
   switch (error.status) {
-    case 0: return 'No hay conexión con la API. ¿Está levantada en el puerto 5181?';
+    case 0: case 502: case 503: case 504: return 'No hay conexión con el servidor. Probá de nuevo.';
     case 401: return 'La sesión no es válida o venció. Volvé a entrar.';
     case 403: return 'Tu rol no tiene permiso para esta operación.';
     case 404: return 'No existe.';
-    default: return `Error ${error.status}.`;
+    default: return error.status >= 500
+      ? 'El servidor no pudo completar la operación. Probá de nuevo.'
+      : `Error ${error.status}.`;
   }
 }
