@@ -5,7 +5,7 @@ import { map, Subscription } from 'rxjs';
 import { ConfirmacionMotivo } from '../../compartido/confirmacion-motivo';
 import { Consulta, Listado } from '../../compartido/listado';
 import {
-  AltaArticulo, ApiLaCentral, ArticuloResultado, FichaArticulo, Modalidad, ModificacionArticulo,
+  AltaArticulo, ApiLaCentral, ArticuloResultado, FichaArticulo, Modalidad, ModificacionArticulo, ProveedorResumen,
   RazonAusencia, RegistroHistorialCompra, mensajeDeError, textoAlicuota,
 } from '../../nucleo/api';
 import { Avisos } from '../../nucleo/avisos';
@@ -87,6 +87,12 @@ const TEXTO_RAZON: Record<RazonAusencia, string> = {
         <h2><span class="mono">{{ f.codigoInterno }}</span> · {{ f.nombre }}
           @if (!f.activo) { <span class="etiqueta">inactivo</span> }</h2>
         <p class="dato-clave">Costo vigente: @if (f.costoVigente !== null) { $ {{ f.costoVigente | number: '1.2-2' }} } @else { <span class="tenue">sin costo</span> }</p>
+        <p data-ultimo-proveedor>Último proveedor:
+          @if (f.ultimoProveedorId === null) { <span class="tenue">sin compras</span> }
+          @else if (ultimoProveedor(); as p) {
+            @if (p.codigo) { <span class="mono">{{ p.codigo }}</span> · }
+            @if (p.razonSocial) { {{ p.razonSocial }} } @else { <span class="tenue">proveedor n.º {{ f.ultimoProveedorId }} (no figura en la lista)</span> }
+          } @else { <span class="tenue">…</span> }</p>
         <p data-original-marca>Código original: @if (f.codigoOriginal) { <span class="mono">{{ f.codigoOriginal }}</span> } @else { <span class="tenue">sin cargar</span> }
           · Marca: @if (f.marca) { {{ f.marca }} } @else { <span class="tenue">sin cargar</span> }</p>
         <div class="fila">
@@ -276,9 +282,26 @@ export class Articulos {
   /** Ficha e historial del artículo abierto: abrir otro los cancela, así no quedan de artículos distintos. */
   private pedidoFicha?: Subscription;
 
+  /**
+   * HU-ART-02 CA-005 · la ficha solo trae el Id del último proveedor: el código y la razón social se piden por
+   * ese Id (también si está dado de baja). Si el pedido falla, la razón social sale de los códigos de la ficha o
+   * del historial. `undefined` = todavía se está pidiendo; `null` = falló.
+   */
+  private readonly proveedorDeLaFicha = signal<ProveedorResumen | null | undefined>(undefined);
+  readonly ultimoProveedor = computed<{ codigo: string | null; razonSocial: string | null } | undefined>(() => {
+    const p = this.proveedorDeLaFicha();
+    if (p) return { codigo: p.codigo, razonSocial: p.razonSocial };
+    if (p === undefined) return undefined;
+    const id = this.ficha()?.ultimoProveedorId;
+    const nombre = this.ficha()?.codigos.find(c => c.proveedorId === id)?.razonSocial
+      ?? this.historial().find(h => h.proveedorId === id)?.proveedor ?? null;
+    return { codigo: null, razonSocial: nombre };
+  });
+
   private cargarFicha(id: number) {
     this.pedidoFicha?.unsubscribe();
     this.pedidoFicha = new Subscription();
+    this.proveedorDeLaFicha.set(undefined);
     this.errorFicha.set(null);
     this.alicuotas.set(null);
     this.errorAlicuota.set(null);
@@ -291,6 +314,11 @@ export class Articulos {
     this.pedidoFicha.add(this.api.ficha(id).subscribe({
       next: f => {
         this.ficha.set(f);
+        // Va en el mismo pedido que la ficha: abrir otro artículo lo cancela y no se mezclan.
+        if (f.ultimoProveedorId !== null) this.pedidoFicha?.add(this.api.proveedor(f.ultimoProveedorId).subscribe({
+          next: p => this.proveedorDeLaFicha.set(p),
+          error: () => this.proveedorDeLaFicha.set(null),
+        }));
         this.edicion = Articulos.edicionDe(f);
         this.ubicaciones = Object.fromEntries(f.existencias.map(e => [e.sucursalId, e.ubicacionDeposito ?? '']));
         this.errorUbicacion.set(null);

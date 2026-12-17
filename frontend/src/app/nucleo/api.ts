@@ -343,6 +343,11 @@ export class ApiLaCentral {
     return this.http.get<{ items: ProveedorResumen[] }>('/api/proveedores', { params }).pipe(map(p => p.items));
   }
 
+  /** Un proveedor por su Id, activo o dado de baja (GET /api/proveedores/{id}). */
+  proveedor(id: number): Observable<ProveedorResumen> {
+    return this.http.get<ProveedorResumen>(`/api/proveedores/${id}`);
+  }
+
   terceros(base: BaseTerceros, texto: string, incluirInactivos: boolean, pagina: number, tamanoPagina: number) {
     const params = new HttpParams().set('texto', texto).set('incluirInactivos', incluirInactivos)
       .set('pagina', pagina).set('tamanoPagina', tamanoPagina);

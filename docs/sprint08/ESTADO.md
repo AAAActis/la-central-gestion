@@ -26,7 +26,7 @@ falta el recorrido DoD 10 (Javi con Sergio). Si ese recorrido encuentra algo rot
 | #41 | 040 · HU-UI-02 · inicio de sesión | 2 | — | CA-001 a CA-004 con test en `feature/040-inicio-sesion` (CA-003 estaba incumplido y se arregló): frontend 637/637 sobre `dcd22f2`, verificador-tdd APTO en la ronda 2. PR apilado sobre el de la 046b. Falta el recorrido manual |
 | #53 | 051 · HU-UI-13 · manejo global de errores y avisos | 2 | — | CA-001 a CA-003 en `feature/051-errores-avisos`: frontend 665/665 sobre `d5cf7b2`, verificador-tdd APTO en la ronda 2. PR apilado sobre el de la 040. Falta el recorrido manual |
 | #54 | 052 · HU-UI-14 · documentación del frontend | 5 | Todo lo demás | Pendiente (va al final) |
-| #15 | 012 · HU-ART-02 · CA2, CA4 y CA5 sin test desde el Sprint 3 | — | — | Los tres con test en `feature/012-tests-consulta-articulos` (verificador APTO, auditor sin hallazgos). **No se cierra:** la ficha no muestra el último proveedor (CA5 en pantalla). PR apilado sobre el de la 051 |
+| #15 | 012 · HU-ART-02 · CA2, CA4 y CA5 sin test desde el Sprint 3 | — | — | Los tres con test en `feature/012-tests-consulta-articulos` (verificador APTO, auditor sin hallazgos). **No se cierra con este PR:** la ficha no muestra el último proveedor (CA5 en pantalla); eso lo resuelve la rama `feature/052a-ficha-ultimo-proveedor` (16/12, PR apilado sobre #259, ver su cuerpo). PR apilado sobre el de la 051 |
 
 **53 SP** + ítems sin SP. Contra unos 34 por sprint: **el sprint se estira, no se recorta** (D-PL-01).
 
@@ -211,3 +211,4 @@ en `docs/sprint08/BITACORA.md`. Este ESTADO se actualiza antes de cada push.
 - 13/12 · 040 lista; PR apilado sobre el de la 046b. Sigue la 051.
 - 13/12 · 051 lista; PR apilado sobre el de la 040. Sigue la #15.
 - 13/12 · B1 a B4 listos en PR apilados (046b, 040, 051, #15). Quedan la 052, el recorrido DoD 10 y el rojo por latencia de la 021 (`CA003_DosAltasSimultaneas`).
+- 16/12 · 1.1 · ficha de Artículos con el último proveedor (`feature/052a-ficha-ultimo-proveedor`, apilada sobre #259): sin cambiar el contrato de la API. Frontend 672/672.

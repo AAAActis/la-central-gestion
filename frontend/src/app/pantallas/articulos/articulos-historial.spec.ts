@@ -41,7 +41,11 @@ describe('Articulos · historial de compras (016)', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => servidor.verify());
+  // La ficha pide el último proveedor por su Id (HU-ART-02 CA-005): no es lo que se prueba acá.
+  afterEach(() => {
+    servidor.match(r => r.url.startsWith('/api/proveedores/'));
+    servidor.verify();
+  });
 
   it('CA-002 · al abrir la ficha muestra el historial en el orden de la API, con fecha, proveedor, factura y costo', () => {
     abrirFicha(HISTORIAL);

@@ -314,3 +314,21 @@
 - B4 · el rojo es `RegistrarFacturaVentaPostgreSqlTests.CA003_DosAltasSimultaneas…` (de la 021): no es de este diff. Es por latencia a la base: con `Task.Delay(3000)` en vez de 300 pasa (lo probó el auditor, revertido). Queda sin arreglar.
 - B4 · hallazgo: la ficha de Artículos no muestra el último proveedor (HU-ART-02 CA-005); la API solo manda su Id. #15 no se cierra.
 - Resumen: PR #256 (046b), #257 (040), #258 (051) y el de la #15, apilados en ese orden sobre #255. Recorridos manuales en `lacentral_demo`, sin hacer.
+
+## 16/12/2026 · Cierre de lo pendiente del Sprint 8 (Javi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> Cierre de lo pendiente del Sprint 8 (prompt completo de Javi, 16/12/2026): Bloque 1 (1.1 ficha de Artículos con el último proveedor; 1.2 guion del recorrido DoD 10; 1.3 propuesta de índices para Vincular, solo documento; 1.4 limpieza de esquemas `pr110_test_*` de `lacentral_test` con guardas; 1.5 revisión de #258, #259, #261 y #262), Bloque 2 (cuando Santi mergee: cambiar bases, sumar develop, suites, ESTADO, cuerpos de los PR de cierre sin abrirlos), Bloque 3 (052, documentación del frontend, al final). Sin merges, sin cerrar issues, sin `--force`, sin tocar `lacentral`, sin corregir datos, sin borrar ramas.
+
+**Plan:**
+1. 1.1 sobre `feature/012-tests-consulta-articulos` (#259, apilada): reproducir, tests en rojo, producción, pruebas, PR.
+2. 1.2 y 1.3 como documentos en una rama de docs desde `develop`.
+3. 1.4 solo si hay acceso a `lacentral_test` y se cumplen las guardas.
+4. 1.5 comentarios en #258, #259, #261 y #262.
+5. Bloque 2 según el estado real en GitHub; Bloque 3 solo si las pantallas están mergeadas.
+
+**Estado:** en curso
+- Entorno: clon nuevo en un contenedor de la nube (sin checkout local de Javi, así que las 35 líneas sin commitear de `docs/sprint07/BITACORA.md` no existen acá y no se tocan). Sin `dotnet` ni acceso a las bases (`lacentral_test`, `lacentral_demo`): lo de backend y de bases no se puede correr desde esta sesión.
+- GitHub (solo lectura, REST): #256 a #262 abiertos y sin mergear; #245 a #255 mergeados. Bloque 2 no tiene nada que hacer todavía.
+- 1.1 · Reproducido: la API manda solo `ultimoProveedorId` (`FichaArticulo`, `ObtenerArticuloDetalleUseCase`); la ficha no lo mostraba en ningún lado. Pero la pantalla ya tiene el nombre: `codigos[].razonSocial` de la ficha y `historial[].proveedor`; el código del proveedor (PR-…) solo está en `GET /api/proveedores`. Se resuelve sin tocar la API.
+- 1.1 · Rojo `cf55330`: `TOTAL: 6 FAILED, 0 SUCCESS` (por aserción). Producción: `ultimoProveedor` en `articulos.ts`; `articulos-historial.spec.ts` ajustado (su `afterEach` ignora el pedido a la lista de proveedores). Frontend completo: `TOTAL: 672 SUCCESS`; `ng build` verde.
