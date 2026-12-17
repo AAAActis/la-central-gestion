@@ -2,10 +2,13 @@ import { Component, DestroyRef, ElementRef, InjectionToken, computed, inject, si
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, skip, take } from 'rxjs';
+import { AvisoFlotante } from './compartido/aviso-flotante';
 import { Marca } from './diseno/marca';
 import { Menu } from './diseno/menu';
 import { BotonTema } from './diseno/tema';
 import { MODULOS } from './nucleo/acceso';
+import { Avisos } from './nucleo/avisos';
+import { Conexion } from './nucleo/conexion';
 import { SesionActual } from './nucleo/sesion';
 
 /** El rol como se lee en el encabezado (referencias 02 y 09); uno desconocido se muestra tal cual. */
@@ -18,7 +21,7 @@ export const PANTALLA_ANCHA = new InjectionToken<MediaQueryList>('PANTALLA_ANCHA
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Marca, Menu, BotonTema],
+  imports: [RouterOutlet, Marca, Menu, BotonTema, AvisoFlotante],
   // El pie queda abajo aunque la pantalla tenga poco contenido. El resto del marco está en styles.css.
   styles: `
     :host { display: flex; flex-direction: column; min-height: 100vh; }
@@ -61,6 +64,13 @@ export const PANTALLA_ANCHA = new InjectionToken<MediaQueryList>('PANTALLA_ANCHA
       </header>
     }
     <main #principal id="contenido" tabindex="-1">
+      @if (conexion.caida()) {
+        <div class="aviso error" role="alert">
+          <span>No hay conexión con el servidor.</span>
+          <button type="button" (click)="conexion.reintentar()">Reintentar</button>
+          <button type="button" class="secundario" (click)="conexion.cancelar()">Cancelar</button>
+        </div>
+      }
       @if (sesion.sesion() && moduloActual(); as m) {
         <div class="pantalla-encabezado">
           <h1 #titulo tabindex="-1">{{ m.titulo }}</h1>
@@ -69,6 +79,7 @@ export const PANTALLA_ANCHA = new InjectionToken<MediaQueryList>('PANTALLA_ANCHA
       }
       <router-outlet />
     </main>
+    <app-aviso-flotante [(mensaje)]="avisos.ultimo" tipo="ok" />
     @if (sesion.sesion()) {
       <footer class="pie">La Central Repuestos</footer>
     }
@@ -76,6 +87,8 @@ export const PANTALLA_ANCHA = new InjectionToken<MediaQueryList>('PANTALLA_ANCHA
 })
 export class App {
   protected readonly sesion = inject(SesionActual);
+  protected readonly conexion = inject(Conexion);
+  protected readonly avisos = inject(Avisos);
   private readonly router = inject(Router);
   private readonly modulos = inject(MODULOS);
   private readonly destruir = inject(DestroyRef);
@@ -126,8 +139,11 @@ export class App {
 
   constructor() {
     // Entrar o salir cambia qué rutas existen: se vuelve a resolver la URL actual, sin recargar.
-    toObservable(this.sesion.sesion).pipe(skip(1)).subscribe(() =>
-      this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' }));
+    // Las lecturas que esperaban conexión eran de la sesión anterior: se cancelan y el aviso se va.
+    toObservable(this.sesion.sesion).pipe(skip(1)).subscribe(() => {
+      this.conexion.cancelar();
+      this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
+    });
 
     const alCambiarAncho = (e: Event) => {
       this.ancha.set((e as MediaQueryListEvent).matches);

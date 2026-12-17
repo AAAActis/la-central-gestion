@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiLaCentral, ArticuloResultado, CandidatoCatalogo, ResultadoCandidatos, mensajeDeError } from '../../nucleo/api';
+import { Avisos } from '../../nucleo/avisos';
 
 /**
  * 053 · HU-CMP-06 · Candidatos de vinculación: entre los catálogos de todos los proveedores, primero
@@ -115,6 +116,7 @@ import { ApiLaCentral, ArticuloResultado, CandidatoCatalogo, ResultadoCandidatos
 })
 export class Vinculacion {
   private readonly api = inject(ApiLaCentral);
+  private readonly avisos = inject(Avisos);
 
   texto = '';
   textoArticulo = '';
@@ -160,7 +162,10 @@ export class Vinculacion {
     this.mensajeVinculacion.set(null);
     this.vinculando.set(fila.id);
     this.api.vincular(fila.id, articulo.id).subscribe({
-      next: () => this.marcarVinculada(fila.id, { id: articulo.id, codigoInterno: articulo.codigoInterno, nombre: articulo.nombre }),
+      next: () => {
+        this.avisos.confirmar('Código vinculado.');
+        this.marcarVinculada(fila.id, { id: articulo.id, codigoInterno: articulo.codigoInterno, nombre: articulo.nombre });
+      },
       error: e => { this.mensajeVinculacion.set(mensajeDeError(e)); this.vinculando.set(null); },
     });
   }
@@ -170,7 +175,10 @@ export class Vinculacion {
     this.mensajeVinculacion.set(null);
     this.vinculando.set(fila.id);
     this.api.altaVinculada(fila.id, fila.nombre).subscribe({
-      next: a => this.marcarVinculada(fila.id, { id: a.articuloId, codigoInterno: a.codigoInterno, nombre: fila.nombre }),
+      next: a => {
+        this.avisos.confirmar(`Artículo ${a.codigoInterno} creado y vinculado.`);
+        this.marcarVinculada(fila.id, { id: a.articuloId, codigoInterno: a.codigoInterno, nombre: fila.nombre });
+      },
       error: e => { this.mensajeVinculacion.set(mensajeDeError(e)); this.vinculando.set(null); },
     });
   }
@@ -181,7 +189,10 @@ export class Vinculacion {
     this.mensajeVinculacion.set(null);
     this.vinculando.set(fila.id);
     this.api.desvincular(fila.proveedorId, fila.codigo).subscribe({
-      next: d => this.marcarVinculada(fila.id, d.retirado ? { ...vinculado, retirado: true } : null),
+      next: d => {
+        this.avisos.confirmar('Código desvinculado.');
+        this.marcarVinculada(fila.id, d.retirado ? { ...vinculado, retirado: true } : null);
+      },
       error: e => { this.mensajeVinculacion.set(mensajeDeError(e)); this.vinculando.set(null); },
     });
   }
