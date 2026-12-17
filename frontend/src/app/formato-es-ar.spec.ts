@@ -57,8 +57,8 @@ describe('Formato es-AR', () => {
     expect(texto).toContain('$ 120.306,06');
     expect(texto).toContain('1.234,5');
     expect(texto).not.toContain('80,204.04');
-    // 016: la ficha también pide su historial de compras.
-    servidor.match(r => r.url.endsWith('/historial-compras'));
+    // 016 y HU-ART-02 CA-005: la ficha también pide su historial y su último proveedor.
+    servidor.match(r => r.url.endsWith('/historial-compras') || r.url.startsWith('/api/proveedores/'));
     servidor.verify();
   });
 
@@ -70,7 +70,8 @@ describe('Formato es-AR', () => {
     fixture.componentInstance.verFicha({ id: ficha.id } as ArticuloResultado);
     servidor.expectOne(`/api/articulos/${ficha.id}`).flush(ficha);
     fixture.detectChanges();
-    servidor.match(r => r.url.endsWith('/historial-compras'));
+    // 016 y HU-ART-02 CA-005: la ficha también pide su historial y su último proveedor.
+    servidor.match(r => r.url.endsWith('/historial-compras') || r.url.startsWith('/api/proveedores/'));
     servidor.verify();
     return ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');
   }

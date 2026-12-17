@@ -5,7 +5,7 @@ import { map, Subscription } from 'rxjs';
 import { ConfirmacionMotivo } from '../../compartido/confirmacion-motivo';
 import { Consulta, Listado } from '../../compartido/listado';
 import {
-  AltaArticulo, ApiLaCentral, ArticuloResultado, FichaArticulo, Modalidad, ModificacionArticulo,
+  AltaArticulo, ApiLaCentral, ArticuloResultado, FichaArticulo, Modalidad, ModificacionArticulo, ProveedorResumen,
   RazonAusencia, RegistroHistorialCompra, mensajeDeError, textoAlicuota,
 } from '../../nucleo/api';
 import { Avisos } from '../../nucleo/avisos';
@@ -283,52 +283,42 @@ export class Articulos {
   private pedidoFicha?: Subscription;
 
   /**
-   * HU-ART-02 CA-005 · la API solo manda el Id del último proveedor: la razón social sale de los códigos
-   * de la ficha o del historial de compras, y el código del proveedor, de la lista de proveedores.
-   * `undefined` = todavía se está resolviendo; sin razón social ni código = no figura.
+   * HU-ART-02 CA-005 · la ficha solo trae el Id del último proveedor: el código y la razón social se piden por
+   * ese Id (también si está dado de baja). Si el pedido falla, la razón social sale de los códigos de la ficha o
+   * del historial. `undefined` = todavía se está pidiendo; `null` = falló.
    */
-  readonly ultimoProveedor = signal<{ codigo: string | null; razonSocial: string | null } | undefined>(undefined);
-  private historialListo = false;
-  private proveedorConsultado = false;
-
-  private resolverUltimoProveedor() {
-    const f = this.ficha();
-    if (!f || f.ultimoProveedorId === null || this.proveedorConsultado) return;
-    const id = f.ultimoProveedorId;
-    const nombre = f.codigos.find(c => c.proveedorId === id)?.razonSocial
+  private readonly proveedorDeLaFicha = signal<ProveedorResumen | null | undefined>(undefined);
+  readonly ultimoProveedor = computed<{ codigo: string | null; razonSocial: string | null } | undefined>(() => {
+    const p = this.proveedorDeLaFicha();
+    if (p) return { codigo: p.codigo, razonSocial: p.razonSocial };
+    if (p === undefined) return undefined;
+    const id = this.ficha()?.ultimoProveedorId;
+    const nombre = this.ficha()?.codigos.find(c => c.proveedorId === id)?.razonSocial
       ?? this.historial().find(h => h.proveedorId === id)?.proveedor ?? null;
-    // Sin nombre se espera al historial; si tampoco lo trae, se busca el Id en la primera página de la lista.
-    if (nombre === null && !this.historialListo) return;
-    this.proveedorConsultado = true;
-    this.ultimoProveedor.set(nombre === null ? undefined : { codigo: null, razonSocial: nombre });
-    this.pedidoFicha?.add(this.api.proveedores(nombre ?? '').subscribe({
-      next: lista => {
-        const p = lista.find(x => x.id === id);
-        this.ultimoProveedor.set({ codigo: p?.codigo ?? null, razonSocial: p?.razonSocial ?? nombre });
-      },
-      error: () => this.ultimoProveedor.set({ codigo: null, razonSocial: nombre }),
-    }));
-  }
+    return { codigo: null, razonSocial: nombre };
+  });
 
   private cargarFicha(id: number) {
     this.pedidoFicha?.unsubscribe();
     this.pedidoFicha = new Subscription();
-    this.ultimoProveedor.set(undefined);
-    this.historialListo = false;
-    this.proveedorConsultado = false;
+    this.proveedorDeLaFicha.set(undefined);
     this.errorFicha.set(null);
     this.alicuotas.set(null);
     this.errorAlicuota.set(null);
     this.historial.set([]);
     this.errorHistorial.set(null);
     this.pedidoFicha.add(this.api.historialCompras(id).subscribe({
-      next: h => { this.historial.set(h); this.historialListo = true; this.resolverUltimoProveedor(); },
-      error: e => { this.errorHistorial.set(mensajeDeError(e)); this.historialListo = true; this.resolverUltimoProveedor(); },
+      next: h => this.historial.set(h),
+      error: e => this.errorHistorial.set(mensajeDeError(e)),
     }));
     this.pedidoFicha.add(this.api.ficha(id).subscribe({
       next: f => {
         this.ficha.set(f);
-        this.resolverUltimoProveedor();
+        // Va en el mismo pedido que la ficha: abrir otro artículo lo cancela y no se mezclan.
+        if (f.ultimoProveedorId !== null) this.pedidoFicha?.add(this.api.proveedor(f.ultimoProveedorId).subscribe({
+          next: p => this.proveedorDeLaFicha.set(p),
+          error: () => this.proveedorDeLaFicha.set(null),
+        }));
         this.edicion = Articulos.edicionDe(f);
         this.ubicaciones = Object.fromEntries(f.existencias.map(e => [e.sucursalId, e.ubicacionDeposito ?? '']));
         this.errorUbicacion.set(null);
