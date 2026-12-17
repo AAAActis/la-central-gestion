@@ -289,3 +289,21 @@
 - 1.5 · Comentarios dejados en #258 (doble aviso a los 60 s y 65 s probado en una fusión local descartable; propuesta: el interceptor deja pasar `/api/catalogo/candidatos`), #259 (qué corregir en su bitácora) y #261 y #262 (el test «la ayuda no promete buscar por código» lo borra el que entra segundo).
 - 1.1 · PR #263 (base `feature/012-tests-consulta-articulos`). 1.2 y 1.3 · PR #264 (base `develop`).
 - Bloque 2: nada que hacer, #256 a #262 siguen abiertos. Bloque 3 (052): no se empieza, las pantallas del Sprint 8 no están mergeadas.
+
+## 17/12/2026 · Revisión de los PR abiertos (#256 a #264) y arreglos (Santi, con Claude)
+
+**Instrucción recibida (verbatim):**
+> listo revisemos el sprint 8, todos los pr de javi, si tienen algun bug haceme los commits para arreglarlos
+> revisa y todos los pr disponibles, sean del sprint que sean, si estan mal hace los commits necesarios para que queden bien
+
+**Plan:** 1. Suites completas en `develop`. 2. `/code-review` de cada PR contra su base. 3. Cada bug confirmado: test en rojo en un commit y arreglo en otro, en la rama del PR. 4. Suite de frontend completa en cada rama tocada. 5. Push.
+
+**Estado:** terminada
+- Paso 1: `develop` en `c273384`: backend `Passed: 1442, Total: 1442`; frontend `TOTAL: 609 SUCCESS`. Puntas sin tocar: 052a 672, #262 644, #261 626, todas SUCCESS.
+- Paso 2: sin hallazgos en #256, #259, #260, #262 y #264. Hallazgos confirmados en #257, #258 y #263 (abajo). En #261, la rama aproximada sigue recorriendo `numero_original` sin índice: ya está en `PROPUESTA-INDICES-VINCULAR.md`, necesita script, lo decide el equipo.
+- #257 (040): un 500 con ProblemDetails de la API (por ejemplo, la base caída) se mostraba como «sin conexión». Ahora solo el 5xx sin cuerpo (proxy de `ng serve`) es «sin conexión». `e7d74be` (rojo) + `1ee2ccd`. Front 638/638.
+- #258 (051): (a) al salir o al vencer la sesión, el aviso global de conexión seguía y la lectura en espera se podía repetir; ahora se cancelan al cambiar la sesión. (b) Los formularios (`erroresDelServidor`) mostraban el texto en inglés de un «$.campo» y el «The request field is required.» que lo acompaña. (c) Doble aviso a los 60 s y 65 s en Vincular (comentario del 16/12 en #258 y #261): `GET /api/catalogo/candidatos` queda fuera del interceptor. Rojos `2a777fb`, `63f6c5d`, `c460778`; arreglos `234f5b1`, `1132051`, `8d06a84`. Front 669/669, build OK.
+- #263 (052a): el último proveedor se buscaba por razón social en la primera página de activos (con texto vacío la API da 400, un proveedor de baja no aparecía, con más de 20 coincidencias podía faltar) y, si el historial del artículo nuevo llegaba antes que su ficha, se resolvía con la ficha anterior. Ahora se pide `GET /api/proveedores/{id}` con la ficha, en el mismo pedido que se cancela al abrir otro. `74620ac` (rojo) + `bb28d43`. Front 673/673, build OK.
+- Dudosos, sin cambio: el límite global de 60 s también corre para subir un PDF (se interpreta en el servidor local, 10 MB como máximo); al cancelar por cambio de sesión, las pantallas viejas reciben el error (se destruyen al navegar).
+- Sigue vigente: #261 y #262 chocan en un test de `terceros.spec.ts` (ver comentarios del 16/12): el que entre segundo borra el de #261.
+- Los `verificador-tdd` no se volvieron a correr sobre estos arreglos: queda para quien mergee si lo quiere.
