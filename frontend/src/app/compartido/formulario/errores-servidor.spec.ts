@@ -42,4 +42,17 @@ describe('erroresDelServidor', () => {
     expect(erroresDelServidor(new HttpErrorResponse({ status: 403 }), CAMPOS))
       .toEqual({ porCampo: {}, general: 'Tu rol no tiene permiso para esta operación.' });
   });
+
+  // HU-UI-13 CA-001: lo que la API no pudo leer («$.campo») trae un mensaje técnico en inglés.
+  it('un dato que la API no pudo leer va a su campo sin el mensaje técnico', () => {
+    const respuesta = new HttpErrorResponse({
+      status: 400,
+      error: { errors: { '$.nombre': ['The JSON value could not be converted to System.String. Path: $.nombre'] } },
+    });
+
+    expect(erroresDelServidor(respuesta, CAMPOS)).toEqual({
+      porCampo: { nombre: 'Algún dato no tiene el formato correcto. Revisalo y probá de nuevo.' },
+      general: null,
+    });
+  });
 });

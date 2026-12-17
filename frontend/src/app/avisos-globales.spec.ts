@@ -5,6 +5,7 @@ import { App } from './app';
 import { appConfig } from './app.config';
 import { ApiLaCentral, ArticuloResultado, CandidatoCatalogo, FichaArticulo } from './nucleo/api';
 import { Avisos } from './nucleo/avisos';
+import { SesionActual } from './nucleo/sesion';
 import { Articulos } from './pantallas/articulos/articulos';
 import { Vinculacion } from './pantallas/vinculacion/vinculacion';
 
@@ -55,6 +56,28 @@ describe('App · errores y avisos globales (HU-UI-13)', () => {
     servidor.expectNone('/api/articulos/7');
     expect(errores.length).toBe(1);
     expect(boton(fixture.nativeElement, 'Cancelar')).toBeUndefined();
+  });
+
+  it('CA-002 · al salir, el aviso de conexión se va y la lectura que esperaba no se repite', () => {
+    const sesion = TestBed.inject(SesionActual);
+    sesion.iniciar({ token: 't', nombreUsuario: 'ana', rol: 'OPERADOR' } as never);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const servidor = TestBed.inject(HttpTestingController);
+    const errores: unknown[] = [];
+    TestBed.inject(ApiLaCentral).ficha(7).subscribe({ error: e => errores.push(e) });
+    servidor.expectOne('/api/articulos/7').flush(null, { status: 0, statusText: 'x' });
+    fixture.detectChanges();
+    expect(boton(fixture.nativeElement, 'Reintentar')).toBeDefined();
+
+    sesion.cerrar();
+    fixture.detectChanges();
+    TestBed.tick();
+    fixture.detectChanges();
+
+    expect(boton(fixture.nativeElement, 'Reintentar')).toBeUndefined();
+    expect(errores.length).toBe(1);
+    servidor.match(() => true);
   });
 
   it('CA-003 · la confirmación se muestra sin interrumpir', fakeAsync(() => {
