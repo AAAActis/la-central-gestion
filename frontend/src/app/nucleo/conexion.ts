@@ -41,7 +41,9 @@ function sinRespuesta(error: unknown): boolean {
  * nada y la pantalla no pierde lo escrito. Una escritura no se repite sola: pudo haberse guardado.
  */
 export const vigilarConexion: HttpInterceptorFn = (peticion, siguiente) => {
-  if (peticion.url.endsWith('/api/acceso/login')) return siguiente(peticion);
+  // El ingreso lo informa su pantalla. Vincular catálogo corta a los 65 s con su propio mensaje: la API puede
+  // tardar hasta ~60 s en sus dos consultas, y el aviso global a los 60 s mostraría dos mensajes (#258/#261).
+  if (peticion.url.endsWith('/api/acceso/login') || peticion.url.endsWith('/api/catalogo/candidatos')) return siguiente(peticion);
   const conexion = inject(Conexion);
   const lectura = peticion.method === 'GET';
   // El tiempo de espera es el del propio pedido: un temporizador de RxJS deja la aplicación sin estabilizar.

@@ -96,7 +96,7 @@ describe('vigilarConexion · HU-UI-13', () => {
   it('la búsqueda de candidatos de Vincular no pasa por acá: sin tiempo de espera global ni «Reintentar»', () => {
     http.get('/api/catalogo/candidatos', { params: { texto: 'bomba' } }).subscribe(observador);
     const pedido = servidor.expectOne(r => r.url === '/api/catalogo/candidatos');
-    expect(pedido.request.timeout).toBeNull();
+    expect(pedido.request.timeout).toBeUndefined();
     pedido.flush(null, { status: 0, statusText: 'x' });
     expect(conexion.caida()).toBeFalse();
     expect(errores.map(e => e.status)).toEqual([0]);
