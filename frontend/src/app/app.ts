@@ -139,8 +139,11 @@ export class App {
 
   constructor() {
     // Entrar o salir cambia qué rutas existen: se vuelve a resolver la URL actual, sin recargar.
-    toObservable(this.sesion.sesion).pipe(skip(1)).subscribe(() =>
-      this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' }));
+    // Las lecturas que esperaban conexión eran de la sesión anterior: se cancelan y el aviso se va.
+    toObservable(this.sesion.sesion).pipe(skip(1)).subscribe(() => {
+      this.conexion.cancelar();
+      this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
+    });
 
     const alCambiarAncho = (e: Event) => {
       this.ancha.set((e as MediaQueryListEvent).matches);
